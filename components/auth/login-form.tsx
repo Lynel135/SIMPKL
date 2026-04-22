@@ -127,10 +127,6 @@ export function LoginForm() {
             </>
           )}
         </Button>
-
-        <p className="text-xs text-gray-500 text-center">
-          Demo: password adalah <code className="bg-gray-100 px-1 rounded">demo123</code>
-        </p>
       </form>
     </div>
   );
