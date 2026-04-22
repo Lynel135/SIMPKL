@@ -1,0 +1,132 @@
+'use client';
+
+import { useState, useMemo, useEffect } from 'react';
+import { getStudents, getAllLocations } from '@/lib/api';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Search, Plus } from 'lucide-react';
+import { User, Location } from '@/lib/types';
+import { Spinner } from '@/components/ui/spinner';
+import { Button } from '@/components/ui/button';
+import { StudentForm } from './student-form';
+
+export function StudentsTable() {
+  const [students, setStudents] = useState<User[]>([]);
+  const [locations, setLocations] = useState<Location[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterClass, setFilterClass] = useState<string>('all');
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  useEffect(() => {
+    setIsLoading(true);
+    const fetchData = async () => {
+      const fetchedStudents = await getStudents();
+      const fetchedLocations = await getAllLocations();
+      setStudents(fetchedStudents);
+      setLocations(fetchedLocations);
+      setIsLoading(false);
+    };
+    fetchData();
+  }, [refreshKey]);
+
+  const filteredStudents = useMemo(() => {
+    return students.filter(student => {
+      const matchSearch =
+        student.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (student.nis || '').toLowerCase().includes(searchQuery.toLowerCase());
+      const matchClass = filterClass === 'all' || !filterClass || student.class === filterClass;
+      return matchSearch && matchClass;
+    });
+  }, [students, searchQuery, filterClass]);
+
+  const classes = Array.from(new Set(students.map(s => s.class).filter(Boolean)));
+
+  return (
+    <Card className="p-6">
+      <div className="space-y-6">
+        <div>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-semibold text-gray-900">Daftar Siswa</h2>
+            <Button onClick={() => setIsFormOpen(true)} className="bg-blue-600 hover:bg-blue-700">
+              <Plus className="h-4 w-4 mr-2" /> Tambah Siswa
+            </Button>
+          </div>
+
+          {/* Search and Filter */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            <div className="relative">
+              <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+              <Input
+                placeholder="Cari nama atau NIS..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+            <Select value={filterClass} onValueChange={setFilterClass}>
+              <SelectTrigger>
+                <SelectValue placeholder="Filter Kelas" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Semua Kelas</SelectItem>
+                {classes.map((cls) => (
+                  <SelectItem key={cls as string} value={cls as string}>
+                    {cls as string}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        {/* Table */}
+        {isLoading ? (
+          <div className="flex justify-center p-8"><Spinner /></div>
+        ) : filteredStudents.length === 0 ? (
+          <p className="text-sm text-gray-500 text-center py-8">Tidak ada siswa ditemukan</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="border-b border-gray-200 bg-gray-50">
+                <tr>
+                  <th className="text-left py-3 px-4 font-medium text-gray-700">Nama</th>
+                  <th className="text-left py-3 px-4 font-medium text-gray-700">NIS</th>
+                  <th className="text-left py-3 px-4 font-medium text-gray-700">Kelas</th>
+                  <th className="text-left py-3 px-4 font-medium text-gray-700">Lokasi PKL</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredStudents.map((student) => {
+                  const location = locations.find(l => l.id === student.locationId);
+                  return (
+                    <tr key={student.id} className="border-b border-gray-100 hover:bg-gray-50">
+                      <td className="py-3 px-4 font-medium text-gray-900">{student.fullName}</td>
+                      <td className="py-3 px-4 text-gray-600">{student.nis}</td>
+                      <td className="py-3 px-4 text-gray-600">{student.class}</td>
+                      <td className="py-3 px-4 text-gray-600">{location?.name || '-'}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <StudentForm 
+        isOpen={isFormOpen} 
+        onClose={() => setIsFormOpen(false)} 
+        onSuccess={() => setRefreshKey(prev => prev + 1)} 
+      />
+    </Card>
+  );
+}
