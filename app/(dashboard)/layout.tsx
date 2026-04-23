@@ -33,18 +33,20 @@ export default function DashboardLayout({
   }
 
   return (
-    <div className="flex h-screen bg-gray-50">
-      {/* Sidebar */}
-      <Sidebar />
+    <div className="flex h-screen bg-gray-50 overflow-hidden">
+      {/* Sidebar - Desktop */}
+      <div className="hidden md:flex h-full">
+        <Sidebar />
+      </div>
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 flex flex-col h-full overflow-hidden w-full">
         {/* Header */}
         <Header />
 
         {/* Page Content */}
         <div className="flex-1 overflow-y-auto">
-          <div className="p-8">
+          <div className="p-4 md:p-8">
             {children}
           </div>
         </div>
