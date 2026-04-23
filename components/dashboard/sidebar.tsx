@@ -1,11 +1,12 @@
 'use client';
 
 import { useAuth } from '@/hooks/useAuth';
-import { LayoutGrid, Users, Map, Settings, LogOut } from 'lucide-react';
+import { LayoutGrid, Users, Map, Settings, LogOut, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useState } from 'react';
 
 interface NavItem {
   label: string;
@@ -63,14 +64,21 @@ export function Sidebar({ className }: { className?: string }) {
   const { user, logout } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   if (!user) return null;
 
   const filteredItems = navItems.filter(item => item.roles.includes(user.role));
 
   const handleLogout = async () => {
-    await logout();
-    window.location.href = '/login';
+    setIsLoggingOut(true);
+    try {
+      await logout();
+      window.location.href = '/login';
+    } catch (error) {
+      console.error(error);
+      setIsLoggingOut(false);
+    }
   };
 
   return (
@@ -119,9 +127,14 @@ export function Sidebar({ className }: { className?: string }) {
           variant="outline"
           className="w-full justify-start"
           onClick={handleLogout}
+          disabled={isLoggingOut}
         >
-          <LogOut className="h-4 w-4 mr-2" />
-          Keluar
+          {isLoggingOut ? (
+            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+          ) : (
+            <LogOut className="h-4 w-4 mr-2" />
+          )}
+          {isLoggingOut ? 'Keluar...' : 'Keluar'}
         </Button>
       </div>
     </div>
