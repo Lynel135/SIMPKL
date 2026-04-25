@@ -10,18 +10,21 @@ export default function Home() {
 
   useEffect(() => {
     if (!isLoading) {
-      if (user) {
-        // Redirect based on role
-        if (user.role === 'student') {
-          router.push('/student');
-        } else if (user.role === 'admin') {
-          router.push('/admin');
-        } else {
-          router.push('/super-admin');
+      const destination = user 
+        ? (user.role === 'student' ? '/student' : user.role === 'admin' ? '/admin' : '/super-admin')
+        : '/login';
+        
+      // Use router.replace for Next.js navigation
+      router.replace(destination);
+      
+      // Fallback to force redirect if Next.js router gets stuck (prevents infinite loading)
+      const timeoutId = setTimeout(() => {
+        if (window.location.pathname === '/') {
+          window.location.replace(destination);
         }
-      } else {
-        router.push('/login');
-      }
+      }, 1000);
+      
+      return () => clearTimeout(timeoutId);
     }
   }, [user, isLoading, router]);
 

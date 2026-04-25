@@ -16,7 +16,13 @@ export default function DashboardLayout({
 
   useEffect(() => {
     if (!isLoading && !user) {
-      router.push('/login');
+      router.replace('/login');
+      
+      const timeoutId = setTimeout(() => {
+        window.location.replace('/login');
+      }, 1000);
+      
+      return () => clearTimeout(timeoutId);
     }
   }, [user, isLoading, router]);
 

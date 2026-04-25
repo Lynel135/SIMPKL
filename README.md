@@ -1,1 +1,3 @@
 fix bug 1
+
+saya menemukan sebuah bug yaitu ketika user sudah memiliki session di local storage. ketika user masuk menggunakan domain root, sistem tidak langsung meneruskan ke halaman yang user loguin di awal, namun hanya memuat karna sistem tidak mengarahkan ke folder user login awal. dan jika session habis atau expired saya takutnya user tidak dapat mengarah ke halaman login sehingga hanya memuat selalu. sya ingin kamu analisis kesalahan menyeluruh aggar kembali normal
