@@ -16,15 +16,10 @@ export default function DashboardLayout({
 
   useEffect(() => {
     if (!isLoading && !user) {
-      router.replace('/login');
-      
-      const timeoutId = setTimeout(() => {
-        window.location.replace('/login');
-      }, 1000);
-      
-      return () => clearTimeout(timeoutId);
+      // Use native browser redirect to bypass Next.js client router bugs
+      window.location.replace('/login');
     }
-  }, [user, isLoading, router]);
+  }, [user, isLoading]);
 
   if (isLoading) {
     return (

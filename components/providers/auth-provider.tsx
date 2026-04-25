@@ -49,18 +49,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (session?.user) {
          try {
            const publicUser = await getUserById(session.user.id);
-           if (mounted) setUser(publicUser);
+           if (mounted) {
+             setUser(publicUser);
+             setIsLoading(false);
+           }
          } catch (err) {
            console.error("Error fetching user on auth change:", err);
-           if (mounted) setUser(null);
+           if (mounted) {
+             setUser(null);
+             setIsLoading(false);
+           }
          }
       } else {
-         if (mounted) setUser(null);
+         if (mounted) {
+           setUser(null);
+           setIsLoading(false);
+         }
       }
     });
 
+    // Safety timeout: If Supabase auth gets stuck (common on new tabs with token refresh locks),
+    // force the loading state to false after 3 seconds so the user isn't stuck forever.
+    const loadingTimeout = setTimeout(() => {
+      if (mounted) {
+        setIsLoading(false);
+      }
+    }, 3000);
+
     return () => {
       mounted = false;
+      clearTimeout(loadingTimeout);
       subscription.unsubscribe();
     };
   }, []);
