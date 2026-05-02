@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
@@ -18,12 +18,22 @@ import { DEMO_CREDENTIALS } from '@/lib/constants';
 
 export function LoginForm() {
   const router = useRouter();
-  const { login } = useAuth();
+  const { login, user, isLoading: authLoading } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [selectedRole, setSelectedRole] = useState<'student' | 'admin' | 'super_admin'>('student');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+
+  // Cek jika user sudah login (token valid), redirect ke dashboard masing-masing.
+  // Ini memperbaiki bug di mana user terjebak di halaman login padahal sesi masih ada.
+  useEffect(() => {
+    if (user && !authLoading) {
+      console.log("[LoginForm] User detected in state, auto-redirecting to dashboard:", user.role);
+      const destination = user.role === 'student' ? '/student' : user.role === 'admin' ? '/admin' : '/super-admin';
+      window.location.replace(destination);
+    }
+  }, [user, authLoading]);
 
   const handleSelectRole = (role: string) => {
     setSelectedRole(role as 'student' | 'admin' | 'super_admin');
@@ -36,22 +46,25 @@ export function LoginForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    console.log("[LoginForm] Attempting login for email:", email);
     setIsLoading(true);
     setError('');
 
     const result = await login(email, password);
+    console.log("[LoginForm] Login result:", result);
     
     if (result.success) {
       // Redirect based on actual role from database
       const userRole = result.role || selectedRole;
-      if (userRole === 'student') {
-        router.push('/student');
-      } else if (userRole === 'admin') {
-        router.push('/admin');
-      } else {
-        router.push('/super-admin');
-      }
+      console.log("[LoginForm] Login successful, redirecting for role:", userRole);
+      
+      const destination = userRole === 'student' ? '/student' : userRole === 'admin' ? '/admin' : '/super-admin';
+      
+      // Gunakan window.location.replace untuk menghindari bug stuck Next.js router pada saat autentikasi
+      window.location.replace(destination);
+      // Jangan set isLoading(false) di sini supaya tombol tetap "loading" saat proses pindah halaman.
     } else {
+      console.log("[LoginForm] Login failed with error:", result.error);
       setError(result.error || 'Login gagal');
       setIsLoading(false);
     }

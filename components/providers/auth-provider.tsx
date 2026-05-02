@@ -24,20 +24,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const getSession = async () => {
       try {
+        console.log("[AuthProvider] Fetching session from Supabase...");
         const { data: { session }, error } = await supabase.auth.getSession();
         
         if (error) {
-          console.error("Error getting session:", error);
+          console.error("[AuthProvider] Error getting session:", error);
           if (mounted) setIsLoading(false);
           return;
         }
 
         if (session?.user) {
+          console.log("[AuthProvider] Session found for user ID:", session.user.id);
           const publicUser = await getUserById(session.user.id);
-          if (mounted) setUser(publicUser);
+          if (publicUser) {
+            console.log("[AuthProvider] User profile loaded:", publicUser.email);
+            if (mounted) setUser(publicUser);
+          } else {
+            console.warn("[AuthProvider] User not found in database, clearing ghost session.");
+            if (mounted) setUser(null);
+            clearLocalSupabaseTokens();
+          }
+        } else {
+          console.log("[AuthProvider] No active session found.");
         }
       } catch (err) {
-        console.error("Unexpected error getting session:", err);
+        console.error("[AuthProvider] Unexpected error getting session:", err);
+        clearLocalSupabaseTokens();
       } finally {
         if (mounted) setIsLoading(false);
       }
@@ -46,19 +58,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     getSession();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      console.log("[AuthProvider] Auth state changed. Event:", event);
       if (session?.user) {
          try {
            const publicUser = await getUserById(session.user.id);
-           if (mounted) {
-             setUser(publicUser);
-             setIsLoading(false);
+           if (publicUser) {
+             if (mounted) {
+               setUser(publicUser);
+               setIsLoading(false);
+             }
+           } else {
+             console.warn("[AuthProvider] onAuthStateChange: User not found in database.");
+             if (mounted) {
+               setUser(null);
+               setIsLoading(false);
+             }
+             clearLocalSupabaseTokens();
            }
          } catch (err) {
-           console.error("Error fetching user on auth change:", err);
+           console.error("[AuthProvider] Error fetching user on auth change:", err);
            if (mounted) {
              setUser(null);
              setIsLoading(false);
            }
+           clearLocalSupabaseTokens();
          }
       } else {
          if (mounted) {
@@ -85,13 +108,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const handleLogin = useCallback(async (email: string, password: string) => {
     try {
+      console.log("[AuthProvider] Calling signInWithPassword for email:", email);
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) throw error;
+      if (error) {
+        console.error("[AuthProvider] signInWithPassword error:", error.message);
+        throw error;
+      }
       
       if (data.user) {
         const publicUser = await getUserById(data.user.id);
-        setUser(publicUser);
-        return { success: true, role: publicUser?.role };
+        if (publicUser) {
+          setUser(publicUser);
+          return { success: true, role: publicUser.role };
+        } else {
+          return { success: false, error: 'Profil user tidak ditemukan di database' };
+        }
       }
       return { success: false, error: 'User tidak ditemukan' };
     } catch (error: any) {
@@ -99,12 +130,41 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  // Helper untuk membersihkan local storage secara manual
+  const clearLocalSupabaseTokens = () => {
+    try {
+      if (typeof window !== 'undefined') {
+        const keysToRemove = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (key && key.startsWith('sb-') && key.endsWith('-auth-token')) {
+            keysToRemove.push(key);
+          }
+        }
+        keysToRemove.forEach(k => {
+          console.log("[AuthProvider] Manually removing local token:", k);
+          localStorage.removeItem(k);
+        });
+      }
+    } catch (e) {
+      console.error("[AuthProvider] Error clearing local tokens:", e);
+    }
+  };
+
   const handleLogout = useCallback(async () => {
     try {
-      await supabase.auth.signOut();
-      setUser(null);
+      console.log("[AuthProvider] Attempting logout...");
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        console.warn("[AuthProvider] Supabase signOut returned error (usually invalid session). Forcing local cleanup.", error);
+      } else {
+        console.log("[AuthProvider] Supabase signOut successful.");
+      }
     } catch (error) {
-      console.error("Error logging out:", error);
+      console.error("[AuthProvider] Unexpected error logging out:", error);
+    } finally {
+      clearLocalSupabaseTokens();
+      setUser(null);
     }
   }, []);
 
