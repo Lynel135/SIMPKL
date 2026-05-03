@@ -24,7 +24,55 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const getSession = async () => {
       try {
-        console.log("[AuthProvider] Fetching session from Supabase...");
+        console.log("[AuthProvider] Checking local storage for token first...");
+        
+        let localTokenValid = false;
+        let localUserId = null;
+        
+        if (typeof window !== 'undefined') {
+          for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key && key.startsWith('sb-') && key.endsWith('-auth-token')) {
+              try {
+                const tokenStr = localStorage.getItem(key);
+                if (tokenStr) {
+                  const parsed = JSON.parse(tokenStr);
+                  if (parsed && parsed.expires_at && parsed.user?.id) {
+                    const expiresAt = parsed.expires_at * 1000;
+                    if (Date.now() < expiresAt) {
+                      localTokenValid = true;
+                      localUserId = parsed.user.id;
+                      console.log("[AuthProvider] Found valid token in local storage for user:", localUserId);
+                    } else {
+                      console.log("[AuthProvider] Token in local storage has expired.");
+                      clearLocalSupabaseTokens();
+                    }
+                  }
+                }
+              } catch (e) {
+                console.error("[AuthProvider] Error parsing local token:", e);
+              }
+              break;
+            }
+          }
+        }
+
+        if (localTokenValid && localUserId) {
+          const publicUser = await getUserById(localUserId);
+          if (publicUser) {
+            console.log("[AuthProvider] User profile loaded from local token:", publicUser.email);
+            if (mounted) {
+              setUser(publicUser);
+              setIsLoading(false);
+            }
+            return;
+          } else {
+             console.warn("[AuthProvider] User from local token not found in database, clearing.");
+             clearLocalSupabaseTokens();
+          }
+        }
+
+        console.log("[AuthProvider] Fetching session from Supabase fallback...");
         const { data: { session }, error } = await supabase.auth.getSession();
         
         if (error) {
