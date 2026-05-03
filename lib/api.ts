@@ -199,3 +199,47 @@ export async function rejectLeave(attendanceId: string) {
   const { error } = await supabase.from('attendance').update({ status: 'absent' }).eq('id', attendanceId);
   if (error) throw new Error(`Gagal menolak izin: ${error.message}`);
 }
+
+// Auto Alpha Generator
+export async function processAutoAlpha() {
+  try {
+    const now = new Date();
+    // Hanya proses jika sudah jam 16:00 atau lebih waktu lokal
+    if (now.getHours() < 16) return;
+
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    const dateStr = `${year}-${month}-${day}`;
+    
+    // Ambil semua murid
+    const students = await getStudents();
+    if (!students.length) return;
+    
+    // Ambil absen hari ini
+    const todayAttendance = await getAttendanceByDate(dateStr);
+    const attendedStudentIds = new Set(todayAttendance.map(a => a.studentId));
+    
+    // Cari murid yang belum absen
+    const missingStudents = students.filter(s => !attendedStudentIds.has(s.id));
+    
+    if (missingStudents.length === 0) return;
+    
+    // Untuk setiap murid yang belum absen, masukkan record alpha
+    const recordsToInsert = missingStudents.map(student => ({
+      student_id: student.id,
+      date: dateStr,
+      status: 'absent',
+      reason: 'Tidak melakukan check-in hingga batas waktu (Auto Alpha)',
+    }));
+    
+    const { error } = await supabase.from('attendance').insert(recordsToInsert);
+    if (error) {
+      console.error("[AutoAlpha] Error auto-generating alpha records:", error);
+    } else {
+      console.log(`[AutoAlpha] Auto-generated alpha records for ${recordsToInsert.length} students.`);
+    }
+  } catch (err) {
+    console.error("[AutoAlpha] Unexpected error:", err);
+  }
+}

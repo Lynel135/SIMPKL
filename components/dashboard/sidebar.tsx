@@ -41,6 +41,12 @@ const navItems: NavItem[] = [
     roles: ['admin'],
   },
   {
+    label: 'Kelola Lokasi',
+    href: '/admin/locations',
+    icon: <Map className="h-5 w-5" />,
+    roles: ['admin'],
+  },
+  {
     label: 'Kelola Admin',
     href: '/super-admin/admins',
     icon: <Users className="h-5 w-5" />,

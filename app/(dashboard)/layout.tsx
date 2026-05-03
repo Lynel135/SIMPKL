@@ -19,6 +19,13 @@ export default function DashboardLayout({
       // Use native browser redirect to bypass Next.js client router bugs
       window.location.replace('/login');
     }
+
+    if (user) {
+      // Trigger pengecekan auto alpha (absent) jika lewat jam 16:00
+      import('@/lib/api').then(({ processAutoAlpha }) => {
+        processAutoAlpha().catch(console.error);
+      });
+    }
   }, [user, isLoading]);
 
   if (isLoading) {
