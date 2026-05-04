@@ -16,6 +16,8 @@ import { User, Location } from '@/lib/types';
 import { Spinner } from '@/components/ui/spinner';
 import { Button } from '@/components/ui/button';
 import { StudentForm } from './student-form';
+import { FaceRegistrationDialog } from './face-registration-dialog';
+import { ScanFace } from 'lucide-react';
 
 export function StudentsTable() {
   const [students, setStudents] = useState<User[]>([]);
@@ -24,6 +26,8 @@ export function StudentsTable() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterClass, setFilterClass] = useState<string>('all');
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isFaceDialogOpen, setIsFaceDialogOpen] = useState(false);
+  const [selectedStudent, setSelectedStudent] = useState<User | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
@@ -102,6 +106,7 @@ export function StudentsTable() {
                   <th className="text-left py-3 px-4 font-medium text-gray-700">NIS</th>
                   <th className="text-left py-3 px-4 font-medium text-gray-700">Kelas</th>
                   <th className="text-left py-3 px-4 font-medium text-gray-700">Lokasi PKL</th>
+                  <th className="text-right py-3 px-4 font-medium text-gray-700">Aksi</th>
                 </tr>
               </thead>
               <tbody>
@@ -113,6 +118,20 @@ export function StudentsTable() {
                       <td className="py-3 px-4 text-gray-600">{student.nis}</td>
                       <td className="py-3 px-4 text-gray-600">{student.class}</td>
                       <td className="py-3 px-4 text-gray-600">{location?.name || '-'}</td>
+                      <td className="py-3 px-4 text-right">
+                        <Button 
+                          variant={student.faceDescriptor ? "outline" : "default"}
+                          size="sm"
+                          className={student.faceDescriptor ? "text-green-600 border-green-600 hover:bg-green-50" : "bg-blue-600 hover:bg-blue-700"}
+                          onClick={() => {
+                            setSelectedStudent(student);
+                            setIsFaceDialogOpen(true);
+                          }}
+                        >
+                          <ScanFace className="h-4 w-4 mr-2" />
+                          {student.faceDescriptor ? 'Update Face ID' : 'Set Face ID'}
+                        </Button>
+                      </td>
                     </tr>
                   );
                 })}
@@ -126,6 +145,16 @@ export function StudentsTable() {
         isOpen={isFormOpen} 
         onClose={() => setIsFormOpen(false)} 
         onSuccess={() => setRefreshKey(prev => prev + 1)} 
+      />
+
+      <FaceRegistrationDialog
+        isOpen={isFaceDialogOpen}
+        onClose={() => {
+          setIsFaceDialogOpen(false);
+          setSelectedStudent(null);
+        }}
+        student={selectedStudent}
+        onSuccess={() => setRefreshKey(prev => prev + 1)}
       />
     </Card>
   );

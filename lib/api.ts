@@ -11,6 +11,7 @@ function mapUser(data: any): User {
     nis: data.nis,
     class: data.class,
     locationId: data.location_id,
+    faceDescriptor: data.face_descriptor,
     createdAt: data.created_at,
   };
 }
@@ -76,6 +77,13 @@ export async function updateUser(id: string, updates: Partial<User>) {
   if (updates.nis !== undefined) mappedUpdates.nis = updates.nis;
 
   await supabase.from('users').update(mappedUpdates).eq('id', id);
+}
+
+export async function updateUserFaceDescriptor(userId: string, descriptor: number[]) {
+  const { error } = await supabase.from('users').update({ face_descriptor: descriptor }).eq('id', userId);
+  if (error) {
+    throw new Error(`Failed to save face descriptor: ${error.message}`);
+  }
 }
 
 // Location functions

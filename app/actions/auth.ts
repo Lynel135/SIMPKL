@@ -74,3 +74,14 @@ export async function createAdminAccount(data: {
     return { success: false, error: err.message || 'Terjadi kesalahan' };
   }
 }
+
+export async function updateFaceDescriptorAction(userId: string, descriptor: number[]) {
+  try {
+    const { error } = await supabaseAdmin.from('users').update({ face_descriptor: descriptor }).eq('id', userId);
+    if (error) throw error;
+    return { success: true };
+  } catch (err: any) {
+    console.error('Error saving face descriptor:', err);
+    return { success: false, error: err.message || 'Gagal menyimpan Face ID' };
+  }
+}

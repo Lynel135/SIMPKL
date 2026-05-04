@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import * as faceapi from '@vladmandic/face-api';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -55,6 +56,8 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
   
   const [attendanceType, setAttendanceType] = useState<'hadir' | 'izin' | 'sakit'>('hadir');
   const [reason, setReason] = useState('');
+  
+  const [isModelsLoaded, setIsModelsLoaded] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -63,8 +66,22 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
       setPhoto(null);
       setAttendanceType('hadir');
       setReason('');
+      
+      // Load face-api models if not loaded yet
+      if (!isModelsLoaded) {
+        Promise.all([
+          faceapi.nets.tinyFaceDetector.loadFromUri('/models'),
+          faceapi.nets.faceLandmark68Net.loadFromUri('/models'),
+          faceapi.nets.faceRecognitionNet.loadFromUri('/models'),
+        ]).then(() => {
+          setIsModelsLoaded(true);
+        }).catch(err => {
+          console.error("Error loading face models:", err);
+          setError("Gagal memuat model pengenalan wajah. Pastikan model telah terunduh.");
+        });
+      }
     }
-  }, [isOpen]);
+  }, [isOpen, isModelsLoaded]);
 
   // Get geolocation
   useEffect(() => {
@@ -179,6 +196,16 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
         setError('Lokasi Anda di luar jangkauan lokasi PKL');
         return;
       }
+      
+      if (!isModelsLoaded) {
+        setError('Sistem pengenalan wajah belum siap. Harap tunggu.');
+        return;
+      }
+      
+      if (!user.faceDescriptor) {
+        setError('Data Face ID Anda belum terdaftar di sistem. Silakan hubungi Admin untuk meregistrasikan wajah Anda.');
+        return;
+      }
     } else {
       if (!reason.trim()) {
         setError('Keterangan alasan wajib diisi!');
@@ -196,6 +223,37 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
         setError('Anda sudah melakukan check-in hari ini');
         setIsLoading(false);
         return;
+      }
+
+      // Face ID Verification
+      if (attendanceType === 'hadir' && photo && user.faceDescriptor) {
+        setMessage('Memverifikasi wajah...');
+        
+        // Create an image element from the base64 photo
+        const img = new Image();
+        img.src = photo as string;
+        await new Promise((resolve) => { img.onload = resolve; });
+        
+        const detection = await faceapi.detectSingleFace(img, new faceapi.TinyFaceDetectorOptions())
+          .withFaceLandmarks()
+          .withFaceDescriptor();
+          
+        if (!detection) {
+          setError('Wajah tidak terdeteksi di foto. Pastikan pencahayaan cukup dan wajah terlihat jelas.');
+          setIsLoading(false);
+          return;
+        }
+        
+        const savedDescriptor = new Float32Array(user.faceDescriptor as number[]);
+        const distance = faceapi.euclideanDistance(detection.descriptor, savedDescriptor);
+        
+        if (distance > 0.6) {
+          setError('Verifikasi Gagal: Wajah tidak cocok dengan data terdaftar (Jarak: ' + distance.toFixed(2) + ').');
+          setIsLoading(false);
+          return;
+        }
+        
+        setMessage('Verifikasi wajah berhasil!');
       }
 
       let finalStatus: string = attendanceType;
@@ -303,7 +361,7 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
                     playsInline
                     className="w-full h-64 bg-black rounded-lg object-cover"
                   />
-                  <Button onClick={capturePhoto} className="w-full" variant="outline">
+                  <Button type="button" onClick={capturePhoto} className="w-full" variant="outline">
                     <Camera className="h-4 w-4 mr-2" />
                     Ambil Foto
                   </Button>
@@ -311,7 +369,7 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
               ) : (
                 <div className="space-y-3">
                   <img src={photo} alt="Captured" className="w-full h-64 rounded-lg object-cover" />
-                  <Button onClick={() => setPhoto(null)} variant="outline" className="w-full">
+                  <Button type="button" onClick={() => setPhoto(null)} variant="outline" className="w-full">
                     Foto Ulang
                   </Button>
                 </div>
@@ -343,6 +401,7 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
 
           {/* Submit Button */}
           <Button
+            type="button"
             onClick={handleSubmit}
             disabled={
               isLoading ||

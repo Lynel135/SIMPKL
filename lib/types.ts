@@ -9,6 +9,7 @@ export interface User {
   nis?: string; // For students only
   class?: string; // For students only
   locationId?: string; // For students only
+  faceDescriptor?: number[]; // For Face ID validation
   createdAt: string;
 }
 

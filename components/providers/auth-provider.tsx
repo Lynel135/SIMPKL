@@ -45,7 +45,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                       console.log("[AuthProvider] Found valid token in local storage for user:", localUserId);
                     } else {
                       console.log("[AuthProvider] Token in local storage has expired.");
-                      clearLocalSupabaseTokens();
                     }
                   }
                 }
@@ -65,10 +64,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               setUser(publicUser);
               setIsLoading(false);
             }
-            return;
+            // DO NOT return here! Let Supabase verify the session in the background
+            // to avoid sync issues when the token is revoked on the server.
           } else {
-             console.warn("[AuthProvider] User from local token not found in database, clearing.");
-             clearLocalSupabaseTokens();
+             console.warn("[AuthProvider] User from local token not found or network error, skipping local auth.");
           }
         }
 
@@ -77,27 +76,41 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         
         if (error) {
           console.error("[AuthProvider] Error getting session:", error);
+          if (error.name === 'AuthApiError' || error.message.toLowerCase().includes('refresh_token_not_found') || error.message.toLowerCase().includes('invalid')) {
+            clearLocalSupabaseTokens();
+            if (mounted) setUser(null);
+          }
           if (mounted) setIsLoading(false);
           return;
         }
 
-        if (session?.user) {
-          console.log("[AuthProvider] Session found for user ID:", session.user.id);
-          const publicUser = await getUserById(session.user.id);
-          if (publicUser) {
-            console.log("[AuthProvider] User profile loaded:", publicUser.email);
-            if (mounted) setUser(publicUser);
-          } else {
-            console.warn("[AuthProvider] User not found in database, clearing ghost session.");
-            if (mounted) setUser(null);
-            clearLocalSupabaseTokens();
-          }
-        } else {
+        if (!session) {
           console.log("[AuthProvider] No active session found.");
+          clearLocalSupabaseTokens();
+          if (mounted) setUser(null);
+          if (mounted) setIsLoading(false);
+          return;
+        }
+
+        if (session.user) {
+          // If we didn't already load from local token, or it's a different user
+          if (!localTokenValid || localUserId !== session.user.id) {
+            console.log("[AuthProvider] Session found for user ID:", session.user.id);
+            const publicUser = await getUserById(session.user.id);
+            if (publicUser) {
+              console.log("[AuthProvider] User profile loaded:", publicUser.email);
+              if (mounted) setUser(publicUser);
+            } else {
+              console.warn("[AuthProvider] User not found or network error, skipping ghost session cleanup.");
+              if (mounted) setUser(null);
+              clearLocalSupabaseTokens();
+            }
+          }
         }
       } catch (err) {
         console.error("[AuthProvider] Unexpected error getting session:", err);
         clearLocalSupabaseTokens();
+        if (mounted) setUser(null);
       } finally {
         if (mounted) setIsLoading(false);
       }
@@ -129,11 +142,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
              setUser(null);
              setIsLoading(false);
            }
-           clearLocalSupabaseTokens();
          }
       } else {
          if (mounted) {
-           setUser(null);
+           if (event !== 'INITIAL_SESSION') {
+             setUser(null);
+             clearLocalSupabaseTokens();
+           }
            setIsLoading(false);
          }
       }
