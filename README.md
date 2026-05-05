@@ -1,2 +1,1 @@
-add fitur1
-sepertinya jika saya paksakan untuk menggunakan token session akan menyebabkan banyak bug,sepertinya saya tidak perlu menggunakan session dan juga mungkin pendekatan lain daripada window chrome. apakah itu dapat dilakukan?
+perbaikan 1
