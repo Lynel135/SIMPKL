@@ -4,7 +4,8 @@ import { User, Location } from './types';
 export const CHECK_IN_START = '07:00';
 export const CHECK_IN_END = '08:00';
 export const CHECK_OUT_START = '16:00';
-export const CHECK_OUT_END = '16:30';
+export const CHECK_OUT_END = '16:30';   // jam checkout tepat waktu
+export const CHECK_OUT_LATE_END = '22:00'; // batas akhir checkout (terlambat checkout)
 
 // Status colors
 export const STATUS_COLORS = {
@@ -13,6 +14,7 @@ export const STATUS_COLORS = {
   early: 'bg-blue-100 text-blue-800 border-blue-300',
   absent: 'bg-red-100 text-red-800 border-red-300',
   no_checkout: 'bg-orange-100 text-orange-800 border-orange-300',
+  late_checkout: 'bg-yellow-100 text-yellow-800 border-yellow-300',
   izin: 'bg-indigo-100 text-indigo-800 border-indigo-300',
   sakit: 'bg-purple-100 text-purple-800 border-purple-300',
   pending_izin: 'bg-gray-100 text-gray-800 border-gray-300',
@@ -32,6 +34,7 @@ export const CHECK_IN_STATUS_LABEL = {
 export const CHECK_OUT_STATUS_LABEL = {
   on_time: 'Tepat Waktu',
   late: 'Terlambat Keluar',
+  late_checkout: 'Terlambat Checkout',
   early: 'Pulang Awal',
   no_checkout: 'Belum Checkout',
   izin: 'Izin',

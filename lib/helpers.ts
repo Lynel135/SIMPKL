@@ -1,4 +1,4 @@
-import { CHECK_IN_START, CHECK_IN_END, CHECK_OUT_START, CHECK_OUT_END } from './constants';
+import { CHECK_IN_START, CHECK_IN_END, CHECK_OUT_START, CHECK_OUT_END, CHECK_OUT_LATE_END } from './constants';
 import { AttendanceStatus } from './types';
 
 /**
@@ -40,7 +40,7 @@ export function isWithinCheckInWindow(): boolean {
 }
 
 /**
- * Validate if current time is within check-out window
+ * Validate if current time is within ON-TIME check-out window (16:00 - 16:30)
  */
 export function isWithinCheckOutWindow(): boolean {
   const now = new Date();
@@ -48,6 +48,24 @@ export function isWithinCheckOutWindow(): boolean {
   const startMinutes = timeToMinutes(CHECK_OUT_START);
   const endMinutes = timeToMinutes(CHECK_OUT_END);
   return currentMinutes >= startMinutes && currentMinutes <= endMinutes;
+}
+
+/**
+ * Validate if current time is within LATE check-out window (16:30 - 17:30)
+ */
+export function isWithinLateCheckOutWindow(): boolean {
+  const now = new Date();
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  const onTimeEndMinutes = timeToMinutes(CHECK_OUT_END);
+  const lateEndMinutes = timeToMinutes(CHECK_OUT_LATE_END);
+  return currentMinutes > onTimeEndMinutes && currentMinutes <= lateEndMinutes;
+}
+
+/**
+ * Returns true if check-out is still allowed (either on-time or late window)
+ */
+export function isCheckOutAllowed(): boolean {
+  return isWithinCheckOutWindow() || isWithinLateCheckOutWindow();
 }
 
 /**
@@ -108,6 +126,15 @@ export function determineAttendanceStatus(
   // Check if check-in is on time (before or at 08:00)
   const checkInMinutes = timeToMinutes(checkInTime);
   const checkInEndMinutes = timeToMinutes(CHECK_IN_END);
+
+  // Check if check-out is late (after 16:30)
+  const checkOutMinutes = timeToMinutes(checkOutTime);
+  const checkOutOnTimeEnd = timeToMinutes(CHECK_OUT_END);
+
+  if (checkOutMinutes > checkOutOnTimeEnd) {
+    // Check-out terlambat — tidak peduli check-in tepat atau terlambat
+    return 'late_checkout' as AttendanceStatus;
+  }
 
   if (checkInMinutes <= checkInEndMinutes) {
     return 'on_time';
