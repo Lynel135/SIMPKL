@@ -22,6 +22,7 @@ export interface Database {
           created_at: string | null
           date: string
           id: string
+          reason: string | null
           status: string | null
           student_id: string
           updated_at: string | null
@@ -38,6 +39,7 @@ export interface Database {
           created_at?: string | null
           date: string
           id?: string
+          reason?: string | null
           status?: string | null
           student_id: string
           updated_at?: string | null
@@ -54,6 +56,7 @@ export interface Database {
           created_at?: string | null
           date?: string
           id?: string
+          reason?: string | null
           status?: string | null
           student_id?: string
           updated_at?: string | null
@@ -104,11 +107,36 @@ export interface Database {
         }
         Relationships: []
       }
+      settings: {
+        Row: {
+          created_at: string | null
+          id: string
+          key: string
+          updated_at: string | null
+          value: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          key: string
+          updated_at?: string | null
+          value?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          key?: string
+          updated_at?: string | null
+          value?: string | null
+        }
+        Relationships: []
+      }
       users: {
         Row: {
           class: string | null
           created_at: string | null
           email: string
+          face_descriptor: number[] | null
           full_name: string
           id: string
           location_id: string | null
@@ -120,6 +148,7 @@ export interface Database {
           class?: string | null
           created_at?: string | null
           email: string
+          face_descriptor?: number[] | null
           full_name: string
           id: string
           location_id?: string | null
@@ -131,6 +160,7 @@ export interface Database {
           class?: string | null
           created_at?: string | null
           email?: string
+          face_descriptor?: number[] | null
           full_name?: string
           id?: string
           location_id?: string | null

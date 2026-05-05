@@ -16,9 +16,41 @@ interface AuthContextType {
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// ── Local Storage helpers ─────────────────────────────────────────────────────
+const LS_KEY = 'simpkl-user-profile';
+
+function saveProfileToLS(profile: User) {
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify(profile));
+  } catch {
+    // localStorage tidak tersedia (incognito mode tertentu) — abaikan
+  }
+}
+
+function loadProfileFromLS(): User | null {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as User;
+  } catch {
+    return null;
+  }
+}
+
+function clearProfileFromLS() {
+  try {
+    localStorage.removeItem(LS_KEY);
+  } catch {
+    // abaikan
+  }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user,      setUser]      = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  // Inisialisasi user LANGSUNG dari localStorage — tidak perlu tunggu network.
+  // Ini kunci utama untuk menghilangkan stuck-loading saat hard reload.
+  const cachedProfile = typeof window !== 'undefined' ? loadProfileFromLS() : null;
+  const [user,      setUser]      = useState<User | null>(cachedProfile);
+  const [isLoading, setIsLoading] = useState(!cachedProfile); // jika ada cache, tidak perlu loading
   const mountedRef = useRef(true);
 
   // ── Helper: ambil profil dari DB ─────────────────────────────────────────
@@ -36,25 +68,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { data: { session } } = await supabase.auth.getSession();
     if (session?.user) {
       const profile = await loadProfile(session.user.id);
-      if (mountedRef.current) setUser(profile);
+      if (mountedRef.current && profile) {
+        setUser(profile);
+        saveProfileToLS(profile);
+      }
     }
   }, [loadProfile]);
 
-  // ── Inisialisasi session ─────────────────────────────────────────────────
+  // ── Background session verification via Supabase ─────────────────────────
   useEffect(() => {
     mountedRef.current = true;
 
     /**
-     * onAuthStateChange adalah cara resmi Supabase untuk mendengarkan session.
-     * Event INITIAL_SESSION dipanggil segera saat client diinisialisasi —
-     * artinya kita tidak perlu getSession() manual.
+     * onAuthStateChange berjalan di background untuk memverifikasi sesi Supabase.
+     * Karena user sudah di-set dari localStorage di atas, ini TIDAK memblokir UI.
      *
-     * Event yang mungkin:
-     *   INITIAL_SESSION  → saat pertama kali load (bisa null kalau belum login)
-     *   SIGNED_IN        → setelah login atau token di-refresh
-     *   TOKEN_REFRESHED  → refresh token berhasil
-     *   SIGNED_OUT       → logout
-     *   USER_UPDATED     → data user berubah
+     * Alur:
+     * 1. Saat hard reload: user langsung ter-restore dari localStorage (tanpa loading).
+     * 2. Supabase INITIAL_SESSION dijalankan di background:
+     *    - Jika sesi masih valid  → update profil (kalau ada perubahan data)
+     *    - Jika sesi expired/tidak ada → bersihkan state & localStorage
      */
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
@@ -62,28 +95,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         console.log('[Auth] event:', event, '| user:', session?.user?.id ?? 'none');
 
         if (session?.user) {
+          // Sesi valid. Update profil dari DB di background.
           const profile = await loadProfile(session.user.id);
           if (mountedRef.current) {
-            setUser(profile);
+            if (profile) {
+              setUser(profile);
+              saveProfileToLS(profile);
+            }
             setIsLoading(false);
           }
         } else {
+          // Sesi tidak ada / expired.
+          // Jika INITIAL_SESSION dan ada cache lokal, jangan langsung logout —
+          // biarkan cache tetap aktif sampai Supabase benar-benar mengkonfirmasi sesi habis.
+          if (event !== 'INITIAL_SESSION') {
+            if (mountedRef.current) {
+              setUser(null);
+              clearProfileFromLS();
+            }
+          }
           if (mountedRef.current) {
-            setUser(null);
             setIsLoading(false);
           }
         }
       }
     );
 
-    // Safety net: jika INITIAL_SESSION tidak terpicu dalam 5 detik
-    // (bisa terjadi di browser lama / jaringan lambat), paksa selesai.
+    // Safety net: maksimal 4 detik tunggu Supabase, lalu selesai.
+    // Jika ada cache, ini hampir tidak pernah terpicu karena isLoading sudah false.
     const safetyTimer = setTimeout(() => {
-      if (mountedRef.current && isLoading) {
+      if (mountedRef.current) {
         console.warn('[Auth] Safety timer triggered — forcing isLoading=false');
         setIsLoading(false);
       }
-    }, 5000);
+    }, 4000);
 
     return () => {
       mountedRef.current = false;
@@ -99,11 +144,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
       if (error) {
-        // Pesan error yang lebih ramah untuk user
         const msg = error.message.toLowerCase();
-        if (msg.includes('invalid login'))   return { success: false, error: 'Email atau password salah.' };
+        if (msg.includes('invalid login'))      return { success: false, error: 'Email atau password salah.' };
         if (msg.includes('email not confirmed')) return { success: false, error: 'Email belum dikonfirmasi.' };
-        if (msg.includes('network'))         return { success: false, error: 'Tidak ada koneksi internet.' };
+        if (msg.includes('network'))            return { success: false, error: 'Tidak ada koneksi internet.' };
         throw error;
       }
 
@@ -112,7 +156,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const profile = await loadProfile(data.user.id);
       if (!profile)  return { success: false, error: 'Profil akun tidak ditemukan di database.' };
 
+      // Simpan profil ke localStorage SEBELUM redirect agar tersedia saat hard reload.
+      saveProfileToLS(profile);
       if (mountedRef.current) setUser(profile);
+
       return { success: true, role: profile.role };
     } catch (err: any) {
       console.error('[Auth] login error:', err);
@@ -122,14 +169,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // ── Logout ───────────────────────────────────────────────────────────────
   const handleLogout = useCallback(async () => {
+    // Bersihkan localStorage TERLEBIH DAHULU sebelum signOut
+    // agar tidak ada window redirect yang sempat membaca cache lama.
+    clearProfileFromLS();
+    if (mountedRef.current) setUser(null);
+
     try {
       await supabase.auth.signOut();
     } catch (err) {
-      // Supabase kadang throw kalau session sudah tidak valid di server —
-      // ini tidak berbahaya, kita tetap bersihkan state lokal.
+      // Supabase kadang throw kalau session sudah tidak valid di server — tidak berbahaya.
       console.warn('[Auth] signOut error (harmless):', err);
-    } finally {
-      if (mountedRef.current) setUser(null);
     }
   }, []);
 

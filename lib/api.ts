@@ -80,7 +80,10 @@ export async function updateUser(id: string, updates: Partial<User>) {
 }
 
 export async function updateUserFaceDescriptor(userId: string, descriptor: number[]) {
-  const { error } = await supabase.from('users').update({ face_descriptor: descriptor }).eq('id', userId);
+  const { error } = await supabase
+    .from('users')
+    .update({ face_descriptor: descriptor })
+    .eq('id', userId);
   if (error) {
     throw new Error(`Failed to save face descriptor: ${error.message}`);
   }
@@ -99,9 +102,9 @@ export async function getLocationById(id: string): Promise<Location | null> {
 
 export async function addLocation(location: Partial<Location>) {
   await supabase.from('locations').insert({
-    name: location.name,
-    latitude: location.latitude,
-    longitude: location.longitude,
+    name: location.name!,
+    latitude: location.latitude!,
+    longitude: location.longitude!,
     radius: location.radius,
     type: location.type,
     map_url: location.mapUrl,
@@ -159,8 +162,8 @@ export async function getAttendanceByDate(date: string): Promise<Attendance[]> {
 
 export async function addAttendance(attendance: Partial<Attendance>) {
   const { error } = await supabase.from('attendance').insert({
-    student_id: attendance.studentId,
-    date: attendance.date,
+    student_id: attendance.studentId!,
+    date: attendance.date!,
     check_in_time: attendance.checkInTime,
     check_in_lat: attendance.checkInLat,
     check_in_lng: attendance.checkInLng,
@@ -219,28 +222,28 @@ export async function processAutoAlpha() {
     const month = String(now.getMonth() + 1).padStart(2, '0');
     const day = String(now.getDate()).padStart(2, '0');
     const dateStr = `${year}-${month}-${day}`;
-    
+
     // Ambil semua murid
     const students = await getStudents();
     if (!students.length) return;
-    
+
     // Ambil absen hari ini
     const todayAttendance = await getAttendanceByDate(dateStr);
     const attendedStudentIds = new Set(todayAttendance.map(a => a.studentId));
-    
+
     // Cari murid yang belum absen
     const missingStudents = students.filter(s => !attendedStudentIds.has(s.id));
-    
+
     if (missingStudents.length === 0) return;
-    
+
     // Untuk setiap murid yang belum absen, masukkan record alpha
     const recordsToInsert = missingStudents.map(student => ({
       student_id: student.id,
       date: dateStr,
-      status: 'absent',
+      status: 'absent' as const,
       reason: 'Tidak melakukan check-in hingga batas waktu (Auto Alpha)',
     }));
-    
+
     const { error } = await supabase.from('attendance').insert(recordsToInsert);
     if (error) {
       console.error("[AutoAlpha] Error auto-generating alpha records:", error);

@@ -16,8 +16,7 @@ export default function DashboardLayout({
 
   useEffect(() => {
     if (!isLoading && !user) {
-      // Use native browser redirect to bypass Next.js client router bugs
-      window.location.replace('/login');
+      router.replace('/login');
     }
 
     if (user) {
@@ -26,7 +25,7 @@ export default function DashboardLayout({
         processAutoAlpha().catch(console.error);
       });
     }
-  }, [user, isLoading]);
+  }, [user, isLoading, router]);
 
   if (isLoading) {
     return (

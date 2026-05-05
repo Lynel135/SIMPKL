@@ -25,15 +25,15 @@ export function LoginForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // Cek jika user sudah login (token valid), redirect ke dashboard masing-masing.
-  // Ini memperbaiki bug di mana user terjebak di halaman login padahal sesi masih ada.
+  // Jika user sudah login (dari localStorage cache), redirect langsung ke dashboard
+  // tanpa perlu menunggu Supabase — ini mencegah user terjebak di halaman login.
   useEffect(() => {
     if (user && !authLoading) {
       console.log("[LoginForm] User detected in state, auto-redirecting to dashboard:", user.role);
       const destination = user.role === 'student' ? '/student' : user.role === 'admin' ? '/admin' : '/super-admin';
-      window.location.replace(destination);
+      router.replace(destination);
     }
-  }, [user, authLoading]);
+  }, [user, authLoading, router]);
 
   const handleSelectRole = (role: string) => {
     setSelectedRole(role as 'student' | 'admin' | 'super_admin');
@@ -54,15 +54,14 @@ export function LoginForm() {
     console.log("[LoginForm] Login result:", result);
     
     if (result.success) {
-      // Redirect based on actual role from database
+      // Redirect berdasarkan role dari database.
+      // Gunakan router.push (bukan window.location) agar tidak terjadi hard reload
+      // — profil sudah tersimpan di localStorage oleh AuthProvider.
       const userRole = result.role || selectedRole;
       console.log("[LoginForm] Login successful, redirecting for role:", userRole);
-      
       const destination = userRole === 'student' ? '/student' : userRole === 'admin' ? '/admin' : '/super-admin';
-      
-      // Gunakan window.location.replace untuk menghindari bug stuck Next.js router pada saat autentikasi
-      window.location.replace(destination);
-      // Jangan set isLoading(false) di sini supaya tombol tetap "loading" saat proses pindah halaman.
+      router.push(destination);
+      // Jangan set isLoading(false) supaya tombol tetap "loading" saat pindah halaman.
     } else {
       console.log("[LoginForm] Login failed with error:", result.error);
       setError(result.error || 'Login gagal');
