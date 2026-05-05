@@ -1,7 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import * as faceapi from '@vladmandic/face-api';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -17,10 +16,8 @@ import {
   isWithinCheckInWindow,
   getCurrentTimeString,
   getCurrentDateString,
-  calculateDistance,
   isWithinRadius,
   determineAttendanceStatus,
-  generateId,
 } from '@/lib/helpers';
 import {
   getAttendanceByStudentAndDate,
@@ -28,10 +25,17 @@ import {
   getLocationById,
   getSetting,
 } from '@/lib/api';
-import { MapPin, Camera, Info } from 'lucide-react';
+import { MapPin, Camera, Info, CheckCircle2, XCircle } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import {
+  loadFaceModel,
+  detectFace,
+  extractFaceDescriptor,
+  compareFaceDescriptors,
+  enhanceLowLightFrame,
+} from '@/lib/face-detection';
 
 interface CheckInModalProps {
   isOpen: boolean;
@@ -43,8 +47,11 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
   const { user } = useAuth();
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
 
   const [isLoading, setIsLoading] = useState(false);
+  const [isModelLoading, setIsModelLoading] = useState(false);
+  const [isModelReady, setIsModelReady] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [latitude, setLatitude] = useState<number | null>(null);
@@ -53,12 +60,20 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
   const [currentTime, setCurrentTime] = useState('');
   const [isWithinWindow, setIsWithinWindow] = useState(false);
   const [locationStatus, setLocationStatus] = useState<'checking' | 'within' | 'outside'>('checking');
-  
   const [attendanceType, setAttendanceType] = useState<'hadir' | 'izin' | 'sakit'>('hadir');
   const [reason, setReason] = useState('');
-  
-  const [isModelsLoaded, setIsModelsLoaded] = useState(false);
 
+  // Load TF model
+  useEffect(() => {
+    if (!isOpen || isModelReady || isModelLoading) return;
+    setIsModelLoading(true);
+    loadFaceModel()
+      .then(() => setIsModelReady(true))
+      .catch(() => setError('Gagal memuat model AI deteksi wajah. Coba refresh halaman.'))
+      .finally(() => setIsModelLoading(false));
+  }, [isOpen, isModelReady, isModelLoading]);
+
+  // Reset state saat dibuka
   useEffect(() => {
     if (isOpen) {
       setError('');
@@ -66,198 +81,159 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
       setPhoto(null);
       setAttendanceType('hadir');
       setReason('');
-      
-      // Load face-api models if not loaded yet
-      if (!isModelsLoaded) {
-        Promise.all([
-          faceapi.nets.tinyFaceDetector.loadFromUri('/models'),
-          faceapi.nets.faceLandmark68Net.loadFromUri('/models'),
-          faceapi.nets.faceRecognitionNet.loadFromUri('/models'),
-        ]).then(() => {
-          setIsModelsLoaded(true);
-        }).catch(err => {
-          console.error("Error loading face models:", err);
-          setError("Gagal memuat model pengenalan wajah. Pastikan model telah terunduh.");
-        });
-      }
     }
-  }, [isOpen, isModelsLoaded]);
+  }, [isOpen]);
 
-  // Get geolocation
+  // Geolocation
   useEffect(() => {
     if (!isOpen || attendanceType !== 'hadir') return;
-
-    if ('geolocation' in navigator) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          setLatitude(position.coords.latitude);
-          setLongitude(position.coords.longitude);
-          setMessage(`Lokasi ditemukan: ${position.coords.latitude.toFixed(4)}, ${position.coords.longitude.toFixed(4)}`);
-        },
-        (error) => {
-          setError('Gagal mendapatkan lokasi: ' + error.message);
-        }
-      );
-    }
+    navigator.geolocation?.getCurrentPosition(
+      (pos) => {
+        setLatitude(pos.coords.latitude);
+        setLongitude(pos.coords.longitude);
+      },
+      (err) => setError('Gagal mendapatkan lokasi: ' + err.message)
+    );
   }, [isOpen, attendanceType]);
 
-  // Get current time and validate window
+  // Timer
   useEffect(() => {
     if (!isOpen) return;
-
     const updateTime = () => {
-      const time = getCurrentTimeString();
-      setCurrentTime(time);
+      setCurrentTime(getCurrentTimeString());
       setIsWithinWindow(isWithinCheckInWindow());
     };
-
     updateTime();
     const interval = setInterval(updateTime, 1000);
-
     return () => clearInterval(interval);
   }, [isOpen]);
 
-  // Validate location
+  // Validasi lokasi
   useEffect(() => {
     if (!user?.locationId || !latitude || !longitude || attendanceType !== 'hadir') return;
-
-    const checkLocation = async () => {
-      try {
-        const location = await getLocationById(user.locationId!);
-        if (!location) {
-          setLocationStatus('outside');
-          return;
-        }
-
-        if (location.type === 'remote') {
-          setLocationStatus('within');
-          return;
-        }
-
-        const isWithin = isWithinRadius(latitude, longitude, location.latitude, location.longitude, location.radius);
-        setLocationStatus(isWithin ? 'within' : 'outside');
-      } catch (err) {
-        setLocationStatus('outside');
-      }
-    };
-    
-    checkLocation();
+    getLocationById(user.locationId)
+      .then((loc) => {
+        if (!loc) { setLocationStatus('outside'); return; }
+        if (loc.type === 'remote') { setLocationStatus('within'); return; }
+        const ok = isWithinRadius(latitude, longitude, loc.latitude, loc.longitude, loc.radius);
+        setLocationStatus(ok ? 'within' : 'outside');
+      })
+      .catch(() => setLocationStatus('outside'));
   }, [user?.locationId, latitude, longitude, attendanceType]);
 
-  // Initialize camera
-  useEffect(() => {
-    if (!isOpen || attendanceType !== 'hadir') return;
+  // Kamera
+  const stopCamera = useCallback(() => {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
+  }, []);
 
+  useEffect(() => {
+    if (!isOpen || attendanceType !== 'hadir') {
+      stopCamera();
+      return;
+    }
     const startCamera = async () => {
       try {
         setError('');
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-        }
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: 'user',
+            width: { ideal: 640 },
+            height: { ideal: 480 },
+          },
+        });
+        streamRef.current = stream;
+        if (videoRef.current) videoRef.current.srcObject = stream;
       } catch (err) {
         setError('Gagal mengakses kamera: ' + (err instanceof Error ? err.message : 'Unknown error'));
       }
     };
-
     startCamera();
+    return stopCamera;
+  }, [isOpen, attendanceType, stopCamera]);
 
-    return () => {
-      if (videoRef.current?.srcObject) {
-        const tracks = (videoRef.current.srcObject as MediaStream).getTracks();
-        tracks.forEach(track => track.stop());
-      }
-    };
-  }, [isOpen, attendanceType]);
-
-  const capturePhoto = () => {
-    if (videoRef.current && canvasRef.current) {
-      const context = canvasRef.current.getContext('2d');
-      if (context) {
-        context.drawImage(videoRef.current, 0, 0);
-        const imageData = canvasRef.current.toDataURL('image/jpeg');
-        setPhoto(imageData);
-      }
-    }
-  };
+  // Ambil foto dari video
+  const capturePhoto = useCallback(() => {
+    if (!videoRef.current || !canvasRef.current) return;
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(video, 0, 0);
+    const imageData = canvas.toDataURL('image/jpeg', 0.9);
+    setPhoto(imageData);
+  }, []);
 
   const handleSubmit = async () => {
-    if (!user) {
-      setError('Data user tidak lengkap');
-      return;
-    }
+    if (!user) { setError('Data user tidak lengkap'); return; }
 
-    if (attendanceType === 'hadir') {
-      if (!latitude || !longitude || !photo) {
-        setError('Data lokasi atau foto tidak lengkap');
-        return;
-      }
-      if (locationStatus === 'outside') {
-        setError('Lokasi Anda di luar jangkauan lokasi PKL');
-        return;
-      }
-      
-      if (!isModelsLoaded) {
-        setError('Sistem pengenalan wajah belum siap. Harap tunggu.');
-        return;
-      }
-      
-      if (!user.faceDescriptor) {
-        setError('Data Face ID Anda belum terdaftar di sistem. Silakan hubungi Admin untuk meregistrasikan wajah Anda.');
-        return;
-      }
+    if (attendanceType !== 'hadir') {
+      if (!reason.trim()) { setError('Keterangan alasan wajib diisi!'); return; }
     } else {
-      if (!reason.trim()) {
-        setError('Keterangan alasan wajib diisi!');
+      if (!latitude || !longitude) { setError('Lokasi belum tersedia'); return; }
+      if (!photo) { setError('Foto belum diambil'); return; }
+      if (locationStatus === 'outside') { setError('Lokasi Anda di luar jangkauan lokasi PKL'); return; }
+      if (!isModelReady) { setError('Model AI belum siap, harap tunggu...'); return; }
+      if (!user.faceDescriptor) {
+        setError('Face ID belum terdaftar. Hubungi Admin untuk registrasi wajah.');
         return;
       }
     }
 
     setIsLoading(true);
-
     try {
-      // Check if already checked in today
       const today = getCurrentDateString();
       const existing = await getAttendanceByStudentAndDate(user.id, today);
-      if (existing?.checkInTime) {
-        setError('Anda sudah melakukan check-in hari ini');
-        setIsLoading(false);
-        return;
-      }
+      if (existing?.checkInTime) { setError('Anda sudah check-in hari ini'); setIsLoading(false); return; }
 
-      // Face ID Verification
+      // Verifikasi wajah dengan TensorFlow BlazeFace
       if (attendanceType === 'hadir' && photo && user.faceDescriptor) {
         setMessage('Memverifikasi wajah...');
-        
-        // Create an image element from the base64 photo
-        const img = new Image();
-        img.src = photo as string;
-        await new Promise((resolve) => { img.onload = resolve; });
-        
-        const detection = await faceapi.detectSingleFace(img, new faceapi.TinyFaceDetectorOptions())
-          .withFaceLandmarks()
-          .withFaceDescriptor();
-          
-        if (!detection) {
-          setError('Wajah tidak terdeteksi di foto. Pastikan pencahayaan cukup dan wajah terlihat jelas.');
+
+        if (!canvasRef.current) { setError('Canvas tidak tersedia'); setIsLoading(false); return; }
+
+        // Enhance cahaya rendah
+        const enhancedCanvas = enhanceLowLightFrame(canvasRef.current);
+
+        // Deteksi wajah
+        const detection = await detectFace(enhancedCanvas);
+        if (!detection.detected) {
+          setError('Wajah tidak terdeteksi. Pastikan pencahayaan cukup dan wajah terlihat jelas.');
           setIsLoading(false);
           return;
         }
-        
+
+        if (detection.confidence < 0.7) {
+          setError(`Deteksi wajah kurang meyakinkan (${(detection.confidence * 100).toFixed(0)}%). Coba pencahayaan lebih baik.`);
+          setIsLoading(false);
+          return;
+        }
+
+        // Ekstrak descriptor dari wajah yang terdeteksi
+        const currentDescriptor = await extractFaceDescriptor(enhancedCanvas);
+        if (!currentDescriptor) {
+          setError('Gagal mengekstrak data wajah. Coba lagi dengan pencahayaan lebih baik.');
+          setIsLoading(false);
+          return;
+        }
+
+        // Bandingkan dengan descriptor tersimpan
         const savedDescriptor = new Float32Array(user.faceDescriptor as number[]);
-        const distance = faceapi.euclideanDistance(detection.descriptor, savedDescriptor);
-        
-        if (distance > 0.6) {
-          setError('Verifikasi Gagal: Wajah tidak cocok dengan data terdaftar (Jarak: ' + distance.toFixed(2) + ').');
+        const distance = compareFaceDescriptors(currentDescriptor, savedDescriptor);
+
+        // Threshold: jarak < 0.5 = cocok
+        if (distance > 0.5) {
+          setError(`Verifikasi wajah gagal. Wajah tidak cocok (jarak: ${distance.toFixed(2)}). Pastikan wajah Anda terlihat jelas.`);
           setIsLoading(false);
           return;
         }
-        
-        setMessage('Verifikasi wajah berhasil!');
+
+        setMessage(`Verifikasi berhasil! ✓ (confidence: ${(detection.confidence * 100).toFixed(0)}%)`);
       }
 
       let finalStatus: string = attendanceType;
-      
       if (attendanceType === 'hadir') {
         finalStatus = determineAttendanceStatus(getCurrentTimeString(), undefined, today);
       } else {
@@ -267,18 +243,18 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
         }
       }
 
-      const attendance = {
+      await addAttendance({
         studentId: user.id,
         date: today,
         checkInTime: attendanceType === 'hadir' ? getCurrentTimeString() : undefined,
-        checkInPhoto: attendanceType === 'hadir' ? (photo || undefined) : undefined,
-        checkInLat: attendanceType === 'hadir' ? (latitude || undefined) : undefined,
-        checkInLng: attendanceType === 'hadir' ? (longitude || undefined) : undefined,
+        checkInPhoto: attendanceType === 'hadir' ? (photo ?? undefined) : undefined,
+        checkInLat: attendanceType === 'hadir' ? (latitude ?? undefined) : undefined,
+        checkInLng: attendanceType === 'hadir' ? (longitude ?? undefined) : undefined,
         status: finalStatus as any,
-        reason: attendanceType === 'hadir' ? undefined : reason,
-      };
+        reason: attendanceType !== 'hadir' ? reason : undefined,
+      });
 
-      await addAttendance(attendance);
+      stopCamera();
       setPhoto(null);
       onSuccess();
       onClose();
@@ -290,7 +266,7 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open && !isLoading) { stopCamera(); onClose(); } }}>
       <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Check In</DialogTitle>
@@ -299,9 +275,20 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
 
         <div className="space-y-4">
           {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
-          {message && attendanceType === 'hadir' && <Alert><AlertDescription>{message}</AlertDescription></Alert>}
+          {message && !error && <Alert className="bg-green-50 border-green-200 text-green-800"><AlertDescription>{message}</AlertDescription></Alert>}
 
-          {/* Time Status */}
+          {/* Status Model AI */}
+          {attendanceType === 'hadir' && (
+            <div className="flex items-center gap-2 text-xs text-gray-500">
+              {isModelLoading ? (
+                <><Spinner className="h-3 w-3" /><span>Memuat model AI deteksi wajah...</span></>
+              ) : isModelReady ? (
+                <><CheckCircle2 className="h-3 w-3 text-green-500" /><span className="text-green-600">Model AI siap</span></>
+              ) : null}
+            </div>
+          )}
+
+          {/* Status Waktu */}
           <div className="p-3 bg-gray-50 rounded-lg">
             <p className="text-sm text-gray-600">Waktu: {currentTime}</p>
             <p className={`text-sm font-medium ${isWithinWindow ? 'text-green-600' : 'text-yellow-600'}`}>
@@ -309,31 +296,26 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
             </p>
           </div>
 
+          {/* Tipe Kehadiran */}
           <div className="space-y-2">
             <Label>Tipe Kehadiran</Label>
             <RadioGroup
               value={attendanceType}
-              onValueChange={(val: 'hadir' | 'izin' | 'sakit') => setAttendanceType(val)}
+              onValueChange={(val: 'hadir' | 'izin' | 'sakit') => { setAttendanceType(val); setPhoto(null); setError(''); }}
               className="flex space-x-4"
             >
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="hadir" id="r1" />
-                <Label htmlFor="r1">Hadir</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="izin" id="r2" />
-                <Label htmlFor="r2">Izin</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="sakit" id="r3" />
-                <Label htmlFor="r3">Sakit</Label>
-              </div>
+              {(['hadir', 'izin', 'sakit'] as const).map((val, i) => (
+                <div key={val} className="flex items-center space-x-2">
+                  <RadioGroupItem value={val} id={`r${i}`} />
+                  <Label htmlFor={`r${i}`} className="capitalize">{val}</Label>
+                </div>
+              ))}
             </RadioGroup>
           </div>
 
           {attendanceType === 'hadir' && (
             <>
-              {/* Location Status */}
+              {/* Status Lokasi */}
               <div className="p-3 bg-gray-50 rounded-lg flex items-start gap-2">
                 <MapPin className={`h-5 w-5 mt-0.5 flex-shrink-0 ${
                   locationStatus === 'checking' ? 'text-gray-400' :
@@ -352,15 +334,21 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
                 </div>
               </div>
 
-              {/* Camera Preview */}
+              {/* Kamera / Preview */}
               {!photo ? (
                 <div className="space-y-3">
-                  <video
-                    ref={videoRef}
-                    autoPlay
-                    playsInline
-                    className="w-full h-64 bg-black rounded-lg object-cover"
-                  />
+                  <div className="relative">
+                    <video
+                      ref={videoRef}
+                      autoPlay
+                      playsInline
+                      muted
+                      className="w-full h-64 bg-black rounded-lg object-cover"
+                    />
+                    <div className="absolute bottom-2 left-2 bg-black/50 text-white text-xs px-2 py-1 rounded">
+                      TensorFlow BlazeFace
+                    </div>
+                  </div>
                   <Button type="button" onClick={capturePhoto} className="w-full" variant="outline">
                     <Camera className="h-4 w-4 mr-2" />
                     Ambil Foto
@@ -374,7 +362,7 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
                   </Button>
                 </div>
               )}
-              <canvas ref={canvasRef} className="hidden" width={320} height={240} />
+              <canvas ref={canvasRef} className="hidden" />
             </>
           )}
 
@@ -383,7 +371,7 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
               <Alert className="bg-blue-50 text-blue-900 border-blue-200">
                 <Info className="h-4 w-4 text-blue-600" />
                 <AlertDescription>
-                  Harap segera menghubungi guru pembimbing Anda untuk memberikan kabar secara langsung mengenai ketidakhadiran Anda.
+                  Harap segera menghubungi guru pembimbing Anda untuk memberikan kabar mengenai ketidakhadiran Anda.
                 </AlertDescription>
               </Alert>
               <div className="space-y-2">
@@ -399,25 +387,20 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
             </div>
           )}
 
-          {/* Submit Button */}
           <Button
             type="button"
             onClick={handleSubmit}
             disabled={
               isLoading ||
+              isModelLoading ||
               (attendanceType === 'hadir' && (!photo || locationStatus === 'outside')) ||
               (attendanceType !== 'hadir' && !reason.trim())
             }
             className="w-full bg-blue-600 hover:bg-blue-700"
           >
             {isLoading ? (
-              <>
-                <Spinner className="mr-2 h-4 w-4" />
-                Sedang memproses...
-              </>
-            ) : (
-              'Konfirmasi Check In'
-            )}
+              <><Spinner className="mr-2 h-4 w-4" /> Memproses...</>
+            ) : 'Konfirmasi Check In'}
           </Button>
         </div>
       </DialogContent>
