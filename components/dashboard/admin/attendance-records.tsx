@@ -18,6 +18,15 @@ import { STATUS_COLORS, CHECK_IN_STATUS_LABEL, CHECK_OUT_STATUS_LABEL } from '@/
 import { Search } from 'lucide-react';
 import { Attendance, User } from '@/lib/types';
 import { Spinner } from '@/components/ui/spinner';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import Image from 'next/image';
+import { Camera } from 'lucide-react';
 
 export function AttendanceRecords() {
   const [allAttendance, setAllAttendance] = useState<Attendance[]>([]);
@@ -26,6 +35,7 @@ export function AttendanceRecords() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
+  const [selectedPhoto, setSelectedPhoto] = useState<{ url: string; title: string } | null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -81,7 +91,7 @@ export function AttendanceRecords() {
     <Card className="p-6">
       <div className="space-y-6">
         <div>
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Catatan Absensi</h2>
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Catatan Absensi</h2>
 
           {/* Search and Filter */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
@@ -118,35 +128,63 @@ export function AttendanceRecords() {
         {isLoading ? (
           <div className="flex justify-center p-8"><Spinner /></div>
         ) : filteredRecords.length === 0 ? (
-          <p className="text-sm text-gray-500 text-center py-8">Tidak ada catatan absensi</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-8">Tidak ada catatan absensi</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="border-b border-gray-200 bg-gray-50">
+              <thead className="border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
                 <tr>
-                  <th className="text-left py-3 px-4 font-medium text-gray-700">Tanggal</th>
-                  <th className="text-left py-3 px-4 font-medium text-gray-700">Siswa</th>
-                  <th className="text-left py-3 px-4 font-medium text-gray-700">Check-in</th>
-                  <th className="text-left py-3 px-4 font-medium text-gray-700">Check-out</th>
-                  <th className="text-left py-3 px-4 font-medium text-gray-700">Status Masuk</th>
-                  <th className="text-left py-3 px-4 font-medium text-gray-700">Status Keluar</th>
-                  <th className="text-left py-3 px-4 font-medium text-gray-700">Keterangan / Aksi</th>
+                  <th className="text-left py-3 px-4 font-medium text-gray-700 dark:text-gray-300">Tanggal</th>
+                  <th className="text-left py-3 px-4 font-medium text-gray-700 dark:text-gray-300">Siswa</th>
+                  <th className="text-left py-3 px-4 font-medium text-gray-700 dark:text-gray-300">Check-in</th>
+                  <th className="text-left py-3 px-4 font-medium text-gray-700 dark:text-gray-300">Check-out</th>
+                  <th className="text-left py-3 px-4 font-medium text-gray-700 dark:text-gray-300">Foto</th>
+                  <th className="text-left py-3 px-4 font-medium text-gray-700 dark:text-gray-300">Status Masuk</th>
+                  <th className="text-left py-3 px-4 font-medium text-gray-700 dark:text-gray-300">Status Keluar</th>
+                  <th className="text-left py-3 px-4 font-medium text-gray-700 dark:text-gray-300">Keterangan / Aksi</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredRecords.map((record) => {
                   const student = students.find(s => s.id === record.studentId);
                   return (
-                    <tr key={record.id} className="border-b border-gray-100 hover:bg-gray-50">
-                      <td className="py-3 px-4">{formatDate(record.date)}</td>
+                    <tr key={record.id} className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-colors">
+                      <td className="py-3 px-4 text-gray-700 dark:text-gray-300">{formatDate(record.date)}</td>
                       <td className="py-3 px-4">
                         <div>
-                          <p className="font-medium text-gray-900">{student?.fullName}</p>
-                          <p className="text-xs text-gray-500">{student?.nis}</p>
+                          <p className="font-medium text-gray-900 dark:text-gray-100">{student?.fullName}</p>
+                          <p className="text-xs text-gray-500 dark:text-gray-400">{student?.nis}</p>
                         </div>
                       </td>
-                      <td className="py-3 px-4">{formatTime(record.checkInTime)}</td>
-                      <td className="py-3 px-4">{formatTime(record.checkOutTime)}</td>
+                      <td className="py-3 px-4 text-gray-700 dark:text-gray-300">{formatTime(record.checkInTime)}</td>
+                      <td className="py-3 px-4 text-gray-700 dark:text-gray-300">{formatTime(record.checkOutTime)}</td>
+                      <td className="py-3 px-4">
+                        <div className="flex gap-2">
+                          {record.checkInPhoto && (
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              className="h-7 text-[10px] px-2 border-blue-200 text-blue-700 hover:bg-blue-50 dark:border-blue-900/50 dark:text-blue-400 dark:hover:bg-blue-900/20"
+                              onClick={() => setSelectedPhoto({ url: record.checkInPhoto!, title: `Foto Masuk - ${student?.fullName}` })}
+                            >
+                              Masuk
+                            </Button>
+                          )}
+                          {record.checkOutPhoto && (
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              className="h-7 text-[10px] px-2 border-orange-200 text-orange-700 hover:bg-orange-50 dark:border-orange-900/50 dark:text-orange-400 dark:hover:bg-orange-900/20"
+                              onClick={() => setSelectedPhoto({ url: record.checkOutPhoto!, title: `Foto Pulang - ${student?.fullName}` })}
+                            >
+                              Pulang
+                            </Button>
+                          )}
+                          {!record.checkInPhoto && !record.checkOutPhoto && (
+                            <span className="text-gray-300 dark:text-gray-700">-</span>
+                          )}
+                        </div>
+                      </td>
                       <td className="py-3 px-4">
                         {(() => {
                            const isLeave = ['izin', 'sakit', 'pending_izin', 'pending_sakit'].includes(record.status);
@@ -169,17 +207,17 @@ export function AttendanceRecords() {
                       </td>
                       <td className="py-3 px-4">
                         {record.reason && (
-                          <p className="text-xs text-gray-600 mb-2 truncate max-w-[150px]" title={record.reason}>
+                          <p className="text-xs text-gray-600 dark:text-gray-400 mb-2 truncate max-w-[150px]" title={record.reason}>
                             "{record.reason}"
                           </p>
                         )}
                         {record.status === 'pending_izin' || record.status === 'pending_sakit' ? (
                           <div className="flex items-center gap-2">
-                            <Button size="sm" className="h-7 text-xs bg-green-600 hover:bg-green-700" onClick={() => handleApprove(record.id, record.status)}>Setuju</Button>
+                            <Button size="sm" className="h-7 text-xs bg-green-600 hover:bg-green-700 text-white" onClick={() => handleApprove(record.id, record.status)}>Setuju</Button>
                             <Button size="sm" variant="destructive" className="h-7 text-xs" onClick={() => handleReject(record.id)}>Tolak</Button>
                           </div>
                         ) : record.reason ? (
-                          <span className="text-xs text-gray-400">Telah Disetujui / Otomatis</span>
+                          <span className="text-xs text-gray-400 dark:text-gray-500">Telah Disetujui / Otomatis</span>
                         ) : null}
                       </td>
                     </tr>
@@ -189,6 +227,31 @@ export function AttendanceRecords() {
             </table>
           </div>
         )}
+
+        <Dialog open={!!selectedPhoto} onOpenChange={(open) => !open && setSelectedPhoto(null)}>
+          <DialogContent className="max-w-md sm:max-w-lg overflow-hidden p-0 border-none bg-transparent shadow-none">
+            <DialogTitle className="sr-only">{selectedPhoto?.title}</DialogTitle>
+            {selectedPhoto && (
+              <div className="relative flex flex-col items-center">
+                 <div className="bg-white dark:bg-gray-900 rounded-lg overflow-hidden shadow-2xl border dark:border-gray-800">
+                    <div className="p-4 border-b dark:border-gray-800 flex justify-between items-center bg-gray-50 dark:bg-gray-800/50">
+                      <h3 className="font-semibold text-gray-900 dark:text-gray-100">{selectedPhoto.title}</h3>
+                    </div>
+                    <div className="p-2">
+                      <Image 
+                        src={selectedPhoto.url} 
+                        alt="Potret Absensi" 
+                        width={600} 
+                        height={800} 
+                        className="rounded-md w-full h-auto max-h-[70vh] object-contain"
+                        unoptimized
+                      />
+                    </div>
+                 </div>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     </Card>
   );

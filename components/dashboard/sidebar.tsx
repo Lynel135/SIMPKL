@@ -88,16 +88,16 @@ export function Sidebar({ className }: { className?: string }) {
   };
 
   return (
-    <div className={cn("w-64 bg-white border-r border-gray-200 h-full flex-shrink-0 flex flex-col", className)}>
+    <div className={cn("w-64 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 h-full flex-shrink-0 flex flex-col", className)}>
       {/* Logo */}
-      <div className="p-6 border-b border-gray-200">
+      <div className="p-6 border-b border-gray-200 dark:border-gray-800">
         <div className="flex items-center gap-2">
           <div className="bg-blue-600 text-white p-2 rounded-lg">
             <LayoutGrid className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="font-bold text-gray-900">SIMPKL</h1>
-            <p className="text-xs text-gray-500">Sistem Absensi</p>
+            <h1 className="font-bold text-gray-900 dark:text-gray-100">SIMPKL</h1>
+            <p className="text-xs text-gray-500 dark:text-gray-400">Sistem Absensi</p>
           </div>
         </div>
       </div>
@@ -110,8 +110,8 @@ export function Sidebar({ className }: { className?: string }) {
               className={cn(
                 'w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm font-medium transition-colors',
                 pathname.startsWith(item.href)
-                  ? 'bg-blue-100 text-blue-700'
-                  : 'text-gray-700 hover:bg-gray-100'
+                  ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400'
+                  : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
               )}
             >
               {item.icon}
@@ -122,10 +122,10 @@ export function Sidebar({ className }: { className?: string }) {
       </nav>
 
       {/* User Info & Logout */}
-      <div className="border-t border-gray-200 p-4 space-y-3">
+      <div className="border-t border-gray-200 dark:border-gray-800 p-4 space-y-3">
         <div className="px-2">
-          <p className="text-sm font-medium text-gray-900 truncate">{user.fullName}</p>
-          <p className="text-xs text-gray-500 capitalize">
+          <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{user.fullName}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 capitalize">
             {user.role === 'super_admin' ? 'Super Admin' : user.role === 'admin' ? 'Admin' : 'Siswa'}
           </p>
         </div>
