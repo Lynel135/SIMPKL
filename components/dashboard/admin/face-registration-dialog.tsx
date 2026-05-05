@@ -2,21 +2,20 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { User } from '@/lib/types';
+import { Input }  from '@/components/ui/input';
+import { User }   from '@/lib/types';
 import { Spinner } from '@/components/ui/spinner';
-import { toast } from 'sonner';
+import { toast }   from 'sonner';
 import { updateFaceDescriptorAction } from '@/app/actions/auth';
-import { loadFaceModel, extractFaceDescriptor, detectFace, enhanceLowLightFrame } from '@/lib/face-detection';
+import {
+  loadFaceModel, extractFaceDescriptor, detectFace,
+  enhanceLowLightFrame, DESCRIPTOR_LENGTH,
+} from '@/lib/face-detection';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { CheckCircle2, AlertCircle } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Info } from 'lucide-react';
 
 interface FaceRegistrationDialogProps {
   isOpen: boolean;
@@ -25,119 +24,122 @@ interface FaceRegistrationDialogProps {
   onSuccess: () => void;
 }
 
-export function FaceRegistrationDialog({ isOpen, onClose, student, onSuccess }: FaceRegistrationDialogProps) {
-  const [isModelReady, setIsModelReady] = useState(false);
-  const [isModelLoading, setIsModelLoading] = useState(false);
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
-  const [previewInfo, setPreviewInfo] = useState<string>('');
-  const imgRef = useRef<HTMLImageElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+type PreviewState = 'idle' | 'checking' | 'ok' | 'fail';
 
-  // Load model saat dialog dibuka
+export function FaceRegistrationDialog({
+  isOpen, onClose, student, onSuccess,
+}: FaceRegistrationDialogProps) {
+  const [isModelReady,   setIsModelReady]   = useState(false);
+  const [isModelLoading, setIsModelLoading] = useState(false);
+  const [isProcessing,   setIsProcessing]   = useState(false);
+  const [imageUrl,       setImageUrl]       = useState<string | null>(null);
+  const [previewState,   setPreviewState]   = useState<PreviewState>('idle');
+  const [previewMsg,     setPreviewMsg]     = useState('');
+  const imgRef = useRef<HTMLImageElement>(null);
+
+  // ── Load model ────────────────────────────────────────────────────────────
   useEffect(() => {
     if (!isOpen || isModelReady || isModelLoading) return;
     setIsModelLoading(true);
     loadFaceModel()
       .then(() => setIsModelReady(true))
-      .catch(() => toast.error('Gagal memuat model AI. Coba refresh halaman.'))
+      .catch(() => toast.error('Gagal memuat model AI. Refresh halaman dan coba lagi.'))
       .finally(() => setIsModelLoading(false));
   }, [isOpen, isModelReady, isModelLoading]);
 
+  // ── Upload & auto-preview ────────────────────────────────────────────────
   const handleImageUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     const url = URL.createObjectURL(file);
     setImageUrl(url);
-    setPreviewInfo('');
+    setPreviewState('idle');
+    setPreviewMsg('');
 
-    // Auto-deteksi wajah di foto yang diunggah
-    if (isModelReady) {
-      await new Promise<void>((resolve) => {
+    if (!isModelReady) return;
+
+    setPreviewState('checking');
+    try {
+      await new Promise<void>((res, rej) => {
         const img = new Image();
         img.onload = async () => {
-          try {
-            const canvas = document.createElement('canvas');
-            canvas.width = img.naturalWidth;
-            canvas.height = img.naturalHeight;
-            canvas.getContext('2d')!.drawImage(img, 0, 0);
+          const canvas = document.createElement('canvas');
+          canvas.width  = img.naturalWidth;
+          canvas.height = img.naturalHeight;
+          canvas.getContext('2d')!.drawImage(img, 0, 0);
 
-            const enhanced = enhanceLowLightFrame(canvas);
-            const result = await detectFace(enhanced);
+          const enhanced = enhanceLowLightFrame(canvas);
+          const result   = await detectFace(enhanced);
 
-            if (result.detected) {
-              setPreviewInfo(`✓ Wajah terdeteksi (confidence: ${(result.confidence * 100).toFixed(0)}%)`);
-            } else {
-              setPreviewInfo('⚠ Wajah tidak terdeteksi. Pilih foto lain yang lebih jelas.');
-            }
-          } catch {
-            setPreviewInfo('');
+          if (result.detected && result.confidence >= 0.6) {
+            setPreviewState('ok');
+            setPreviewMsg(`Wajah terdeteksi ✓  (confidence: ${(result.confidence * 100).toFixed(0)}%)`);
+          } else if (result.detected) {
+            setPreviewState('fail');
+            setPreviewMsg(`Wajah terdeteksi tapi terlalu samar (${(result.confidence * 100).toFixed(0)}%). Gunakan foto lebih terang.`);
+          } else {
+            setPreviewState('fail');
+            setPreviewMsg('Wajah tidak terdeteksi. Pilih foto lain yang lebih jelas.');
           }
-          resolve();
+          res();
         };
+        img.onerror = rej;
         img.src = url;
       });
+    } catch {
+      setPreviewState('fail');
+      setPreviewMsg('Gagal memproses gambar.');
     }
   }, [isModelReady]);
 
+  // ── Proses & simpan ───────────────────────────────────────────────────────
   const handleProcessFace = async () => {
-    if (!imgRef.current || !student) return;
-    if (!isModelReady) { toast.error('Model AI belum siap, harap tunggu.'); return; }
-
+    if (!imgRef.current || !student || !isModelReady) return;
     setIsProcessing(true);
 
     try {
-      // Render image ke canvas untuk diproses
       const canvas = document.createElement('canvas');
-      canvas.width = imgRef.current.naturalWidth;
+      canvas.width  = imgRef.current.naturalWidth;
       canvas.height = imgRef.current.naturalHeight;
       canvas.getContext('2d')!.drawImage(imgRef.current, 0, 0);
 
-      // Enhancement cahaya rendah
-      const enhanced = enhanceLowLightFrame(canvas);
-
-      // Deteksi wajah
+      const enhanced  = enhanceLowLightFrame(canvas);
       const detection = await detectFace(enhanced);
+
       if (!detection.detected) {
-        toast.error('Wajah tidak terdeteksi di foto ini. Pilih foto yang lebih terang dan wajah terlihat jelas.');
+        toast.error('Wajah tidak terdeteksi. Pilih foto yang lebih jelas.');
         return;
       }
-
       if (detection.confidence < 0.6) {
-        toast.error(`Confidence deteksi terlalu rendah (${(detection.confidence * 100).toFixed(0)}%). Gunakan foto dengan pencahayaan lebih baik.`);
+        toast.error(`Confidence terlalu rendah (${(detection.confidence * 100).toFixed(0)}%). Gunakan foto lebih terang.`);
         return;
       }
 
-      // Ekstrak descriptor wajah
       const descriptor = await extractFaceDescriptor(enhanced);
       if (!descriptor) {
-        toast.error('Gagal mengekstrak data wajah. Gunakan foto wajah yang jelas dan menghadap ke depan.');
+        toast.error('Gagal mengekstrak data wajah. Gunakan foto wajah menghadap depan.');
         return;
       }
 
-      // Simpan ke database
-      const descriptorArray = Array.from(descriptor);
-      const result = await updateFaceDescriptorAction(student.id, descriptorArray);
+      // Simpan sebagai number[] ke Supabase
+      const result = await updateFaceDescriptorAction(student.id, Array.from(descriptor));
+      if (!result.success) throw new Error(result.error ?? 'Gagal menyimpan ke database');
 
-      if (!result.success) {
-        throw new Error(result.error || 'Gagal menyimpan ke database');
-      }
-
-      toast.success(`Face ID berhasil diregistrasi untuk ${student.fullName}! (confidence: ${(detection.confidence * 100).toFixed(0)}%)`);
+      toast.success(
+        `Face ID berhasil disimpan untuk ${student.fullName}! ` +
+        `(${DESCRIPTOR_LENGTH} dimensi, conf: ${(detection.confidence * 100).toFixed(0)}%)`
+      );
       onSuccess();
       onClose();
-    } catch (error: any) {
-      toast.error(`Gagal memproses wajah: ${error.message}`);
+    } catch (err: any) {
+      toast.error('Gagal: ' + err.message);
     } finally {
       setIsProcessing(false);
     }
   };
 
-  const resetState = () => {
-    setImageUrl(null);
-    setPreviewInfo('');
-  };
+  const resetState = () => { setImageUrl(null); setPreviewState('idle'); setPreviewMsg(''); };
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => {
@@ -152,20 +154,27 @@ export function FaceRegistrationDialog({ isOpen, onClose, student, onSuccess }: 
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-4">
-          {/* Status Model */}
+        <div className="space-y-4 py-2">
+          {/* Status model */}
           <div className="flex items-center gap-2 text-xs">
-            {isModelLoading ? (
-              <><Spinner className="h-3 w-3" /><span className="text-gray-500">Memuat model TensorFlow BlazeFace...</span></>
-            ) : isModelReady ? (
-              <><CheckCircle2 className="h-3 w-3 text-green-500" /><span className="text-green-600">Model AI siap (TensorFlow BlazeFace)</span></>
-            ) : (
-              <><AlertCircle className="h-3 w-3 text-red-500" /><span className="text-red-500">Model belum dimuat</span></>
-            )}
+            {isModelLoading
+              ? <><Spinner className="h-3 w-3" /><span className="text-gray-500">Memuat model AI...</span></>
+              : isModelReady
+                ? <><CheckCircle2 className="h-3 w-3 text-green-500" /><span className="text-green-600">Model TF BlazeFace siap</span></>
+                : <><AlertCircle className="h-3 w-3 text-red-500" /><span className="text-red-500">Model belum dimuat</span></>
+            }
           </div>
 
-          {/* Upload Foto */}
-          <div className="space-y-2">
+          {/* Tips */}
+          <Alert className="bg-blue-50 border-blue-200">
+            <Info className="h-4 w-4 text-blue-600" />
+            <AlertDescription className="text-blue-800 text-xs">
+              Gunakan foto dengan pencahayaan cukup, wajah menghadap depan, tidak pakai kacamata hitam.
+            </AlertDescription>
+          </Alert>
+
+          {/* Upload */}
+          <div className="space-y-1">
             <label className="text-sm font-medium">Pilih Foto Wajah</label>
             <Input
               type="file"
@@ -173,9 +182,6 @@ export function FaceRegistrationDialog({ isOpen, onClose, student, onSuccess }: 
               onChange={handleImageUpload}
               disabled={isProcessing || !isModelReady}
             />
-            <p className="text-xs text-gray-500">
-              Tips: Gunakan foto yang terang, wajah menghadap depan, tidak ada kacamata gelap.
-            </p>
           </div>
 
           {/* Preview */}
@@ -189,15 +195,24 @@ export function FaceRegistrationDialog({ isOpen, onClose, student, onSuccess }: 
                   className="object-cover w-full h-full"
                   crossOrigin="anonymous"
                 />
+                {previewState === 'checking' && (
+                  <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
+                    <Spinner className="h-6 w-6 text-white" />
+                  </div>
+                )}
               </div>
 
-              {previewInfo && (
-                <Alert className={previewInfo.startsWith('✓')
-                  ? 'bg-green-50 border-green-200'
-                  : 'bg-yellow-50 border-yellow-200'
+              {previewMsg && (
+                <Alert className={
+                  previewState === 'ok'   ? 'bg-green-50 border-green-200' :
+                  previewState === 'fail' ? 'bg-red-50 border-red-200'    :
+                  'bg-gray-50 border-gray-200'
                 }>
-                  <AlertDescription className={previewInfo.startsWith('✓') ? 'text-green-700' : 'text-yellow-700'}>
-                    {previewInfo}
+                  <AlertDescription className={
+                    previewState === 'ok'   ? 'text-green-700 text-sm' :
+                    previewState === 'fail' ? 'text-red-700 text-sm'   : 'text-sm'
+                  }>
+                    {previewMsg}
                   </AlertDescription>
                 </Alert>
               )}
@@ -205,17 +220,16 @@ export function FaceRegistrationDialog({ isOpen, onClose, student, onSuccess }: 
               <Button
                 type="button"
                 onClick={handleProcessFace}
-                disabled={isProcessing || !isModelReady || previewInfo.startsWith('⚠')}
+                disabled={isProcessing || !isModelReady || previewState === 'fail'}
                 className="w-full bg-blue-600 hover:bg-blue-700"
               >
-                {isProcessing ? (
-                  <><Spinner className="mr-2 h-4 w-4" /> Memproses...</>
-                ) : 'Ekstrak & Simpan Face ID'}
+                {isProcessing
+                  ? <><Spinner className="mr-2 h-4 w-4" />Memproses...</>
+                  : 'Ekstrak & Simpan Face ID'
+                }
               </Button>
             </div>
           )}
-
-          <canvas ref={canvasRef} className="hidden" />
         </div>
       </DialogContent>
     </Dialog>
