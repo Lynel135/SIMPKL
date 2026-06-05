@@ -106,7 +106,7 @@ export async function extractFaceDescriptor(
   if (fw < 10 || fh < 10) return null;
 
   // Crop wajah ke canvas sementara dengan sedikit padding
-  const pad = Math.min(fw, fh) * 0.2;
+  const pad = Math.min(fw, fh) * 0.1;
   const cropCanvas = document.createElement('canvas');
   cropCanvas.width  = FACE_CROP_SIZE;
   cropCanvas.height = FACE_CROP_SIZE;
@@ -152,9 +152,11 @@ export async function extractFaceDescriptor(
 
 // ─── Compare Descriptors ──────────────────────────────────────────────────────
 
+export const FACE_MATCH_THRESHOLD = 0.55;
+
 /**
  * Jarak Euclidean antara dua descriptor.
- * Dengan L2-normalized descriptor, threshold yang baik: < 0.35 = cocok.
+ * Dengan L2-normalized descriptor, threshold yang baik: < FACE_MATCH_THRESHOLD = cocok.
  */
 export function compareFaceDescriptors(
   current: Float32Array,

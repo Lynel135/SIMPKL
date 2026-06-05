@@ -22,6 +22,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import {
   loadFaceModel, detectFace, extractFaceDescriptor,
   compareFaceDescriptors, enhanceLowLightFrame, DESCRIPTOR_LENGTH,
+  FACE_MATCH_THRESHOLD,
 } from '@/lib/face-detection';
 
 interface CheckInModalProps {
@@ -215,8 +216,8 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
         const savedDesc = user.faceDescriptor;
         const { distance: dist, matchedIndex } = compareFaceDescriptors(currentDesc, savedDesc);
 
-        // Threshold: < 0.40 = cocok (dengan L2-normalized descriptor 1024-dim)
-        if (dist > 0.40) {
+        // Threshold: < FACE_MATCH_THRESHOLD = cocok (dengan L2-normalized descriptor 1024-dim)
+        if (dist > FACE_MATCH_THRESHOLD) {
           setError(`Verifikasi gagal — wajah tidak cocok (skor: ${dist.toFixed(3)}). Pastikan pencahayaan cukup.`);
           setIsLoading(false);
           return;

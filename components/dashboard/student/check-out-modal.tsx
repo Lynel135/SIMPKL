@@ -20,6 +20,7 @@ import { MapPin, Camera, CheckCircle2 } from 'lucide-react';
 import {
   loadFaceModel, detectFace, extractFaceDescriptor,
   compareFaceDescriptors, enhanceLowLightFrame, DESCRIPTOR_LENGTH,
+  FACE_MATCH_THRESHOLD,
 } from '@/lib/face-detection';
 
 interface CheckOutModalProps {
@@ -229,7 +230,7 @@ export function CheckOutModal({ isOpen, onClose, onSuccess, checkInTime }: Check
       const savedDesc = user.faceDescriptor;
       const { distance: dist, matchedIndex } = compareFaceDescriptors(currentDesc, savedDesc);
 
-      if (dist > 0.40) {
+      if (dist > FACE_MATCH_THRESHOLD) {
         setError(`Verifikasi gagal — wajah tidak cocok (skor: ${dist.toFixed(3)}). Pastikan pencahayaan cukup.`);
         setIsLoading(false);
         return;
