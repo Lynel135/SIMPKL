@@ -16,6 +16,7 @@ import {
 } from '@/lib/face-detection';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { CheckCircle2, AlertCircle, Info, Camera, Check, Sparkles, Trash2 } from 'lucide-react';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
 interface FaceRegistrationDialogProps {
   isOpen: boolean;
@@ -57,6 +58,13 @@ export function FaceRegistrationDialog({
   const imgRef = useRef<HTMLImageElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // State dan Ref untuk Kamera Live
+  const [inputMode, setInputMode] = useState<'file' | 'camera'>('file');
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
   // ── Load model ────────────────────────────────────────────────────────────
   useEffect(() => {
     if (!isOpen || isModelReady || isModelLoading) return;
@@ -67,6 +75,33 @@ export function FaceRegistrationDialog({
       .finally(() => setIsModelLoading(false));
   }, [isOpen, isModelReady, isModelLoading]);
 
+  // Fungsi Kontrol Kamera
+  const startCamera = useCallback(async () => {
+    setCameraError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
+    } catch (err: any) {
+      setCameraError('Gagal akses kamera: ' + err.message);
+      toast.error('Gagal mengakses kamera');
+    }
+  }, []);
+
+  const stopCamera = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+  }, []);
+
   // ── Reset state saat dialog ditutup/dibuka ─────────────────────────────────
   const resetAll = useCallback(() => {
     setActiveStep(0);
@@ -75,7 +110,18 @@ export function FaceRegistrationDialog({
     setImageUrl(null);
     setPreviewState('idle');
     setPreviewMsg('');
+    setInputMode('file');
+    setCameraError(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
+    
+    // Stop camera
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
   }, []);
 
   useEffect(() => {
@@ -84,13 +130,21 @@ export function FaceRegistrationDialog({
     }
   }, [isOpen, resetAll]);
 
-  // ── Proses Unggah & Preview Otomatis ───────────────────────────────────────
-  const handleImageUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  // Efek Siklus Hidup Kamera
+  useEffect(() => {
+    if (isOpen && inputMode === 'camera' && !imageUrl) {
+      startCamera();
+    } else {
+      stopCamera();
+    }
+    return () => {
+      stopCamera();
+    };
+  }, [isOpen, inputMode, imageUrl, startCamera, stopCamera]);
 
-    const url = URL.createObjectURL(file);
-    setImageUrl(url);
+  // ── Proses Unggah & Preview Otomatis ───────────────────────────────────────
+  const processImage = useCallback(async (src: string) => {
+    setImageUrl(src);
     setPreviewState('idle');
     setPreviewMsg('');
 
@@ -122,13 +176,34 @@ export function FaceRegistrationDialog({
           res();
         };
         img.onerror = rej;
-        img.src = url;
+        img.src = src;
       });
     } catch {
       setPreviewState('fail');
       setPreviewMsg('Gagal memproses gambar.');
     }
   }, [isModelReady]);
+
+  const handleImageUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const url = URL.createObjectURL(file);
+    processImage(url);
+  }, [processImage]);
+
+  const capturePhoto = useCallback(() => {
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    if (!video || !canvas) return;
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.drawImage(video, 0, 0);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+    processImage(dataUrl);
+  }, [processImage]);
 
   // ── Simpan Foto ke Langkah Aktif ──────────────────────────────────────────
   const handleSaveStep = async () => {
@@ -337,26 +412,60 @@ export function FaceRegistrationDialog({
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <Input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={handleImageUpload}
-                  disabled={isProcessing || !isModelReady}
-                  className="bg-white"
-                />
-              </div>
-
-              {/* Area Preview Foto yang diupload */}
-              {imageUrl && (
+              {!imageUrl ? (
+                <Tabs value={inputMode} onValueChange={(val: any) => setInputMode(val)} className="w-full">
+                  <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="file">Upload File</TabsTrigger>
+                    <TabsTrigger value="camera">Kamera</TabsTrigger>
+                  </TabsList>
+                  
+                  <TabsContent value="file" className="pt-2">
+                    <Input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageUpload}
+                      disabled={isProcessing || !isModelReady}
+                      className="bg-white"
+                    />
+                  </TabsContent>
+                  
+                  <TabsContent value="camera" className="pt-2 space-y-3">
+                    {cameraError ? (
+                      <Alert variant="destructive">
+                        <AlertDescription className="text-xs">{cameraError}</AlertDescription>
+                      </Alert>
+                    ) : (
+                      <div className="relative w-full h-48 bg-black rounded-lg overflow-hidden flex items-center justify-center">
+                        <video
+                          ref={videoRef}
+                          autoPlay
+                          playsInline
+                          muted
+                          className="w-full h-full object-cover scale-x-[-1]"
+                        />
+                      </div>
+                    )}
+                    <Button
+                      type="button"
+                      onClick={capturePhoto}
+                      disabled={isProcessing || !isModelReady || !!cameraError}
+                      className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+                    >
+                      <Camera className="h-4 w-4 mr-2" /> Ambil Foto
+                    </Button>
+                    <canvas ref={canvasRef} className="hidden" />
+                  </TabsContent>
+                </Tabs>
+              ) : (
+                /* Area Preview Foto yang diupload/diambil */
                 <div className="flex flex-col items-center gap-3 pt-2">
                   <div className="relative w-40 h-40 rounded-xl overflow-hidden bg-gray-100 border-2 border-dashed border-gray-300">
                     <img
                       ref={imgRef}
                       src={imageUrl}
                       alt="Preview"
-                      className="object-cover w-full h-full"
+                      className={`object-cover w-full h-full ${imageUrl.startsWith('data:image') ? 'scale-x-[-1]' : ''}`}
                       crossOrigin="anonymous"
                     />
                     {previewState === 'checking' && (
@@ -381,18 +490,33 @@ export function FaceRegistrationDialog({
                     </Alert>
                   )}
 
-                  <Button
-                    type="button"
-                    onClick={handleSaveStep}
-                    disabled={isProcessing || !isModelReady || previewState === 'fail'}
-                    className="w-full bg-blue-600 hover:bg-blue-700 shadow-sm"
-                  >
-                    {isProcessing ? (
-                      <><Spinner className="mr-2 h-4 w-4" />Memproses...</>
-                    ) : (
-                      <><Camera className="h-4 w-4 mr-2" /> Simpan Langkah {activeStep + 1}</>
-                    )}
-                  </Button>
+                  <div className="flex w-full gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        setImageUrl(null);
+                        setPreviewState('idle');
+                        setPreviewMsg('');
+                        if (fileInputRef.current) fileInputRef.current.value = '';
+                      }}
+                      className="flex-1"
+                    >
+                      Foto Ulang
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={handleSaveStep}
+                      disabled={isProcessing || !isModelReady || previewState === 'fail'}
+                      className="flex-[2] bg-blue-600 hover:bg-blue-700 shadow-sm text-white"
+                    >
+                      {isProcessing ? (
+                        <><Spinner className="mr-2 h-4 w-4" />Memproses...</>
+                      ) : (
+                        <>Simpan Langkah {activeStep + 1}</>
+                      )}
+                    </Button>
+                  </div>
                 </div>
               )}
             </div>

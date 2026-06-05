@@ -77,7 +77,7 @@ export async function createAdminAccount(data: {
   }
 }
 
-export async function updateFaceDescriptorAction(userId: string, descriptor: number[]) {
+export async function updateFaceDescriptorAction(userId: string, descriptor: number[] | number[][]) {
   try {
     const { error } = await supabaseAdmin.from('users').update({ face_descriptor: descriptor }).eq('id', userId);
     if (error) throw error;
