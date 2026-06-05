@@ -11,6 +11,7 @@ function mapUser(data: any): User {
     nis: data.nis,
     class: data.class,
     locationId: data.location_id,
+    supervisorId: data.supervisor_id,
     faceDescriptor: data.face_descriptor,
     createdAt: data.created_at,
   };
@@ -75,11 +76,12 @@ export async function updateUser(id: string, updates: Partial<User>) {
   if (updates.locationId !== undefined) mappedUpdates.location_id = updates.locationId;
   if (updates.class !== undefined) mappedUpdates.class = updates.class;
   if (updates.nis !== undefined) mappedUpdates.nis = updates.nis;
+  if (updates.supervisorId !== undefined) mappedUpdates.supervisor_id = updates.supervisorId;
 
   await supabase.from('users').update(mappedUpdates).eq('id', id);
 }
 
-export async function updateUserFaceDescriptor(userId: string, descriptor: number[]) {
+export async function updateUserFaceDescriptor(userId: string, descriptor: number[] | number[][]) {
   const { error } = await supabase
     .from('users')
     .update({ face_descriptor: descriptor })

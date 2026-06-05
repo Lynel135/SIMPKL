@@ -21,29 +21,52 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { createStudentAccount } from '@/app/actions/auth';
 import { getAllLocations } from '@/lib/api';
-import { Location } from '@/lib/types';
+import { Location, User } from '@/lib/types';
+import { toast } from 'sonner';
 
 interface StudentFormProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  student?: User | null; // Ditambahkan untuk mode Edit
 }
 
-export function StudentForm({ isOpen, onClose, onSuccess }: StudentFormProps) {
+export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentFormProps) {
   const [locations, setLocations] = useState<Location[]>([]);
+  const [supervisors, setSupervisors] = useState<User[]>([]);
+  
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [nis, setNis] = useState('');
   const [studentClass, setStudentClass] = useState('');
   const [locationId, setLocationId] = useState('');
+  const [supervisorId, setSupervisorId] = useState('');
+  
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (isOpen) {
       getAllLocations().then(setLocations);
+      import('@/lib/api').then(api => api.getAdmins().then(setSupervisors));
+
+      if (student) {
+        setFullName(student.fullName || '');
+        setEmail(student.email || '');
+        setNis(student.nis || '');
+        setStudentClass(student.class || '');
+        setLocationId(student.locationId || '');
+        setSupervisorId(student.supervisorId || 'none');
+      } else {
+        setFullName('');
+        setEmail('');
+        setNis('');
+        setStudentClass('');
+        setLocationId('');
+        setSupervisorId('none');
+      }
     }
-  }, [isOpen]);
+  }, [isOpen, student]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,25 +80,36 @@ export function StudentForm({ isOpen, onClose, onSuccess }: StudentFormProps) {
     setIsLoading(true);
 
     try {
-      const result = await createStudentAccount({
-        email,
-        fullName,
-        nis,
-        class: studentClass,
-        locationId,
-      });
+      if (student) {
+        // Mode EDIT Siswa
+        const { updateUser } = await import('@/lib/api');
+        await updateUser(student.id, {
+          fullName,
+          nis,
+          class: studentClass,
+          locationId,
+          supervisorId: supervisorId && supervisorId !== 'none' ? supervisorId : (null as any),
+        });
+        toast.success('Berhasil memperbarui data siswa');
+      } else {
+        // Mode TAMBAH Siswa baru
+        const result = await createStudentAccount({
+          email,
+          fullName,
+          nis,
+          class: studentClass,
+          locationId,
+          supervisorId: supervisorId && supervisorId !== 'none' ? supervisorId : undefined,
+        });
 
-      if (!result.success) throw new Error(result.error);
+        if (!result.success) throw new Error(result.error);
+        toast.success('Berhasil membuat akun murid');
+      }
 
       onSuccess();
       onClose();
-      setFullName('');
-      setEmail('');
-      setNis('');
-      setStudentClass('');
-      setLocationId('');
     } catch (err) {
-      setError('Gagal membuat akun murid: ' + (err instanceof Error ? err.message : 'Unknown error'));
+      setError('Gagal menyimpan data siswa: ' + (err instanceof Error ? err.message : 'Unknown error'));
     } finally {
       setIsLoading(false);
     }
@@ -85,9 +119,9 @@ export function StudentForm({ isOpen, onClose, onSuccess }: StudentFormProps) {
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Tambah Murid Baru</DialogTitle>
+          <DialogTitle>{student ? 'Edit Data Siswa' : 'Tambah Murid Baru'}</DialogTitle>
           <DialogDescription>
-            Buat akun murid baru. Password default adalah demo123.
+            {student ? 'Ubah informasi detail siswa.' : 'Buat akun murid baru. Password default adalah demo123.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -101,7 +135,7 @@ export function StudentForm({ isOpen, onClose, onSuccess }: StudentFormProps) {
 
           <div className="space-y-2">
             <label className="text-sm font-medium text-gray-700">Email Login</label>
-            <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required disabled={isLoading} />
+            <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required disabled={isLoading || !!student} />
           </div>
 
           <div className="space-y-2">
@@ -128,10 +162,25 @@ export function StudentForm({ isOpen, onClose, onSuccess }: StudentFormProps) {
             </Select>
           </div>
 
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-gray-700">Guru Pembimbing</label>
+            <Select value={supervisorId} onValueChange={setSupervisorId}>
+              <SelectTrigger disabled={isLoading}>
+                <SelectValue placeholder="Pilih Guru Pembimbing (Opsional)" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Tanpa Pembimbing</SelectItem>
+                {supervisors.map(sup => (
+                  <SelectItem key={sup.id} value={sup.id}>{sup.fullName}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
           <div className="flex gap-2 pt-4">
             <Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>Batal</Button>
-            <Button type="submit" disabled={isLoading} className="flex-1 bg-blue-600 hover:bg-blue-700">
-              {isLoading ? <><Spinner className="mr-2 h-4 w-4" /> Menyimpan...</> : 'Tambah Murid'}
+            <Button type="submit" disabled={isLoading} className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-medium">
+              {isLoading ? <><Spinner className="mr-2 h-4 w-4" /> Menyimpan...</> : (student ? 'Simpan Perubahan' : 'Tambah Murid')}
             </Button>
           </div>
         </form>

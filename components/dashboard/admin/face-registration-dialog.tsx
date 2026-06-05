@@ -15,7 +15,7 @@ import {
   enhanceLowLightFrame, DESCRIPTOR_LENGTH,
 } from '@/lib/face-detection';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { CheckCircle2, AlertCircle, Info } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Info, Camera, Check, Sparkles, Trash2 } from 'lucide-react';
 
 interface FaceRegistrationDialogProps {
   isOpen: boolean;
@@ -26,16 +26,36 @@ interface FaceRegistrationDialogProps {
 
 type PreviewState = 'idle' | 'checking' | 'ok' | 'fail';
 
+interface StepData {
+  title: string;
+  desc: string;
+  icon: string;
+}
+
+const STEPS: StepData[] = [
+  { title: 'Wajah Depan', desc: 'Wajah menghadap lurus ke depan', icon: '👤' },
+  { title: 'Wajah Miring', desc: 'Miringkan kepala sedikit ke kiri/kanan', icon: '📐' },
+  { title: 'Ekspresi / Cahaya', desc: 'Senyum atau cari sudut cahaya berbeda', icon: '💡' },
+];
+
 export function FaceRegistrationDialog({
   isOpen, onClose, student, onSuccess,
 }: FaceRegistrationDialogProps) {
   const [isModelReady,   setIsModelReady]   = useState(false);
   const [isModelLoading, setIsModelLoading] = useState(false);
   const [isProcessing,   setIsProcessing]   = useState(false);
+  
+  // State untuk multi-template (3 langkah)
+  const [activeStep, setActiveStep] = useState<number>(0);
+  const [descriptors, setDescriptors] = useState<(number[] | null)[]>([null, null, null]);
+  const [images, setImages] = useState<(string | null)[]>([null, null, null]);
+  
+  // State untuk preview foto aktif
   const [imageUrl,       setImageUrl]       = useState<string | null>(null);
   const [previewState,   setPreviewState]   = useState<PreviewState>('idle');
   const [previewMsg,     setPreviewMsg]     = useState('');
   const imgRef = useRef<HTMLImageElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // ── Load model ────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -47,7 +67,24 @@ export function FaceRegistrationDialog({
       .finally(() => setIsModelLoading(false));
   }, [isOpen, isModelReady, isModelLoading]);
 
-  // ── Upload & auto-preview ────────────────────────────────────────────────
+  // ── Reset state saat dialog ditutup/dibuka ─────────────────────────────────
+  const resetAll = useCallback(() => {
+    setActiveStep(0);
+    setDescriptors([null, null, null]);
+    setImages([null, null, null]);
+    setImageUrl(null);
+    setPreviewState('idle');
+    setPreviewMsg('');
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  }, []);
+
+  useEffect(() => {
+    if (isOpen) {
+      resetAll();
+    }
+  }, [isOpen, resetAll]);
+
+  // ── Proses Unggah & Preview Otomatis ───────────────────────────────────────
   const handleImageUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -74,7 +111,7 @@ export function FaceRegistrationDialog({
 
           if (result.detected && result.confidence >= 0.6) {
             setPreviewState('ok');
-            setPreviewMsg(`Wajah terdeteksi ✓  (confidence: ${(result.confidence * 100).toFixed(0)}%)`);
+            setPreviewMsg(`Wajah terdeteksi ✓ (confidence: ${(result.confidence * 100).toFixed(0)}%)`);
           } else if (result.detected) {
             setPreviewState('fail');
             setPreviewMsg(`Wajah terdeteksi tapi terlalu samar (${(result.confidence * 100).toFixed(0)}%). Gunakan foto lebih terang.`);
@@ -93,9 +130,9 @@ export function FaceRegistrationDialog({
     }
   }, [isModelReady]);
 
-  // ── Proses & simpan ───────────────────────────────────────────────────────
-  const handleProcessFace = async () => {
-    if (!imgRef.current || !student || !isModelReady) return;
+  // ── Simpan Foto ke Langkah Aktif ──────────────────────────────────────────
+  const handleSaveStep = async () => {
+    if (!imgRef.current || !isModelReady) return;
     setIsProcessing(true);
 
     try {
@@ -107,129 +144,300 @@ export function FaceRegistrationDialog({
       const enhanced  = enhanceLowLightFrame(canvas);
       const detection = await detectFace(enhanced);
 
-      if (!detection.detected) {
-        toast.error('Wajah tidak terdeteksi. Pilih foto yang lebih jelas.');
-        return;
-      }
-      if (detection.confidence < 0.6) {
-        toast.error(`Confidence terlalu rendah (${(detection.confidence * 100).toFixed(0)}%). Gunakan foto lebih terang.`);
+      if (!detection.detected || detection.confidence < 0.6) {
+        toast.error('Wajah tidak terdeteksi atau kurang jelas. Ulangi dengan foto lain.');
         return;
       }
 
       const descriptor = await extractFaceDescriptor(enhanced);
       if (!descriptor) {
-        toast.error('Gagal mengekstrak data wajah. Gunakan foto wajah menghadap depan.');
+        toast.error('Gagal mengekstrak descriptor wajah. Pastikan wajah menghadap depan.');
         return;
       }
 
-      // Simpan sebagai number[] ke Supabase
-      const result = await updateFaceDescriptorAction(student.id, Array.from(descriptor));
-      if (!result.success) throw new Error(result.error ?? 'Gagal menyimpan ke database');
+      // Simpan ke state sementara
+      const updatedDescriptors = [...descriptors];
+      updatedDescriptors[activeStep] = Array.from(descriptor);
+      setDescriptors(updatedDescriptors);
 
-      toast.success(
-        `Face ID berhasil disimpan untuk ${student.fullName}! ` +
-        `(${DESCRIPTOR_LENGTH} dimensi, conf: ${(detection.confidence * 100).toFixed(0)}%)`
-      );
-      onSuccess();
-      onClose();
+      const updatedImages = [...images];
+      updatedImages[activeStep] = imageUrl;
+      setImages(updatedImages);
+
+      toast.success(`Langkah ${activeStep + 1} berhasil dicatat!`);
+      
+      // Reset preview input untuk langkah berikutnya
+      setImageUrl(null);
+      setPreviewState('idle');
+      setPreviewMsg('');
+      if (fileInputRef.current) fileInputRef.current.value = '';
+
+      // Pindah ke langkah berikutnya yang belum terisi
+      const nextEmpty = updatedDescriptors.findIndex(d => d === null);
+      if (nextEmpty !== -1) {
+        setActiveStep(nextEmpty);
+      }
     } catch (err: any) {
-      toast.error('Gagal: ' + err.message);
+      toast.error('Gagal menyimpan langkah: ' + err.message);
     } finally {
       setIsProcessing(false);
     }
   };
 
-  const resetState = () => { setImageUrl(null); setPreviewState('idle'); setPreviewMsg(''); };
+  // ── Hapus data langkah tertentu ───────────────────────────────────────────
+  const handleClearStep = (index: number) => {
+    const updatedDesc = [...descriptors];
+    updatedDesc[index] = null;
+    setDescriptors(updatedDesc);
+
+    const updatedImgs = [...images];
+    updatedImgs[index] = null;
+    setImages(updatedImgs);
+
+    setActiveStep(index);
+    setImageUrl(null);
+    setPreviewState('idle');
+    setPreviewMsg('');
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  // ── Kirim Data Akhir ke Database (Supabase) ───────────────────────────────
+  const handleFinalSubmit = async () => {
+    if (!student) return;
+    
+    // Pastikan seluruh 3 langkah terisi
+    if (descriptors.some(d => d === null)) {
+      toast.error('Harap lengkapi ketiga langkah foto terlebih dahulu.');
+      return;
+    }
+
+    setIsProcessing(true);
+    try {
+      // Simpan array 2D [ [1024 floats], [1024 floats], [1024 floats] ] ke database
+      const result = await updateFaceDescriptorAction(student.id, descriptors as number[][]);
+      if (!result.success) throw new Error(result.error ?? 'Gagal menyimpan ke database');
+
+      toast.success(`Selamat! Face ID Adaptif (3 wajah) berhasil diaktifkan untuk ${student.fullName}!`);
+      onSuccess();
+      onClose();
+    } catch (err: any) {
+      toast.error('Gagal menyimpan Face ID: ' + err.message);
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const isAllStepsCompleted = descriptors.every(d => d !== null);
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => {
       if (isProcessing) return;
-      if (!open) { resetState(); onClose(); }
+      if (!open) { resetAll(); onClose(); }
     }}>
-      <DialogContent className="sm:max-w-[440px]">
+      <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
-          <DialogTitle>Registrasi Face ID</DialogTitle>
+          <DialogTitle className="flex items-center gap-2 text-xl font-bold">
+            <Sparkles className="h-5 w-5 text-blue-600 animate-pulse" />
+            Registrasi Face ID Adaptif
+          </DialogTitle>
           <DialogDescription>
-            {student ? `Setup Face ID untuk: ${student.fullName}` : ''}
+            {student ? `Mendaftarkan 3 template wajah untuk siswa: ${student.fullName}` : ''}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-2">
-          {/* Status model */}
-          <div className="flex items-center gap-2 text-xs">
-            {isModelLoading
-              ? <><Spinner className="h-3 w-3" /><span className="text-gray-500">Memuat model AI...</span></>
-              : isModelReady
-                ? <><CheckCircle2 className="h-3 w-3 text-green-500" /><span className="text-green-600">Model TF BlazeFace siap</span></>
-                : <><AlertCircle className="h-3 w-3 text-red-500" /><span className="text-red-500">Model belum dimuat</span></>
-            }
+        <div className="space-y-5 py-2">
+          {/* Status Model AI */}
+          <div className="flex items-center justify-between text-xs px-1">
+            <div className="flex items-center gap-2">
+              {isModelLoading ? (
+                <><Spinner className="h-3 w-3" /><span className="text-gray-500 font-medium">Memuat model AI...</span></>
+              ) : isModelReady ? (
+                <><CheckCircle2 className="h-3 w-3 text-green-500" /><span className="text-green-600 font-medium">Model TF BlazeFace Siap</span></>
+              ) : (
+                <><AlertCircle className="h-3 w-3 text-red-500" /><span className="text-red-500 font-medium">Model Belum Dimuat</span></>
+              )}
+            </div>
+            <span className="text-[10px] text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full font-mono">1024-dim x3</span>
           </div>
 
-          {/* Tips */}
-          <Alert className="bg-blue-50 border-blue-200">
-            <Info className="h-4 w-4 text-blue-600" />
-            <AlertDescription className="text-blue-800 text-xs">
-              Gunakan foto dengan pencahayaan cukup, wajah menghadap depan, tidak pakai kacamata hitam.
-            </AlertDescription>
-          </Alert>
+          {/* visualisasi 3 Langkah Registrasi */}
+          <div className="grid grid-cols-3 gap-2">
+            {STEPS.map((step, idx) => {
+              const isCompleted = descriptors[idx] !== null;
+              const isActive = activeStep === idx;
+              const hasImg = images[idx];
 
-          {/* Upload */}
-          <div className="space-y-1">
-            <label className="text-sm font-medium">Pilih Foto Wajah</label>
-            <Input
-              type="file"
-              accept="image/*"
-              onChange={handleImageUpload}
-              disabled={isProcessing || !isModelReady}
-            />
-          </div>
-
-          {/* Preview */}
-          {imageUrl && (
-            <div className="flex flex-col items-center gap-3">
-              <div className="relative w-48 h-48 rounded-md overflow-hidden bg-gray-100 border">
-                <img
-                  ref={imgRef}
-                  src={imageUrl}
-                  alt="Preview"
-                  className="object-cover w-full h-full"
-                  crossOrigin="anonymous"
-                />
-                {previewState === 'checking' && (
-                  <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
-                    <Spinner className="h-6 w-6 text-white" />
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => !isProcessing && setActiveStep(idx)}
+                  className={`p-3 rounded-xl border-2 text-left relative transition-all duration-300 flex flex-col justify-between h-28 ${
+                    isActive
+                      ? 'border-blue-600 bg-blue-50/50 shadow-md ring-2 ring-blue-500/10'
+                      : isCompleted
+                      ? 'border-green-500 bg-green-50/20 hover:bg-green-50/40'
+                      : 'border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50'
+                  }`}
+                >
+                  <div className="flex justify-between items-start w-full">
+                    <span className="text-xl">{step.icon}</span>
+                    {isCompleted ? (
+                      <span className="bg-green-500 text-white rounded-full p-0.5 text-[10px]">
+                        <Check className="h-3 w-3 stroke-[3]" />
+                      </span>
+                    ) : (
+                      <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                        isActive ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-400'
+                      }`}>
+                        {idx + 1}
+                      </span>
+                    )}
                   </div>
-                )}
+                  
+                  {hasImg ? (
+                    <div className="w-10 h-10 rounded-md overflow-hidden border border-green-200 mt-1 self-end shadow-sm">
+                      <img src={hasImg} alt="Saved thumb" className="object-cover w-full h-full" />
+                    </div>
+                  ) : (
+                    <div className="mt-2">
+                      <p className="text-[11px] font-bold text-gray-800 leading-none">{step.title}</p>
+                      <p className="text-[9px] text-gray-500 mt-1 leading-tight line-clamp-2">{step.desc}</p>
+                    </div>
+                  )}
+
+                  {isCompleted && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleClearStep(idx);
+                      }}
+                      className="absolute -top-1.5 -right-1.5 bg-red-100 text-red-600 rounded-full p-1 border border-red-200 hover:bg-red-200 shadow-sm transition-colors"
+                      title="Hapus foto langkah ini"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Petunjuk & Area Input Aktif */}
+          {!isAllStepsCompleted ? (
+            <div className="bg-gray-50 p-4 rounded-xl border border-gray-100 space-y-3">
+              <div className="flex gap-2">
+                <Info className="h-4 w-4 text-blue-600 flex-shrink-0 mt-0.5" />
+                <div className="space-y-0.5">
+                  <p className="text-xs font-semibold text-gray-700">
+                    Langkah {activeStep + 1}: {STEPS[activeStep].title}
+                  </p>
+                  <p className="text-[11px] text-gray-500">{STEPS[activeStep].desc}</p>
+                </div>
               </div>
 
-              {previewMsg && (
-                <Alert className={
-                  previewState === 'ok'   ? 'bg-green-50 border-green-200' :
-                  previewState === 'fail' ? 'bg-red-50 border-red-200'    :
-                  'bg-gray-50 border-gray-200'
-                }>
-                  <AlertDescription className={
-                    previewState === 'ok'   ? 'text-green-700 text-sm' :
-                    previewState === 'fail' ? 'text-red-700 text-sm'   : 'text-sm'
-                  }>
-                    {previewMsg}
-                  </AlertDescription>
-                </Alert>
-              )}
+              <div className="space-y-2">
+                <Input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageUpload}
+                  disabled={isProcessing || !isModelReady}
+                  className="bg-white"
+                />
+              </div>
 
-              <Button
-                type="button"
-                onClick={handleProcessFace}
-                disabled={isProcessing || !isModelReady || previewState === 'fail'}
-                className="w-full bg-blue-600 hover:bg-blue-700"
-              >
-                {isProcessing
-                  ? <><Spinner className="mr-2 h-4 w-4" />Memproses...</>
-                  : 'Ekstrak & Simpan Face ID'
-                }
-              </Button>
+              {/* Area Preview Foto yang diupload */}
+              {imageUrl && (
+                <div className="flex flex-col items-center gap-3 pt-2">
+                  <div className="relative w-40 h-40 rounded-xl overflow-hidden bg-gray-100 border-2 border-dashed border-gray-300">
+                    <img
+                      ref={imgRef}
+                      src={imageUrl}
+                      alt="Preview"
+                      className="object-cover w-full h-full"
+                      crossOrigin="anonymous"
+                    />
+                    {previewState === 'checking' && (
+                      <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
+                        <Spinner className="h-6 w-6 text-white" />
+                      </div>
+                    )}
+                  </div>
+
+                  {previewMsg && (
+                    <Alert className={`py-2 px-3 ${
+                      previewState === 'ok'   ? 'bg-green-50 border-green-200' :
+                      previewState === 'fail' ? 'bg-red-50 border-red-200'    :
+                      'bg-gray-50 border-gray-200'
+                    }`}>
+                      <AlertDescription className={`text-xs ${
+                        previewState === 'ok'   ? 'text-green-700 font-medium' :
+                        previewState === 'fail' ? 'text-red-700' : 'text-gray-600'
+                      }`}>
+                        {previewMsg}
+                      </AlertDescription>
+                    </Alert>
+                  )}
+
+                  <Button
+                    type="button"
+                    onClick={handleSaveStep}
+                    disabled={isProcessing || !isModelReady || previewState === 'fail'}
+                    className="w-full bg-blue-600 hover:bg-blue-700 shadow-sm"
+                  >
+                    {isProcessing ? (
+                      <><Spinner className="mr-2 h-4 w-4" />Memproses...</>
+                    ) : (
+                      <><Camera className="h-4 w-4 mr-2" /> Simpan Langkah {activeStep + 1}</>
+                    )}
+                  </Button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="bg-green-50/50 p-4 rounded-xl border border-green-100 flex flex-col items-center text-center space-y-3">
+              <div className="bg-green-500 text-white rounded-full p-2">
+                <Check className="h-6 w-6 stroke-[3]" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-green-900">Ketiga Foto Berhasil Diproses!</p>
+                <p className="text-[11px] text-green-700 mt-1">
+                  Model adaptif siap mendeteksi dan terus mempelajari perubahan wajah siswa.
+                </p>
+              </div>
             </div>
           )}
+
+          {/* Tombol Simpan Akhir */}
+          <div className="flex gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => { resetAll(); onClose(); }}
+              disabled={isProcessing}
+              className="flex-1"
+            >
+              Batal
+            </Button>
+            <Button
+              type="button"
+              onClick={handleFinalSubmit}
+              disabled={isProcessing || !isAllStepsCompleted}
+              className={`flex-[2] ${
+                isAllStepsCompleted 
+                  ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 shadow-md animate-bounce-subtle' 
+                  : 'bg-gray-100 text-gray-400'
+              }`}
+            >
+              {isProcessing && isAllStepsCompleted ? (
+                <><Spinner className="mr-2 h-4 w-4" /> Menyimpan...</>
+              ) : (
+                'Aktifkan Face ID Adaptif'
+              )}
+            </Button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

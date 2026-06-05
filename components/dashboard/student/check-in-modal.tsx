@@ -138,19 +138,26 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
       if (!photo)                        { setError('Foto belum diambil.'); return; }
       if (locationStatus === 'outside')  { setError('Lokasi Anda di luar jangkauan lokasi PKL.'); return; }
       if (!isModelReady)                 { setError('Model AI belum siap, harap tunggu.'); return; }
-      if (!user.faceDescriptor)          {
+      if (!user.faceDescriptor) {
         setError('Face ID belum terdaftar. Hubungi Admin untuk registrasi wajah.');
         return;
       }
 
       // Validasi ukuran descriptor tersimpan
-      const saved = user.faceDescriptor as number[];
-      if (saved.length !== DESCRIPTOR_LENGTH) {
-        setError(
-          `Data Face ID lama tidak kompatibel (${saved.length} vs ${DESCRIPTOR_LENGTH} dimensi). ` +
-          'Minta Admin untuk registrasi ulang Face ID Anda.'
-        );
-        return;
+      const saved = user.faceDescriptor;
+      const isMultiTemplate = Array.isArray(saved) && saved.length > 0 && Array.isArray(saved[0]);
+      if (isMultiTemplate) {
+        const templates = saved as number[][];
+        if (templates.some(t => t.length !== DESCRIPTOR_LENGTH)) {
+          setError('Data Face ID tidak kompatibel. Minta Admin untuk registrasi ulang.');
+          return;
+        }
+      } else {
+        const flatSaved = saved as number[];
+        if (flatSaved.length !== DESCRIPTOR_LENGTH) {
+          setError('Data Face ID lama tidak kompatibel. Minta Admin untuk registrasi ulang.');
+          return;
+        }
       }
     }
 
@@ -205,8 +212,8 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
         }
 
         // 3. Bandingkan
-        const savedDesc = new Float32Array(user.faceDescriptor as number[]);
-        const dist = compareFaceDescriptors(currentDesc, savedDesc);
+        const savedDesc = user.faceDescriptor;
+        const { distance: dist, matchedIndex } = compareFaceDescriptors(currentDesc, savedDesc);
 
         // Threshold: < 0.40 = cocok (dengan L2-normalized descriptor 1024-dim)
         if (dist > 0.40) {
@@ -216,6 +223,44 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
         }
 
         setMessage(`✓ Verifikasi berhasil! (skor: ${dist.toFixed(3)}, conf: ${(detection.confidence * 100).toFixed(0)}%)`);
+
+        // 4. Pembelajaran Adaptif (Online Learning)
+        try {
+          let updatedFaceDescriptor = user.faceDescriptor;
+          if (Array.isArray(updatedFaceDescriptor)) {
+            const isMulti = Array.isArray(updatedFaceDescriptor[0]);
+            if (isMulti) {
+              const templates = [...updatedFaceDescriptor] as number[][];
+              if (matchedIndex >= 0 && matchedIndex < templates.length) {
+                const oldTemplate = templates[matchedIndex];
+                // Campurkan: 90% lama + 10% baru
+                const blended = oldTemplate.map((val, idx) => val * 0.9 + currentDesc[idx] * 0.1);
+                
+                // Normalisasi L2 agar tetap bernilai 0.0-1.0 terstandar
+                const sumSq = blended.reduce((acc, val) => acc + val * val, 0);
+                const norm = Math.sqrt(sumSq) || 1e-8;
+                templates[matchedIndex] = blended.map(val => val / norm);
+                updatedFaceDescriptor = templates;
+              }
+            } else {
+              const oldTemplate = updatedFaceDescriptor as number[];
+              const blended = oldTemplate.map((val, idx) => val * 0.9 + currentDesc[idx] * 0.1);
+              
+              // Normalisasi L2
+              const sumSq = blended.reduce((acc, val) => acc + val * val, 0);
+              const norm = Math.sqrt(sumSq) || 1e-8;
+              updatedFaceDescriptor = blended.map(val => val / norm);
+            }
+
+            // Simpan secara async ke database Supabase
+            const { updateUserFaceDescriptor } = await import('@/lib/api');
+            updateUserFaceDescriptor(user.id, updatedFaceDescriptor).catch(err => {
+              console.error("[AdaptiveLearning] Gagal memperbarui face descriptor:", err);
+            });
+          }
+        } catch (adaptErr) {
+          console.error("[AdaptiveLearning] Error updating face descriptor:", adaptErr);
+        }
       }
 
       // ── Simpan Absensi ────────────────────────────────────────────────────

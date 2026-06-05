@@ -136,36 +136,39 @@ export interface Database {
           class: string | null
           created_at: string | null
           email: string
-          face_descriptor: number[] | null
+          face_descriptor: number[] | number[][] | null
           full_name: string
           id: string
           location_id: string | null
           nis: string | null
           role: string
+          supervisor_id: string | null
           updated_at: string | null
         }
         Insert: {
           class?: string | null
           created_at?: string | null
           email: string
-          face_descriptor?: number[] | null
+          face_descriptor?: number[] | number[][] | null
           full_name: string
           id: string
           location_id?: string | null
           nis?: string | null
           role?: string
+          supervisor_id?: string | null
           updated_at?: string | null
         }
         Update: {
           class?: string | null
           created_at?: string | null
           email?: string
-          face_descriptor?: number[] | null
+          face_descriptor?: number[] | number[][] | null
           full_name?: string
           id?: string
           location_id?: string | null
           nis?: string | null
           role?: string
+          supervisor_id?: string | null
           updated_at?: string | null
         }
         Relationships: [

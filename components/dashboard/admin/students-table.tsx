@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import { getStudents, getAllLocations } from '@/lib/api';
+import { getStudents, getAllLocations, getAdmins } from '@/lib/api';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
@@ -11,21 +11,24 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Search, Plus } from 'lucide-react';
+import { Search, Plus, ScanFace, Pencil } from 'lucide-react';
 import { User, Location } from '@/lib/types';
 import { Spinner } from '@/components/ui/spinner';
 import { Button } from '@/components/ui/button';
 import { StudentForm } from './student-form';
 import { FaceRegistrationDialog } from './face-registration-dialog';
-import { ScanFace } from 'lucide-react';
 
 export function StudentsTable() {
   const [students, setStudents] = useState<User[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
+  const [supervisors, setSupervisors] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterClass, setFilterClass] = useState<string>('all');
+  
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editStudent, setEditStudent] = useState<User | null>(null);
+  
   const [isFaceDialogOpen, setIsFaceDialogOpen] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState<User | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -35,8 +38,10 @@ export function StudentsTable() {
     const fetchData = async () => {
       const fetchedStudents = await getStudents();
       const fetchedLocations = await getAllLocations();
+      const fetchedAdmins = await getAdmins();
       setStudents(fetchedStudents);
       setLocations(fetchedLocations);
+      setSupervisors(fetchedAdmins);
       setIsLoading(false);
     };
     fetchData();
@@ -60,7 +65,13 @@ export function StudentsTable() {
         <div>
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-semibold text-gray-900">Daftar Siswa</h2>
-            <Button onClick={() => setIsFormOpen(true)} className="bg-blue-600 hover:bg-blue-700">
+            <Button 
+              onClick={() => {
+                setEditStudent(null);
+                setIsFormOpen(true);
+              }} 
+              className="bg-blue-600 hover:bg-blue-700 text-white font-medium"
+            >
               <Plus className="h-4 w-4 mr-2" /> Tambah Siswa
             </Button>
           </div>
@@ -106,23 +117,40 @@ export function StudentsTable() {
                   <th className="text-left py-3 px-4 font-medium text-gray-700">NIS</th>
                   <th className="text-left py-3 px-4 font-medium text-gray-700">Kelas</th>
                   <th className="text-left py-3 px-4 font-medium text-gray-700">Lokasi PKL</th>
+                  <th className="text-left py-3 px-4 font-medium text-gray-700">Guru Pembimbing</th>
                   <th className="text-right py-3 px-4 font-medium text-gray-700">Aksi</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredStudents.map((student) => {
                   const location = locations.find(l => l.id === student.locationId);
+                  const supervisor = supervisors.find(s => s.id === student.supervisorId);
+                  
                   return (
                     <tr key={student.id} className="border-b border-gray-100 hover:bg-gray-50">
                       <td className="py-3 px-4 font-medium text-gray-900">{student.fullName}</td>
                       <td className="py-3 px-4 text-gray-600">{student.nis}</td>
                       <td className="py-3 px-4 text-gray-600">{student.class}</td>
                       <td className="py-3 px-4 text-gray-600">{location?.name || '-'}</td>
-                      <td className="py-3 px-4 text-right">
+                      <td className="py-3 px-4 text-gray-600 font-medium text-blue-700">{supervisor?.fullName || '-'}</td>
+                      <td className="py-3 px-4 text-right flex justify-end gap-2">
+                        <Button 
+                          variant="outline"
+                          size="sm"
+                          className="text-blue-600 border-blue-600 hover:bg-blue-50"
+                          onClick={() => {
+                            setEditStudent(student);
+                            setIsFormOpen(true);
+                          }}
+                        >
+                          <Pencil className="h-4 w-4 mr-1.5" />
+                          Edit
+                        </Button>
+                        
                         <Button 
                           variant={student.faceDescriptor ? "outline" : "default"}
                           size="sm"
-                          className={student.faceDescriptor ? "text-green-600 border-green-600 hover:bg-green-50" : "bg-blue-600 hover:bg-blue-700"}
+                          className={student.faceDescriptor ? "text-green-600 border-green-600 hover:bg-green-50" : "bg-blue-600 hover:bg-blue-700 text-white"}
                           onClick={() => {
                             setSelectedStudent(student);
                             setIsFaceDialogOpen(true);
@@ -143,7 +171,11 @@ export function StudentsTable() {
 
       <StudentForm 
         isOpen={isFormOpen} 
-        onClose={() => setIsFormOpen(false)} 
+        onClose={() => {
+          setIsFormOpen(false);
+          setEditStudent(null);
+        }} 
+        student={editStudent}
         onSuccess={() => setRefreshKey(prev => prev + 1)} 
       />
 

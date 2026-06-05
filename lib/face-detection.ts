@@ -156,17 +156,42 @@ export async function extractFaceDescriptor(
  * Jarak Euclidean antara dua descriptor.
  * Dengan L2-normalized descriptor, threshold yang baik: < 0.35 = cocok.
  */
-export function compareFaceDescriptors(a: Float32Array, b: Float32Array): number {
-  if (a.length !== b.length) {
-    console.warn(`[FaceDetection] Descriptor length mismatch: ${a.length} vs ${b.length}`);
-    return Infinity;
+export function compareFaceDescriptors(
+  current: Float32Array,
+  saved: Float32Array | number[] | number[][]
+): { distance: number; matchedIndex: number } {
+  if (!saved) return { distance: Infinity, matchedIndex: -1 };
+
+  const calculateDistance = (a: Float32Array | number[], b: Float32Array | number[]): number => {
+    if (a.length !== b.length) return Infinity;
+    let sum = 0;
+    for (let i = 0; i < a.length; i++) {
+      const d = a[i] - b[i];
+      sum += d * d;
+    }
+    return Math.sqrt(sum);
+  };
+
+  // Jika input saved adalah array 2 dimensi (multi-template)
+  if (Array.isArray(saved) && saved.length > 0 && Array.isArray(saved[0])) {
+    const templates = saved as number[][];
+    let minDistance = Infinity;
+    let matchedIndex = -1;
+
+    for (let i = 0; i < templates.length; i++) {
+      const dist = calculateDistance(current, templates[i]);
+      if (dist < minDistance) {
+        minDistance = dist;
+        matchedIndex = i;
+      }
+    }
+    return { distance: minDistance, matchedIndex };
   }
-  let sum = 0;
-  for (let i = 0; i < a.length; i++) {
-    const d = a[i] - b[i];
-    sum += d * d;
-  }
-  return Math.sqrt(sum);
+
+  // Jika input saved adalah array 1 dimensi (single template)
+  const flatSaved = saved instanceof Float32Array ? saved : new Float32Array(saved as number[]);
+  const dist = calculateDistance(current, flatSaved);
+  return { distance: dist, matchedIndex: 0 };
 }
 
 // ─── Low-Light Enhancement ────────────────────────────────────────────────────

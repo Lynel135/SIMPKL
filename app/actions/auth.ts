@@ -8,6 +8,7 @@ export async function createStudentAccount(data: {
   nis: string;
   class: string;
   locationId: string;
+  supervisorId?: string;
 }) {
   try {
     // 1. Create auth user via admin API (bypasses RLS & doesn't change session)
@@ -30,6 +31,7 @@ export async function createStudentAccount(data: {
       nis: data.nis,
       class: data.class,
       location_id: data.locationId,
+      supervisor_id: data.supervisorId,
     });
 
     if (dbError) throw dbError;
