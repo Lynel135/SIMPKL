@@ -7,11 +7,11 @@ import { AuthProvider } from '@/components/providers/auth-provider'
 import { ThemeProvider } from '@/components/theme-provider'
 
 const _geist = Geist({ subsets: ["latin"] });
-const _geistMono = Geist_Mono({ stints: ["latin"] });
+const _geistMono = Geist_Mono({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: 'SIMPKL',
-  description: 'Sistem Absensi Magang Siswa',
+  description: 'Sistem Informasi Manajemen Praktik Kerja Lapangan',
   icons: {
     icon: [
       {

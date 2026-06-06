@@ -86,7 +86,7 @@ export async function detectFace(
  * Ukuran ini konsisten di semua perangkat.
  */
 export async function extractFaceDescriptor(
-  source: HTMLCanvasElement | HTMLImageElement
+  source: HTMLCanvasElement | HTMLImageElement | HTMLVideoElement
 ): Promise<Float32Array | null> {
   if (!model) throw new Error('Model belum dimuat.');
 
@@ -112,8 +112,18 @@ export async function extractFaceDescriptor(
   cropCanvas.height = FACE_CROP_SIZE;
   const ctx = cropCanvas.getContext('2d')!;
 
-  const srcW = source instanceof HTMLCanvasElement ? source.width  : (source as HTMLImageElement).naturalWidth  || (source as HTMLVideoElement).videoWidth;
-  const srcH = source instanceof HTMLCanvasElement ? source.height : (source as HTMLImageElement).naturalHeight || (source as HTMLVideoElement).videoHeight;
+  let srcW = 0;
+  let srcH = 0;
+  if (source instanceof HTMLCanvasElement) {
+    srcW = source.width;
+    srcH = source.height;
+  } else if (source instanceof HTMLImageElement) {
+    srcW = source.naturalWidth;
+    srcH = source.naturalHeight;
+  } else if (source instanceof HTMLVideoElement) {
+    srcW = source.videoWidth;
+    srcH = source.videoHeight;
+  }
 
   ctx.drawImage(
     source,

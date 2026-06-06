@@ -90,23 +90,23 @@ CREATE POLICY "Students can view their location"
     )
   );
 
--- Super admins can manage locations
-CREATE POLICY "Super admins can create locations"
+-- Admins and super admins can manage locations
+CREATE POLICY "Admins and super admins can create locations"
   ON locations FOR INSERT
   WITH CHECK (
-    get_user_role() = 'super_admin'
+    get_user_role() IN ('admin', 'super_admin')
   );
 
-CREATE POLICY "Super admins can update locations"
+CREATE POLICY "Admins and super admins can update locations"
   ON locations FOR UPDATE
   USING (
-    get_user_role() = 'super_admin'
+    get_user_role() IN ('admin', 'super_admin')
   );
 
-CREATE POLICY "Super admins can delete locations"
+CREATE POLICY "Admins and super admins can delete locations"
   ON locations FOR DELETE
   USING (
-    get_user_role() = 'super_admin'
+    get_user_role() IN ('admin', 'super_admin')
   );
 
 -- ============================================
@@ -147,10 +147,11 @@ CREATE POLICY "Super admins can create users"
     get_user_role() = 'super_admin'
   );
 
-CREATE POLICY "Super admins can update users"
+CREATE POLICY "Admins and super admins can update users"
   ON users FOR UPDATE
   USING (
-    get_user_role() = 'super_admin'
+    get_user_role() = 'super_admin' OR
+    (get_user_role() = 'admin' AND role = 'student')
   );
 
 -- ============================================
