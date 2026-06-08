@@ -1,2 +1,1 @@
-add fitur
-a
+add fitur jurnal
