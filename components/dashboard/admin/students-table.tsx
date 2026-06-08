@@ -11,12 +11,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Search, Plus, ScanFace, Pencil } from 'lucide-react';
+import { Search, Plus, ScanFace, Pencil, Calendar } from 'lucide-react';
 import { User, Location } from '@/lib/types';
 import { Spinner } from '@/components/ui/spinner';
 import { Button } from '@/components/ui/button';
 import { StudentForm } from './student-form';
 import { FaceRegistrationDialog } from './face-registration-dialog';
+import { ManualAttendanceDialog } from './manual-attendance-dialog';
+import { useAuth } from '@/hooks/useAuth';
 
 export function StudentsTable() {
   const [students, setStudents] = useState<User[]>([]);
@@ -29,7 +31,9 @@ export function StudentsTable() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editStudent, setEditStudent] = useState<User | null>(null);
   
+  const { user: currentUser } = useAuth();
   const [isFaceDialogOpen, setIsFaceDialogOpen] = useState(false);
+  const [isManualAttendanceOpen, setIsManualAttendanceOpen] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState<User | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -134,6 +138,21 @@ export function StudentsTable() {
                       <td className="py-3 px-4 text-gray-600">{location?.name || '-'}</td>
                       <td className="py-3 px-4 text-gray-600 font-medium text-blue-700">{supervisor?.fullName || '-'}</td>
                       <td className="py-3 px-4 text-right flex justify-end gap-2">
+                        {currentUser?.role === 'admin' && student.supervisorId === currentUser?.id && (
+                          <Button 
+                            variant="outline"
+                            size="sm"
+                            className="text-amber-600 border-amber-600 hover:bg-amber-50"
+                            onClick={() => {
+                              setSelectedStudent(student);
+                              setIsManualAttendanceOpen(true);
+                            }}
+                          >
+                            <Calendar className="h-4 w-4 mr-1.5" />
+                            Absen Manual
+                          </Button>
+                        )}
+
                         <Button 
                           variant="outline"
                           size="sm"
@@ -183,6 +202,16 @@ export function StudentsTable() {
         isOpen={isFaceDialogOpen}
         onClose={() => {
           setIsFaceDialogOpen(false);
+          setSelectedStudent(null);
+        }}
+        student={selectedStudent}
+        onSuccess={() => setRefreshKey(prev => prev + 1)}
+      />
+
+      <ManualAttendanceDialog
+        isOpen={isManualAttendanceOpen}
+        onClose={() => {
+          setIsManualAttendanceOpen(false);
           setSelectedStudent(null);
         }}
         student={selectedStudent}

@@ -17,6 +17,10 @@ import {
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { CheckCircle2, AlertCircle, Info, Camera, Check, Sparkles, Trash2 } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
 
 interface FaceRegistrationDialogProps {
   isOpen: boolean;
@@ -61,6 +65,8 @@ export function FaceRegistrationDialog({
   // State dan Ref untuk Kamera Live
   const [inputMode, setInputMode] = useState<'file' | 'camera'>('file');
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
+  const [selectedDeviceId, setSelectedDeviceId] = useState<string>('');
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -76,21 +82,55 @@ export function FaceRegistrationDialog({
   }, [isOpen, isModelReady, isModelLoading]);
 
   // Fungsi Kontrol Kamera
+  const videoRefCallback = useCallback((node: HTMLVideoElement | null) => {
+    (videoRef as any).current = node;
+    if (node && streamRef.current) {
+      if (node.srcObject !== streamRef.current) {
+        node.srcObject = streamRef.current;
+        node.play().catch((e) => console.error("Error playing video:", e));
+      }
+    }
+  }, []);
+
   const startCamera = useCallback(async () => {
     setCameraError(null);
+    if (typeof window === 'undefined' || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setCameraError('Kamera tidak didukung di browser ini atau koneksi tidak aman (HTTPS).');
+      return;
+    }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
-      });
+      const constraints: MediaStreamConstraints = {
+        video: selectedDeviceId 
+          ? { deviceId: { exact: selectedDeviceId }, width: { ideal: 640 }, height: { ideal: 480 } }
+          : { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }
+      };
+      const stream = await navigator.mediaDevices.getUserMedia(constraints);
       streamRef.current = stream;
       if (videoRef.current) {
-        videoRef.current.srcObject = stream;
+        if (videoRef.current.srcObject !== stream) {
+          videoRef.current.srcObject = stream;
+          videoRef.current.play().catch(e => console.error("Error playing video:", e));
+        }
       }
+
+      // Query video inputs once active
+      navigator.mediaDevices.enumerateDevices().then((deviceInfos) => {
+        const videoDevices = deviceInfos.filter(d => d.kind === 'videoinput');
+        setDevices(videoDevices);
+        
+        // Auto-select the active track's deviceId if not set
+        const activeTrack = stream.getVideoTracks()[0];
+        const activeSettings = activeTrack?.getSettings();
+        if (activeSettings?.deviceId && !selectedDeviceId) {
+          setSelectedDeviceId(activeSettings.deviceId);
+        }
+      }).catch(console.error);
+
     } catch (err: any) {
       setCameraError('Gagal akses kamera: ' + err.message);
       toast.error('Gagal mengakses kamera');
     }
-  }, []);
+  }, [selectedDeviceId]);
 
   const stopCamera = useCallback(() => {
     if (streamRef.current) {
@@ -431,6 +471,23 @@ export function FaceRegistrationDialog({
                   </TabsContent>
                   
                   <TabsContent value="camera" className="pt-2 space-y-3">
+                    {devices.length > 1 && (
+                      <div className="space-y-1">
+                        <Label className="text-xs text-gray-500">Pilih Kamera</Label>
+                        <Select value={selectedDeviceId} onValueChange={setSelectedDeviceId}>
+                          <SelectTrigger className="w-full text-xs h-8 bg-white">
+                            <SelectValue placeholder="Pilih kamera..." />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {devices.map((device, idx) => (
+                              <SelectItem key={device.deviceId} value={device.deviceId} className="text-xs">
+                                {device.label || `Kamera ${idx + 1}`}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
                     {cameraError ? (
                       <Alert variant="destructive">
                         <AlertDescription className="text-xs">{cameraError}</AlertDescription>
@@ -438,7 +495,7 @@ export function FaceRegistrationDialog({
                     ) : (
                       <div className="relative w-full h-48 bg-black rounded-lg overflow-hidden flex items-center justify-center">
                         <video
-                          ref={videoRef}
+                          ref={videoRefCallback}
                           autoPlay
                           playsInline
                           muted

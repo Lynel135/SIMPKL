@@ -7,6 +7,9 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import {
   isWithinCheckInWindow, getCurrentTimeString, getCurrentDateString,
@@ -37,6 +40,8 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
+  const [devices,          setDevices]          = useState<MediaDeviceInfo[]>([]);
+  const [selectedDeviceId, setSelectedDeviceId] = useState<string>('');
   const [isLoading,      setIsLoading]      = useState(false);
   const [isModelLoading, setIsModelLoading] = useState(false);
   const [isModelReady,   setIsModelReady]   = useState(false);
@@ -108,14 +113,52 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
 
   useEffect(() => {
     if (!isOpen || attendanceType !== 'hadir') { stopCamera(); return; }
-    navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
-    }).then((stream) => {
+
+    if (typeof window === 'undefined' || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setError('Kamera tidak didukung di browser ini atau koneksi tidak aman (HTTPS).');
+      return;
+    }
+
+    let active = true;
+
+    const constraints: MediaStreamConstraints = {
+      video: selectedDeviceId 
+        ? { deviceId: { exact: selectedDeviceId }, width: { ideal: 640 }, height: { ideal: 480 } }
+        : { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }
+    };
+
+    navigator.mediaDevices.getUserMedia(constraints).then((stream) => {
+      if (!active) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       streamRef.current = stream;
-      if (videoRef.current) videoRef.current.srcObject = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        videoRef.current.play().catch((e) => console.error("Error playing video:", e));
+      }
+
+      // Query available camera devices once permission is granted
+      navigator.mediaDevices.enumerateDevices().then((deviceInfos) => {
+        if (!active) return;
+        const videoDevices = deviceInfos.filter(d => d.kind === 'videoinput');
+        setDevices(videoDevices);
+        
+        // Auto-select the active track's deviceId if not set
+        const activeTrack = stream.getVideoTracks()[0];
+        const activeSettings = activeTrack?.getSettings();
+        if (activeSettings?.deviceId && !selectedDeviceId) {
+          setSelectedDeviceId(activeSettings.deviceId);
+        }
+      }).catch(console.error);
+
     }).catch((err) => setError('Gagal akses kamera: ' + err.message));
-    return stopCamera;
-  }, [isOpen, attendanceType, stopCamera]);
+
+    return () => {
+      active = false;
+      stopCamera();
+    };
+  }, [isOpen, attendanceType, selectedDeviceId, stopCamera]);
 
   // ── Ambil foto ────────────────────────────────────────────────────────────
   const capturePhoto = useCallback(() => {
@@ -374,17 +417,34 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
               </div>
 
               {/* Kamera / Foto */}
-              {!photo ? (
-                <div className="space-y-3">
-                  <video
-                    ref={videoRef} autoPlay playsInline muted
-                    className="w-full h-64 bg-black rounded-lg object-cover"
-                  />
-                  <Button type="button" onClick={capturePhoto} className="w-full" variant="outline">
-                    <Camera className="h-4 w-4 mr-2" />Ambil Foto
-                  </Button>
-                </div>
-              ) : (
+              <div className={`space-y-3 ${photo ? "hidden" : "block"}`}>
+                {devices.length > 1 && (
+                  <div className="space-y-1">
+                    <Label htmlFor="camera-select" className="text-xs text-gray-500">Pilih Kamera</Label>
+                    <Select value={selectedDeviceId} onValueChange={setSelectedDeviceId}>
+                      <SelectTrigger id="camera-select" className="w-full text-xs h-8 bg-white">
+                        <SelectValue placeholder="Pilih kamera..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {devices.map((device, idx) => (
+                          <SelectItem key={device.deviceId} value={device.deviceId} className="text-xs">
+                            {device.label || `Kamera ${idx + 1}`}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+                <video
+                  ref={videoRef} autoPlay playsInline muted
+                  className="w-full h-64 bg-black rounded-lg object-cover"
+                />
+                <Button type="button" onClick={capturePhoto} className="w-full" variant="outline">
+                  <Camera className="h-4 w-4 mr-2" />Ambil Foto
+                </Button>
+              </div>
+
+              {photo && (
                 <div className="space-y-3">
                   <img src={photo} alt="Captured" className="w-full h-64 rounded-lg object-cover" />
                   <Button type="button" onClick={() => setPhoto(null)} variant="outline" className="w-full">

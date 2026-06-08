@@ -170,23 +170,37 @@ export async function addAttendance(attendance: Partial<Attendance>) {
     check_in_lat: attendance.checkInLat,
     check_in_lng: attendance.checkInLng,
     check_in_photo: attendance.checkInPhoto,
+    check_out_time: attendance.checkOutTime,
+    check_out_lat: attendance.checkOutLat,
+    check_out_lng: attendance.checkOutLng,
+    check_out_photo: attendance.checkOutPhoto,
     status: attendance.status,
     reason: attendance.reason,
   });
-  if (error) console.error(error);
+  if (error) {
+    console.error(error);
+    throw new Error(error.message);
+  }
 }
 
 export async function updateAttendance(id: string, updates: Partial<Attendance>) {
   const mapped: any = {};
-  if (updates.checkOutTime) mapped.check_out_time = updates.checkOutTime;
-  if (updates.checkOutLat) mapped.check_out_lat = updates.checkOutLat;
-  if (updates.checkOutLng) mapped.check_out_lng = updates.checkOutLng;
-  if (updates.checkOutPhoto) mapped.check_out_photo = updates.checkOutPhoto;
-  if (updates.status) mapped.status = updates.status;
-  if (updates.reason) mapped.reason = updates.reason;
+  if (updates.checkInTime !== undefined) mapped.check_in_time = updates.checkInTime;
+  if (updates.checkInLat !== undefined) mapped.check_in_lat = updates.checkInLat;
+  if (updates.checkInLng !== undefined) mapped.check_in_lng = updates.checkInLng;
+  if (updates.checkInPhoto !== undefined) mapped.check_in_photo = updates.checkInPhoto;
+  if (updates.checkOutTime !== undefined) mapped.check_out_time = updates.checkOutTime;
+  if (updates.checkOutLat !== undefined) mapped.check_out_lat = updates.checkOutLat;
+  if (updates.checkOutLng !== undefined) mapped.check_out_lng = updates.checkOutLng;
+  if (updates.checkOutPhoto !== undefined) mapped.check_out_photo = updates.checkOutPhoto;
+  if (updates.status !== undefined) mapped.status = updates.status;
+  if (updates.reason !== undefined) mapped.reason = updates.reason;
 
   const { error } = await supabase.from('attendance').update(mapped).eq('id', id);
-  if (error) console.error(error);
+  if (error) {
+    console.error(error);
+    throw new Error(error.message);
+  }
 }
 
 // Settings functions
