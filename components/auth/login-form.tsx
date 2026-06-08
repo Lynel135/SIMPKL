@@ -79,7 +79,7 @@ export function LoginForm() {
         )}
 
         <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Peran</label>
+          <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Peran</label>
           <Select value={selectedRole} onValueChange={handleSelectRole}>
             <SelectTrigger>
               <SelectValue />
@@ -93,7 +93,7 @@ export function LoginForm() {
         </div>
 
         <div className="space-y-2">
-          <label htmlFor="email" className="text-sm font-medium text-gray-700">
+          <label htmlFor="email" className="text-sm font-medium text-gray-700 dark:text-gray-300">
             Email / Username
           </label>
           <Input
@@ -108,7 +108,7 @@ export function LoginForm() {
         </div>
 
         <div className="space-y-2">
-          <label htmlFor="password" className="text-sm font-medium text-gray-700">
+          <label htmlFor="password" className="text-sm font-medium text-gray-700 dark:text-gray-300">
             Password
           </label>
           <Input

@@ -1,7 +1,7 @@
 'use client';
 
 import { useAuth } from '@/hooks/useAuth';
-import { LayoutGrid, Users, Map, Settings, LogOut, Loader2 } from 'lucide-react';
+import { LayoutGrid, Users, Settings, LogOut, Loader2, FileText, BookOpen, Calendar, CalendarDays, GraduationCap, Map } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -16,11 +16,44 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
+  // Siswa Navigation
   {
     label: 'Dashboard',
     href: '/student',
     icon: <LayoutGrid className="h-5 w-5" />,
-    roles: ['student', 'admin', 'super_admin'],
+    roles: ['student'],
+  },
+  {
+    label: 'Isi Jurnal',
+    href: '/student/journal/new',
+    icon: <FileText className="h-5 w-5" />,
+    roles: ['student'],
+  },
+  
+  // Guru Pembimbing Navigation
+  {
+    label: 'Dashboard Guru',
+    href: '/admin',
+    icon: <LayoutGrid className="h-5 w-5" />,
+    roles: ['admin'],
+  },
+  {
+    label: 'Template Jurnal',
+    href: '/admin/templates',
+    icon: <BookOpen className="h-5 w-5" />,
+    roles: ['admin'],
+  },
+  {
+    label: 'Periode PKL',
+    href: '/admin/periods',
+    icon: <Calendar className="h-5 w-5" />,
+    roles: ['admin'],
+  },
+  {
+    label: 'Monitoring PKL',
+    href: '/admin/monitoring',
+    icon: <FileText className="h-5 w-5" />,
+    roles: ['admin'],
   },
   {
     label: 'Daftar Siswa',
@@ -45,6 +78,38 @@ const navItems: NavItem[] = [
     href: '/admin/locations',
     icon: <Map className="h-5 w-5" />,
     roles: ['admin'],
+  },
+
+  // Super Admin Navigation
+  {
+    label: 'Dashboard Super Admin',
+    href: '/super-admin',
+    icon: <LayoutGrid className="h-5 w-5" />,
+    roles: ['super_admin'],
+  },
+  {
+    label: 'Kelola Jurusan',
+    href: '/super-admin/departments',
+    icon: <GraduationCap className="h-5 w-5" />,
+    roles: ['super_admin'],
+  },
+  {
+    label: 'Kelola Guru',
+    href: '/super-admin/teachers',
+    icon: <Users className="h-5 w-5" />,
+    roles: ['super_admin'],
+  },
+  {
+    label: 'Kelola Siswa',
+    href: '/super-admin/students',
+    icon: <Users className="h-5 w-5" />,
+    roles: ['super_admin'],
+  },
+  {
+    label: 'Kalender Global',
+    href: '/super-admin/calendar',
+    icon: <CalendarDays className="h-5 w-5" />,
+    roles: ['super_admin'],
   },
   {
     label: 'Kelola Admin',
@@ -97,28 +162,31 @@ export function Sidebar({ className }: { className?: string }) {
           </div>
           <div>
             <h1 className="font-bold text-gray-900 dark:text-gray-100">SIMPKL</h1>
-            <p className="text-xs text-gray-500 dark:text-gray-400">Sistem Absensi</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">Monitoring PKL</p>
           </div>
         </div>
       </div>
 
       {/* Navigation */}
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-2">
-        {filteredItems.map((item) => (
-          <Link key={item.href} href={item.href}>
-            <button
-              className={cn(
-                'w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm font-medium transition-colors',
-                pathname.startsWith(item.href)
-                  ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400'
-                  : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
-              )}
-            >
-              {item.icon}
-              <span>{item.label}</span>
-            </button>
-          </Link>
-        ))}
+        {filteredItems.map((item) => {
+          const isActive = pathname === item.href || (item.href !== '/student' && item.href !== '/admin' && item.href !== '/super-admin' && pathname.startsWith(item.href));
+          return (
+            <Link key={item.href} href={item.href}>
+              <button
+                className={cn(
+                  'w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer text-left',
+                  isActive
+                    ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400'
+                    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
+                )}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </button>
+            </Link>
+          );
+        })}
       </nav>
 
       {/* User Info & Logout */}
@@ -126,12 +194,12 @@ export function Sidebar({ className }: { className?: string }) {
         <div className="px-2">
           <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{user.fullName}</p>
           <p className="text-xs text-gray-500 dark:text-gray-400 capitalize">
-            {user.role === 'super_admin' ? 'Super Admin' : user.role === 'admin' ? 'Admin' : 'Siswa'}
+            {user.role === 'super_admin' ? 'Super Admin' : user.role === 'admin' ? 'Guru Pembimbing' : 'Siswa'}
           </p>
         </div>
         <Button
           variant="outline"
-          className="w-full justify-start"
+          className="w-full justify-start cursor-pointer"
           onClick={handleLogout}
           disabled={isLoggingOut}
         >

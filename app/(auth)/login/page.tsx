@@ -10,8 +10,8 @@ export default function LoginPage() {
             <FileText className="h-8 w-8" />
           </div>
         </div>
-        <h1 className="text-2xl font-bold text-gray-900">SIMPKL</h1>
-        <p className="text-gray-600">Sistem Absensi Magang Siswa</p>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">SIMPKL</h1>
+        <p className="text-gray-600 dark:text-gray-400">Sistem Absensi Magang Siswa</p>
       </div>
 
       <LoginForm />
