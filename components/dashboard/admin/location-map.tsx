@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { getAllAttendance, getStudents, getAllLocations, getAdmins } from '@/lib/api';
+import { getStudentSupervisorsMapping, StudentSupervisorMap } from '@/lib/api-monitoring';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -37,6 +38,7 @@ export function LocationMap() {
   const [students, setStudents] = useState<User[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [supervisors, setSupervisors] = useState<User[]>([]);
+  const [supervisorsMap, setSupervisorsMap] = useState<StudentSupervisorMap[]>([]);
   
   const [isLoading, setIsLoading] = useState(true);
   const [timeFilter, setTimeFilter] = useState<string>('today');
@@ -46,16 +48,18 @@ export function LocationMap() {
     const fetchData = async () => {
       setIsLoading(true);
       try {
-        const [records, allStudents, allLocations, allAdmins] = await Promise.all([
+        const [records, allStudents, allLocations, allAdmins, fetchedMap] = await Promise.all([
           getAllAttendance(),
           getStudents(),
           getAllLocations(),
           getAdmins(),
+          getStudentSupervisorsMapping(),
         ]);
         setAttendanceRecords(records);
         setStudents(allStudents);
         setLocations(allLocations);
         setSupervisors(allAdmins);
+        setSupervisorsMap(fetchedMap);
       } catch (err) {
         console.error('Gagal mengambil data untuk peta:', err);
       } finally {
@@ -91,10 +95,13 @@ export function LocationMap() {
 
   // 1. Saring murid berdasarkan Guru Pembimbing
   const filteredStudents = useMemo(() => {
-    return students.filter(
-      (s) => supervisorFilter === 'all' || s.supervisorId === supervisorFilter
-    );
-  }, [students, supervisorFilter]);
+    return students.filter((s) => {
+      if (supervisorFilter === 'all') return true;
+      const studentMap = supervisorsMap.find(m => m.studentUserId === s.id);
+      const studentSupervisorIds = studentMap ? studentMap.supervisorUserIds : [];
+      return studentSupervisorIds.includes(supervisorFilter);
+    });
+  }, [students, supervisorFilter, supervisorsMap]);
 
   const filteredStudentIds = useMemo(() => {
     return new Set(filteredStudents.map((s) => s.id));

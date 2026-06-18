@@ -1,7 +1,7 @@
 'use client';
 
 import { useAuth } from '@/hooks/useAuth';
-import { LayoutGrid, Users, Settings, LogOut, Loader2, FileText, BookOpen, Calendar, CalendarDays, GraduationCap, Map } from 'lucide-react';
+import { LayoutGrid, Users, Settings, LogOut, Loader2, FileText, BookOpen, Calendar, CalendarDays, GraduationCap, Map, User } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -128,6 +128,12 @@ const navItems: NavItem[] = [
     href: '/super-admin/settings',
     icon: <Settings className="h-5 w-5" />,
     roles: ['super_admin'],
+  },
+  {
+    label: 'Profil Saya',
+    href: '/profile',
+    icon: <User className="h-5 w-5" />,
+    roles: ['student', 'admin', 'super_admin'],
   },
 ];
 

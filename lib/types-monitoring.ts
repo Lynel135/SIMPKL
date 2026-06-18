@@ -85,6 +85,7 @@ export interface JournalEntry {
   entryDate: string;
   status: JournalEntryStatus;
   notes?: string;
+  attachmentUrl?: string;
   createdAt: string;
   answers?: JournalAnswer[];
   studentName?: string;

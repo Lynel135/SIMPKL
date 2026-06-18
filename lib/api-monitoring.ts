@@ -6,6 +6,29 @@ import {
   StudentProgressSummary
 } from './types-monitoring';
 
+export function parseJournalNotes(rawNotes: string | null | undefined): { notes: string; attachmentUrl?: string } {
+  if (!rawNotes) return { notes: '' };
+  const trimmed = rawNotes.trim();
+  if (trimmed.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      return {
+        notes: parsed.reason || '',
+        attachmentUrl: parsed.attachment || undefined
+      };
+    } catch (e) {
+      // Fallback
+    }
+  }
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('blob:')) {
+    return {
+      notes: 'Dokumen lampiran',
+      attachmentUrl: trimmed
+    };
+  }
+  return { notes: rawNotes };
+}
+
 // ── DEPARTMENTS (JURUSAN) ───────────────────────────────────────────────────
 
 export async function getDepartments(): Promise<Department[]> {
@@ -165,7 +188,7 @@ export async function getAllTeacherStudents(): Promise<any[]> {
   return data || [];
 }
 
-export async function assignStudentTeacher(studentId: string, teacherId: string | null): Promise<void> {
+export async function assignStudentTeachers(studentId: string, teacherIds: string[]): Promise<void> {
   // Hapus relasi lama
   const { error: delErr } = await supabase
     .from('teacher_students')
@@ -173,15 +196,105 @@ export async function assignStudentTeacher(studentId: string, teacherId: string 
     .eq('student_id', studentId);
   if (delErr) throw delErr;
 
-  // Tambah relasi baru jika teacherId tidak kosong
-  if (teacherId && teacherId !== 'none') {
+  // Tambah relasi baru
+  if (teacherIds && teacherIds.length > 0) {
+    const toInsert = teacherIds.map(tId => ({
+      student_id: studentId,
+      teacher_id: tId
+    }));
     const { error: insErr } = await supabase
       .from('teacher_students')
-      .insert({
-        student_id: studentId,
-        teacher_id: teacherId
-      });
+      .insert(toInsert);
     if (insErr) throw insErr;
+  }
+}
+
+export interface StudentSupervisorMap {
+  studentUserId: string;
+  supervisorUserIds: string[];
+}
+
+export async function getStudentSupervisorsMapping(): Promise<StudentSupervisorMap[]> {
+  const { data, error } = await supabase
+    .from('teacher_students')
+    .select('student_id, teacher_id, students(user_id), teachers(user_id)');
+  if (error) throw error;
+
+  const mapping: { [studentUserId: string]: Set<string> } = {};
+
+  (data || []).forEach((item: any) => {
+    const studentUserId = item.students?.user_id;
+    const supervisorUserId = item.teachers?.user_id;
+    if (studentUserId && supervisorUserId) {
+      if (!mapping[studentUserId]) {
+        mapping[studentUserId] = new Set();
+      }
+      mapping[studentUserId].add(supervisorUserId);
+    }
+  });
+
+  return Object.keys(mapping).map(studentUserId => ({
+    studentUserId,
+    supervisorUserIds: Array.from(mapping[studentUserId])
+  }));
+}
+
+export async function getStudentSupervisors(studentUserId: string): Promise<Teacher[]> {
+  const { data: studentData, error: studentError } = await supabase
+    .from('students')
+    .select('id')
+    .eq('user_id', studentUserId)
+    .single();
+  if (studentError) return [];
+  
+  const { data: rels, error: relsError } = await supabase
+    .from('teacher_students')
+    .select('teachers(id, user_id, users(full_name, email))')
+    .eq('student_id', studentData.id);
+  if (relsError) return [];
+
+  return (rels || []).map((r: any) => ({
+    id: r.teachers?.id,
+    userId: r.teachers?.user_id,
+    fullName: r.teachers?.users?.full_name || 'Tanpa Nama',
+    email: r.teachers?.users?.email || '',
+    createdAt: ''
+  }));
+}
+
+export async function assignStudentSupervisorsByUserIds(studentUserId: string, supervisorUserIds: string[]): Promise<void> {
+  const { data: studentData, error: studentError } = await supabase
+    .from('students')
+    .select('id')
+    .eq('user_id', studentUserId)
+    .single();
+  if (studentError) throw studentError;
+  const studentId = studentData.id;
+
+  const { error: delError } = await supabase
+    .from('teacher_students')
+    .delete()
+    .eq('student_id', studentId);
+  if (delError) throw delError;
+
+  if (supervisorUserIds.length > 0) {
+    const { data: teachersData, error: teachersError } = await supabase
+      .from('teachers')
+      .select('id')
+      .in('user_id', supervisorUserIds);
+    if (teachersError) throw teachersError;
+
+    if (teachersData && teachersData.length > 0) {
+      const toInsert = teachersData.map(t => ({
+        student_id: studentId,
+        teacher_id: t.id
+      }));
+
+      const { error: insError } = await supabase
+        .from('teacher_students')
+        .insert(toInsert);
+      if (insError) throw insError;
+    }
   }
 }
 
@@ -511,14 +624,15 @@ export async function getJournalEntriesForStudent(studentId: string): Promise<Jo
   if (error) throw error;
 
   return (data || []).map(entry => {
-    // Cari field template yang menjadi timeline title untuk mengisi timelineText
+    const parsedNotes = parseJournalNotes(entry.notes);
     return {
       id: entry.id,
       studentId: entry.student_id,
       templateId: entry.template_id,
       entryDate: entry.entry_date,
       status: entry.status as any,
-      notes: entry.notes || undefined,
+      notes: parsedNotes.notes || undefined,
+      attachmentUrl: parsedNotes.attachmentUrl || undefined,
       createdAt: entry.created_at || '',
       answers: (entry.journal_answers || []).map((a: any) => ({
         id: a.id,
@@ -559,8 +673,9 @@ export async function getJournalEntryById(id: string): Promise<JournalEntry | nu
     };
   });
 
-  if (data.status === 'leave') timelineText = 'Izin: ' + (data.notes || '');
-  else if (data.status === 'sick') timelineText = 'Sakit: ' + (data.notes || '');
+  const parsedNotes = parseJournalNotes(data.notes);
+  if (data.status === 'leave') timelineText = 'Izin: ' + parsedNotes.notes;
+  else if (data.status === 'sick') timelineText = 'Sakit: ' + parsedNotes.notes;
   else if (!timelineText) timelineText = 'Mengisi Jurnal Harian';
 
   return {
@@ -569,7 +684,8 @@ export async function getJournalEntryById(id: string): Promise<JournalEntry | nu
     templateId: data.template_id,
     entryDate: data.entry_date,
     status: data.status as any,
-    notes: data.notes || undefined,
+    notes: parsedNotes.notes || undefined,
+    attachmentUrl: parsedNotes.attachmentUrl || undefined,
     createdAt: data.created_at || '',
     studentName: ((data.students as any)?.users as any)?.full_name || 'Siswa',
     timelineText: timelineText,
@@ -753,12 +869,15 @@ export async function getStudentHeatmapData(
       }
     });
 
-    if (entry.status === 'leave') timelineText = 'Izin: ' + (entry.notes || '');
-    else if (entry.status === 'sick') timelineText = 'Sakit: ' + (entry.notes || '');
+    const parsedNotes = parseJournalNotes(entry.notes);
+    if (entry.status === 'leave') timelineText = 'Izin: ' + parsedNotes.notes;
+    else if (entry.status === 'sick') timelineText = 'Sakit: ' + parsedNotes.notes;
     else if (!timelineText) timelineText = 'Jurnal terisi';
 
     entriesMap.set(entry.entry_date, {
       ...entry,
+      notes: parsedNotes.notes || undefined,
+      attachmentUrl: parsedNotes.attachmentUrl || undefined,
       timelineText
     });
   });
@@ -810,7 +929,8 @@ export async function getStudentHeatmapData(
         templateId: entry.template_id,
         entryDate: entry.entry_date,
         status: entry.status as any,
-        notes: entry.notes || undefined,
+        notes: entry.notes,
+        attachmentUrl: entry.attachmentUrl,
         createdAt: entry.created_at || '',
         timelineText: entry.timelineText
       } : undefined,
@@ -943,8 +1063,9 @@ export async function getTeacherStudentsRecentJournals(teacherId: string): Promi
       }
     });
 
-    if (entry.status === 'leave') timelineText = 'Izin: ' + (entry.notes || '');
-    else if (entry.status === 'sick') timelineText = 'Sakit: ' + (entry.notes || '');
+    const parsedNotes = parseJournalNotes(entry.notes);
+    if (entry.status === 'leave') timelineText = 'Izin: ' + parsedNotes.notes;
+    else if (entry.status === 'sick') timelineText = 'Sakit: ' + parsedNotes.notes;
     else if (!timelineText) timelineText = 'Jurnal harian dikirim';
 
     return {
@@ -953,7 +1074,8 @@ export async function getTeacherStudentsRecentJournals(teacherId: string): Promi
       templateId: entry.template_id,
       entryDate: entry.entry_date,
       status: entry.status as any,
-      notes: entry.notes || undefined,
+      notes: parsedNotes.notes || undefined,
+      attachmentUrl: parsedNotes.attachmentUrl || undefined,
       createdAt: entry.created_at || '',
       studentName: ((entry.students as any)?.users as any)?.full_name || 'Siswa',
       timelineText

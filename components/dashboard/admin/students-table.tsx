@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { getStudents, getAllLocations, getAdmins } from '@/lib/api';
+import { getStudentSupervisorsMapping, StudentSupervisorMap } from '@/lib/api-monitoring';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
@@ -24,6 +25,7 @@ export function StudentsTable() {
   const [students, setStudents] = useState<User[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [supervisors, setSupervisors] = useState<User[]>([]);
+  const [supervisorsMap, setSupervisorsMap] = useState<StudentSupervisorMap[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterClass, setFilterClass] = useState<string>('all');
@@ -43,9 +45,11 @@ export function StudentsTable() {
       const fetchedStudents = await getStudents();
       const fetchedLocations = await getAllLocations();
       const fetchedAdmins = await getAdmins();
+      const fetchedMap = await getStudentSupervisorsMapping();
       setStudents(fetchedStudents);
       setLocations(fetchedLocations);
       setSupervisors(fetchedAdmins);
+      setSupervisorsMap(fetchedMap);
       setIsLoading(false);
     };
     fetchData();
@@ -128,7 +132,15 @@ export function StudentsTable() {
               <tbody>
                 {filteredStudents.map((student) => {
                   const location = locations.find(l => l.id === student.locationId);
-                  const supervisor = supervisors.find(s => s.id === student.supervisorId);
+                  
+                  const studentMap = supervisorsMap.find(m => m.studentUserId === student.id);
+                  const studentSupervisorIds = studentMap ? studentMap.supervisorUserIds : [];
+                  const studentSupervisors = supervisors.filter(s => studentSupervisorIds.includes(s.id));
+                  const supervisorNames = studentSupervisors.length > 0
+                    ? studentSupervisors.map(s => s.fullName).join(', ')
+                    : '-';
+                  
+                  const isMyStudent = currentUser?.id ? studentSupervisorIds.includes(currentUser.id) : false;
                   
                   return (
                     <tr key={student.id} className="border-b border-gray-100 hover:bg-gray-50">
@@ -136,9 +148,9 @@ export function StudentsTable() {
                       <td className="py-3 px-4 text-gray-600">{student.nis}</td>
                       <td className="py-3 px-4 text-gray-600">{student.class}</td>
                       <td className="py-3 px-4 text-gray-600">{location?.name || '-'}</td>
-                      <td className="py-3 px-4 text-gray-600 font-medium text-blue-700">{supervisor?.fullName || '-'}</td>
+                      <td className="py-3 px-4 text-gray-600 font-medium text-blue-700">{supervisorNames}</td>
                       <td className="py-3 px-4 text-right flex justify-end gap-2">
-                        {currentUser?.role === 'admin' && student.supervisorId === currentUser?.id && (
+                        {currentUser?.role === 'admin' && isMyStudent && (
                           <Button 
                             variant="outline"
                             size="sm"

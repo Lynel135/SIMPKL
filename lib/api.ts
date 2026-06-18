@@ -231,42 +231,151 @@ export async function rejectLeave(attendanceId: string) {
 export async function processAutoAlpha() {
   try {
     const now = new Date();
-    // Hanya proses jika sudah jam 16:00 atau lebih waktu lokal
-    if (now.getHours() < 16) return;
+    
+    // Tentukan tanggal hari ini dan jam saat ini di Asia/Jakarta
+    const datePart = new Intl.DateTimeFormat('sv-SE', {
+      timeZone: 'Asia/Jakarta',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).format(now);
 
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    const dateStr = `${year}-${month}-${day}`;
+    const hourPart = new Intl.DateTimeFormat('id-ID', {
+      timeZone: 'Asia/Jakarta',
+      hour: '2-digit',
+      hour12: false
+    }).format(now);
+    
+    const currentHour = parseInt(hourPart, 10);
+    const todayStr = datePart;
 
-    // Ambil semua murid
-    const students = await getStudents();
-    if (!students.length) return;
+    // Batas akhir pemrosesan alpa: jika lewat jam 16:00 WIB, proses sampai hari ini.
+    // Jika sebelum jam 16:00 WIB, proses hanya sampai kemarin.
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yesterdayStr = new Intl.DateTimeFormat('sv-SE', {
+      timeZone: 'Asia/Jakarta',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).format(yesterday);
 
-    // Ambil absen hari ini
-    const todayAttendance = await getAttendanceByDate(dateStr);
-    const attendedStudentIds = new Set(todayAttendance.map(a => a.studentId));
+    const endBoundaryStr = currentHour >= 16 ? todayStr : yesterdayStr;
 
-    // Cari murid yang belum absen
-    const missingStudents = students.filter(s => !attendedStudentIds.has(s.id));
+    // Load dynamic imports to avoid circular dependency
+    const { getPKLAssignments, getCalendarEvents, getStudentsMonitoring } = await import('./api-monitoring');
 
-    if (missingStudents.length === 0) return;
+    const [allStudents, monitoringStudents, assignments, calendarEvents, allAttendance] = await Promise.all([
+      getStudents(),
+      getStudentsMonitoring(),
+      getPKLAssignments(),
+      getCalendarEvents(),
+      getAllAttendance()
+    ]);
 
-    // Untuk setiap murid yang belum absen, masukkan record alpha
-    const recordsToInsert = missingStudents.map(student => ({
-      student_id: student.id,
-      date: dateStr,
-      status: 'absent' as const,
-      reason: 'Tidak melakukan check-in hingga batas waktu (Auto Alpha)',
-    }));
+    if (!allStudents.length) return;
 
-    const { error } = await supabase.from('attendance').insert(recordsToInsert);
-    if (error) {
-      console.error("[AutoAlpha] Error auto-generating alpha records:", error);
-    } else {
-      console.log(`[AutoAlpha] Auto-generated alpha records for ${recordsToInsert.length} students.`);
+    // 1. Buat mapping userId -> studentId (students.id)
+    const userIdToStudentIdMap = new Map<string, string>();
+    monitoringStudents.forEach(ms => {
+      userIdToStudentIdMap.set(ms.userId, ms.id);
+    });
+
+    // 2. Buat mapping studentId (students.id) -> PKLAssignment (aktif)
+    const studentIdToAssignmentMap = new Map<string, any>();
+    assignments.forEach(assign => {
+      if (assign.status === 'Active') {
+        studentIdToAssignmentMap.set(assign.studentId, assign);
+      }
+    });
+
+    // 3. Buat mapping userId -> Set tanggal yang sudah ada absensi
+    const studentAttendanceDatesMap = new Map<string, Set<string>>();
+    allAttendance.forEach(att => {
+      if (!studentAttendanceDatesMap.has(att.studentId)) {
+        studentAttendanceDatesMap.set(att.studentId, new Set());
+      }
+      studentAttendanceDatesMap.get(att.studentId)!.add(att.date);
+    });
+
+    // 4. Buat Set tanggal libur kalender
+    const holidayDates = new Set(calendarEvents.map(e => e.date));
+
+    // Array penampung data alpa yang akan di-insert
+    const recordsToInsert: any[] = [];
+
+    const localFormatter = new Intl.DateTimeFormat('sv-SE', {
+      timeZone: 'Asia/Jakarta',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    });
+
+    const weekdayFormatter = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Jakarta',
+      weekday: 'long'
+    });
+
+    // Proses untuk setiap siswa
+    allStudents.forEach(student => {
+      const studentId = userIdToStudentIdMap.get(student.id);
+      if (!studentId) return; // Siswa belum tersinkronisasi di tabel students
+
+      const assignment = studentIdToAssignmentMap.get(studentId);
+      if (!assignment) return; // Siswa tidak memiliki periode PKL aktif
+
+      const startDateStr = assignment.startDate;
+      const endDateStr = assignment.endDate;
+
+      // Batas akhir bagi siswa ini adalah yang terkecil antara endDate dan endBoundaryStr
+      const limitStr = endDateStr < endBoundaryStr ? endDateStr : endBoundaryStr;
+
+      // Jalankan iterasi dari startDateStr hingga limitStr
+      const currentIter = new Date(startDateStr + 'T00:00:00+07:00');
+      const limitIter = new Date(limitStr + 'T00:00:00+07:00');
+
+      const attendanceDates = studentAttendanceDatesMap.get(student.id) || new Set();
+
+      while (currentIter <= limitIter) {
+        const dateStr = localFormatter.format(currentIter);
+        const weekday = weekdayFormatter.format(currentIter);
+        const isWeekend = weekday === 'Saturday' || weekday === 'Sunday';
+
+        // Skip jika hari libur, akhir pekan, atau sudah ada catatan absensi
+        const isHoliday = holidayDates.has(dateStr);
+        const hasAttendance = attendanceDates.has(dateStr);
+
+        if (!isWeekend && !isHoliday && !hasAttendance) {
+          recordsToInsert.push({
+            student_id: student.id,
+            date: dateStr,
+            status: 'absent',
+            reason: 'Tidak melakukan check-in hingga batas waktu (Auto Alpha)',
+          });
+        }
+
+        // Increment day by 1
+        currentIter.setDate(currentIter.getDate() + 1);
+      }
+    });
+
+    if (recordsToInsert.length === 0) {
+      console.log('[AutoAlpha] Tidak ada siswa baru yang alpa untuk masa lalu.');
+      return;
     }
+
+    // Insert records ke Supabase
+    const { error } = await supabase
+      .from('attendance')
+      .insert(recordsToInsert);
+
+    if (error) {
+      console.error("[AutoAlpha] Error inserting past alpha records:", error);
+    } else {
+      console.log(`[AutoAlpha] Berhasil generate ${recordsToInsert.length} data alpa otomatis untuk seluruh siswa.`);
+    }
+
   } catch (err) {
-    console.error("[AutoAlpha] Unexpected error:", err);
+    console.error("[AutoAlpha] Terjadi kesalahan dalam pemrosesan auto-alpha:", err);
   }
 }

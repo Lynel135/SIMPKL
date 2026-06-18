@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { getAllAttendance, getStudents, getAdmins, approveLeave, rejectLeave } from '@/lib/api';
+import { getStudentSupervisorsMapping, StudentSupervisorMap } from '@/lib/api-monitoring';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -31,6 +32,7 @@ export function AttendanceRecords() {
   const [allAttendance, setAllAttendance] = useState<Attendance[]>([]);
   const [students, setStudents] = useState<User[]>([]);
   const [supervisors, setSupervisors] = useState<User[]>([]);
+  const [supervisorsMap, setSupervisorsMap] = useState<StudentSupervisorMap[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -42,14 +44,16 @@ export function AttendanceRecords() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [fetchedAttendance, fetchedStudents, fetchedAdmins] = await Promise.all([
+        const [fetchedAttendance, fetchedStudents, fetchedAdmins, fetchedMap] = await Promise.all([
           getAllAttendance(),
           getStudents(),
-          getAdmins()
+          getAdmins(),
+          getStudentSupervisorsMapping()
         ]);
         setAllAttendance(fetchedAttendance);
         setStudents(fetchedStudents);
         setSupervisors(fetchedAdmins);
+        setSupervisorsMap(fetchedMap);
       } catch (err) {
         console.error("Gagal memuat data:", err);
       } finally {
@@ -109,16 +113,19 @@ export function AttendanceRecords() {
         // 4. Supervisor filter
         let matchSupervisor = true;
         if (filterSupervisor !== 'all') {
+          const studentMap = student ? supervisorsMap.find(m => m.studentUserId === student.id) : null;
+          const studentSupervisorIds = studentMap ? studentMap.supervisorUserIds : [];
+          
           if (filterSupervisor === 'none') {
-            matchSupervisor = !student?.supervisorId;
+            matchSupervisor = studentSupervisorIds.length === 0;
           } else {
-            matchSupervisor = student?.supervisorId === filterSupervisor;
+            matchSupervisor = studentSupervisorIds.includes(filterSupervisor);
           }
         }
         
         return matchSearch && matchStatus && matchRange && matchSupervisor;
       });
-  }, [allAttendance, students, searchQuery, filterStatus, filterRange, filterSupervisor]);
+  }, [allAttendance, students, searchQuery, filterStatus, filterRange, filterSupervisor, supervisorsMap]);
 
   const stats = useMemo(() => {
     let onTime = 0;

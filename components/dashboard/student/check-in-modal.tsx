@@ -18,10 +18,12 @@ import {
 import {
   getAttendanceByStudentAndDate, addAttendance, getLocationById, getSetting,
 } from '@/lib/api';
-import { MapPin, Camera, Info, CheckCircle2 } from 'lucide-react';
+import { MapPin, Camera, Info, CheckCircle2, FileText } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { cn } from '@/lib/utils';
+import { uploadJournalFile } from '@/lib/api-monitoring';
 import {
   loadFaceModel, detectFace, extractFaceDescriptor,
   compareFaceDescriptors, enhanceLowLightFrame, DESCRIPTOR_LENGTH,
@@ -56,6 +58,12 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
   const [attendanceType, setAttendanceType] = useState<'hadir' | 'izin' | 'sakit'>('hadir');
   const [reason,         setReason]         = useState('');
 
+  // States untuk izin/sakit camera & drop files
+  const [isCameraOpen,   setIsCameraOpen]   = useState(false);
+  const [isUploading,    setIsUploading]    = useState(false);
+  const [attachmentUrl,  setAttachmentUrl]  = useState<string | null>(null);
+  const [isDragging,     setIsDragging]     = useState(false);
+
   // ── Load TF model ─────────────────────────────────────────────────────────
   useEffect(() => {
     if (!isOpen || isModelReady || isModelLoading) return;
@@ -72,6 +80,7 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
       setError(''); setMessage(''); setPhoto(null);
       setAttendanceType('hadir'); setReason('');
       setLocationStatus('checking'); setLatitude(null); setLongitude(null);
+      setIsCameraOpen(false); setIsUploading(false); setAttachmentUrl(null); setIsDragging(false);
     }
   }, [isOpen]);
 
@@ -111,8 +120,10 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
     if (videoRef.current) videoRef.current.srcObject = null;
   }, []);
 
+  const shouldActiveCamera = isOpen && (attendanceType === 'hadir' || (attendanceType !== 'hadir' && isCameraOpen));
+
   useEffect(() => {
-    if (!isOpen || attendanceType !== 'hadir') { stopCamera(); return; }
+    if (!shouldActiveCamera) { stopCamera(); return; }
 
     if (typeof window === 'undefined' || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       setError('Kamera tidak didukung di browser ini atau koneksi tidak aman (HTTPS).');
@@ -158,7 +169,7 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
       active = false;
       stopCamera();
     };
-  }, [isOpen, attendanceType, selectedDeviceId, stopCamera]);
+  }, [shouldActiveCamera, selectedDeviceId, stopCamera]);
 
   // ── Ambil foto ────────────────────────────────────────────────────────────
   const capturePhoto = useCallback(() => {
@@ -170,6 +181,67 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
     canvas.getContext('2d')!.drawImage(video, 0, 0);
     setPhoto(canvas.toDataURL('image/jpeg', 0.9));
   }, []);
+
+  const handleUploadPhoto = async (base64Data: string) => {
+    setIsUploading(true);
+    setError('');
+    try {
+      const response = await fetch(base64Data);
+      const blob = await response.blob();
+      const file = new File([blob], `izin-sakit-${user?.id}-${Date.now()}.jpg`, { type: 'image/jpeg' });
+      const url = await uploadJournalFile(file);
+      setAttachmentUrl(url);
+      setPhoto(base64Data); // Untuk preview lokal
+    } catch (err: any) {
+      console.error(err);
+      setError('Gagal mengunggah foto kamera: ' + (err.message || String(err)));
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleFileUpload = async (file: File) => {
+    setIsUploading(true);
+    setError('');
+    try {
+      const url = await uploadJournalFile(file);
+      setAttachmentUrl(url);
+      
+      // Jika tipe berkas adalah gambar, set preview lokal
+      if (file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          setPhoto(reader.result as string);
+        };
+        reader.readAsDataURL(file);
+      } else {
+        setPhoto(null);
+      }
+    } catch (err: any) {
+      console.error(err);
+      setError('Gagal mengunggah berkas: ' + (err.message || String(err)));
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = () => {
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      handleFileUpload(file);
+    }
+  };
 
   // ── Submit ────────────────────────────────────────────────────────────────
   const handleSubmit = async () => {
@@ -322,7 +394,7 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
         studentId: user.id,
         date: today,
         checkInTime:  attendanceType === 'hadir' ? getCurrentTimeString() : undefined,
-        checkInPhoto: attendanceType === 'hadir' ? (photo ?? undefined)  : undefined,
+        checkInPhoto: attendanceType === 'hadir' ? (photo ?? undefined)  : (attachmentUrl ?? undefined),
         checkInLat:   attendanceType === 'hadir' ? (latitude  ?? undefined) : undefined,
         checkInLng:   attendanceType === 'hadir' ? (longitude ?? undefined) : undefined,
         status: finalStatus as any,
@@ -465,7 +537,7 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
                 </AlertDescription>
               </Alert>
               <div className="space-y-2">
-                <Label htmlFor="reason">Keterangan <span className="text-red-500">*</span></Label>
+                <Label htmlFor="reason">Keterangan Alasan <span className="text-red-500">*</span></Label>
                 <Textarea
                   id="reason"
                   placeholder="Jelaskan alasan izin / sakit Anda..."
@@ -474,6 +546,158 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
                   className="min-h-[100px]"
                 />
               </div>
+
+              {/* Upload Surat Bukti Section */}
+              <div className="space-y-2">
+                <Label>Unggah Surat Keterangan / Bukti Foto</Label>
+                
+                {isUploading && (
+                  <div className="flex items-center justify-center p-6 bg-gray-50 dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800">
+                    <Spinner className="h-5 w-5 animate-spin text-blue-600" />
+                    <span className="ml-2 text-sm text-gray-550 dark:text-gray-400">Mengunggah berkas...</span>
+                  </div>
+                )}
+
+                {!isUploading && !attachmentUrl && !isCameraOpen && (
+                  <div 
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onDrop={handleDrop}
+                    className={cn(
+                      "border-2 border-dashed rounded-xl p-6 text-center space-y-3 bg-gray-50/50 dark:bg-gray-950/10 transition-colors",
+                      isDragging ? "border-blue-500 bg-blue-50/10" : "border-gray-300 dark:border-gray-800"
+                    )}
+                  >
+                    <div className="mx-auto bg-gray-100 dark:bg-gray-800 w-12 h-12 flex items-center justify-center rounded-full text-gray-500">
+                      <Camera className="h-6 w-6" />
+                    </div>
+                    <div className="text-xs text-gray-500 space-y-1">
+                      <p className="font-semibold text-gray-700 dark:text-gray-300">Tarik & Lepas berkas di sini (Drag & Drop)</p>
+                      <p>Format berkas: JPG, PNG, PDF (Maks. 5MB)</p>
+                    </div>
+                    <div className="flex justify-center gap-2 pt-2">
+                      <input
+                        type="file"
+                        id="letter-file-input"
+                        className="hidden"
+                        accept="image/*,.pdf"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) handleFileUpload(file);
+                        }}
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="cursor-pointer text-xs"
+                        onClick={() => document.getElementById('letter-file-input')?.click()}
+                      >
+                        Pilih Berkas
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        className="cursor-pointer text-xs"
+                        onClick={() => {
+                          setIsCameraOpen(true);
+                          setPhoto(null);
+                        }}
+                      >
+                        Gunakan Kamera
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Live Camera View for Izin/Sakit */}
+                {!isUploading && !attachmentUrl && isCameraOpen && (
+                  <div className="space-y-3">
+                    {devices.length > 1 && (
+                      <div className="space-y-1">
+                        <Label htmlFor="camera-select-letter" className="text-xs text-gray-500">Pilih Kamera</Label>
+                        <Select value={selectedDeviceId} onValueChange={setSelectedDeviceId}>
+                          <SelectTrigger id="camera-select-letter" className="w-full text-xs h-8 bg-white">
+                            <SelectValue placeholder="Pilih kamera..." />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {devices.map((device, idx) => (
+                              <SelectItem key={device.deviceId} value={device.deviceId} className="text-xs">
+                                {device.label || `Kamera ${idx + 1}`}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+                    <video
+                      ref={videoRef} autoPlay playsInline muted
+                      className="w-full h-64 bg-black rounded-lg object-cover"
+                    />
+                    <div className="flex gap-2">
+                      <Button 
+                        type="button" 
+                        onClick={() => {
+                          const video = videoRef.current;
+                          const canvas = canvasRef.current;
+                          if (!video || !canvas) return;
+                          canvas.width = video.videoWidth || 640;
+                          canvas.height = video.videoHeight || 480;
+                          canvas.getContext('2d')!.drawImage(video, 0, 0);
+                          const captured = canvas.toDataURL('image/jpeg', 0.9);
+                          handleUploadPhoto(captured);
+                          setIsCameraOpen(false);
+                        }} 
+                        className="flex-1"
+                      >
+                        <Camera className="h-4 w-4 mr-2" />Ambil Foto
+                      </Button>
+                      <Button 
+                        type="button" 
+                        onClick={() => {
+                          setIsCameraOpen(false);
+                          stopCamera();
+                        }} 
+                        variant="outline"
+                      >
+                        Batal
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Upload Preview */}
+                {!isUploading && attachmentUrl && (
+                  <div className="border border-gray-200 dark:border-gray-800 rounded-xl p-3 bg-gray-50/20 flex flex-col space-y-3">
+                    <div className="flex items-center justify-between text-xs">
+                      <div className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+                        <CheckCircle2 className="h-4 w-4" /> Berkas Berhasil Diunggah!
+                      </div>
+                      <Button 
+                        type="button" 
+                        variant="ghost" 
+                        size="sm" 
+                        onClick={() => {
+                          setAttachmentUrl(null);
+                          setPhoto(null);
+                        }} 
+                        className="text-rose-600 hover:text-rose-700 h-6 px-2 text-xs"
+                      >
+                        Hapus Berkas
+                      </Button>
+                    </div>
+                    {photo ? (
+                      <img src={photo} alt="Surat Keterangan" className="w-full h-40 object-contain rounded-lg bg-black/5" />
+                    ) : (
+                      <div className="p-3 bg-blue-50/50 dark:bg-blue-900/10 rounded-lg flex items-center gap-2 border border-blue-100 dark:border-blue-950">
+                        <FileText className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                        <span className="text-xs text-blue-800 dark:text-blue-300 font-medium truncate max-w-xs">{attachmentUrl.split('/').pop()}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
@@ -481,9 +705,9 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
             type="button"
             onClick={handleSubmit}
             disabled={
-              isLoading || isModelLoading ||
+              isLoading || isModelLoading || isUploading ||
               (attendanceType === 'hadir' && (!photo || locationStatus === 'outside')) ||
-              (attendanceType !== 'hadir' && !reason.trim())
+              (attendanceType !== 'hadir' && (!reason.trim() || isCameraOpen))
             }
             className="w-full bg-blue-600 hover:bg-blue-700"
           >

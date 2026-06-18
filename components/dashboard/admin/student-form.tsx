@@ -40,7 +40,7 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
   const [nis, setNis] = useState('');
   const [studentClass, setStudentClass] = useState('');
   const [locationId, setLocationId] = useState('');
-  const [supervisorId, setSupervisorId] = useState('');
+  const [supervisorIds, setSupervisorIds] = useState<string[]>([]);
   
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
@@ -56,14 +56,20 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
         setNis(student.nis || '');
         setStudentClass(student.class || '');
         setLocationId(student.locationId || '');
-        setSupervisorId(student.supervisorId || 'none');
+        
+        // Muat data pembimbing ganda
+        import('@/lib/api-monitoring').then(m => {
+          m.getStudentSupervisors(student.id).then(sups => {
+            setSupervisorIds(sups.map(s => s.userId));
+          });
+        });
       } else {
         setFullName('');
         setEmail('');
         setNis('');
         setStudentClass('');
         setLocationId('');
-        setSupervisorId('none');
+        setSupervisorIds([]);
       }
     }
   }, [isOpen, student]);
@@ -83,13 +89,17 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
       if (student) {
         // Mode EDIT Siswa
         const { updateUser } = await import('@/lib/api');
+        const { assignStudentSupervisorsByUserIds } = await import('@/lib/api-monitoring');
+        
         await updateUser(student.id, {
           fullName,
           nis,
           class: studentClass,
           locationId,
-          supervisorId: supervisorId && supervisorId !== 'none' ? supervisorId : (null as any),
+          supervisorId: supervisorIds.length > 0 ? supervisorIds[0] : (null as any),
         });
+        
+        await assignStudentSupervisorsByUserIds(student.id, supervisorIds);
         toast.success('Berhasil memperbarui data siswa');
       } else {
         // Mode TAMBAH Siswa baru
@@ -99,7 +109,7 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
           nis,
           class: studentClass,
           locationId,
-          supervisorId: supervisorId && supervisorId !== 'none' ? supervisorId : undefined,
+          supervisorIds: supervisorIds,
         });
 
         if (!result.success) throw new Error(result.error);
@@ -163,18 +173,37 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">Guru Pembimbing</label>
-            <Select value={supervisorId} onValueChange={setSupervisorId}>
-              <SelectTrigger disabled={isLoading}>
-                <SelectValue placeholder="Pilih Guru Pembimbing (Opsional)" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">Tanpa Pembimbing</SelectItem>
-                {supervisors.map(sup => (
-                  <SelectItem key={sup.id} value={sup.id}>{sup.fullName}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <label className="text-sm font-medium text-gray-700">Guru Pembimbing (Bisa pilih lebih dari 1)</label>
+            <div className="border border-gray-200 dark:border-gray-800 rounded-lg p-3 max-h-40 overflow-y-auto space-y-2 bg-white dark:bg-gray-950">
+              {supervisors.length === 0 ? (
+                <p className="text-xs text-gray-400">Tidak ada guru pembimbing tersedia</p>
+              ) : (
+                supervisors.map((sup) => {
+                  const isChecked = supervisorIds.includes(sup.id);
+                  return (
+                    <label 
+                      key={sup.id} 
+                      className="flex items-center gap-2.5 text-sm font-medium text-gray-700 dark:text-gray-350 hover:bg-gray-50 dark:hover:bg-gray-900 p-1 rounded cursor-pointer transition-colors"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setSupervisorIds([...supervisorIds, sup.id]);
+                          } else {
+                            setSupervisorIds(supervisorIds.filter(id => id !== sup.id));
+                          }
+                        }}
+                        disabled={isLoading}
+                        className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 h-4 w-4 cursor-pointer"
+                      />
+                      <span>{sup.fullName}</span>
+                    </label>
+                  );
+                })
+              )}
+            </div>
           </div>
 
           <div className="flex gap-2 pt-4">

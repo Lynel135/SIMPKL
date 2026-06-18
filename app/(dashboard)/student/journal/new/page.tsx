@@ -54,9 +54,6 @@ export default function NewJournalPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Form states
-  const [attendanceStatus, setAttendanceStatus] = useState<'present' | 'leave' | 'sick'>('present');
-  const [notes, setNotes] = useState(''); // Alasan untuk izin/sakit
-  const [attachmentUrl, setAttachmentUrl] = useState(''); // URL lampiran untuk izin/sakit
   const [answers, setAnswers] = useState<Record<string, string>>({}); // Jawaban untuk field template
   const [uploadingFieldId, setUploadingFieldId] = useState<string | null>(null);
 
@@ -229,19 +226,10 @@ export default function NewJournalPage() {
 
     setIsSubmitting(true);
     try {
-      // Validasi field required untuk status Hadir
-      if (attendanceStatus === 'present') {
-        for (const field of template.fields || []) {
-          if (field.required && !answers[field.id]) {
-            toast.error(`Field "${field.label}" wajib diisi.`);
-            setIsSubmitting(false);
-            return;
-          }
-        }
-      } else {
-        // Validasi izin/sakit
-        if (!notes.trim()) {
-          toast.error('Alasan wajib diisi jika Anda Izin atau Sakit.');
+      // Validasi field required
+      for (const field of template.fields || []) {
+        if (field.required && !answers[field.id]) {
+          toast.error(`Field "${field.label}" wajib diisi.`);
           setIsSubmitting(false);
           return;
         }
@@ -256,16 +244,20 @@ export default function NewJournalPage() {
         student.id,
         template.id,
         todayStr,
-        attendanceStatus,
-        attendanceStatus === 'present' ? null : notes,
-        attendanceStatus === 'present' ? formattedAnswers : []
+        'present',
+        null,
+        formattedAnswers
       );
 
       toast.success('Jurnal harian berhasil dikirim!');
       router.push('/student');
     } catch (error: any) {
       console.error('Error submitting journal entry:', error);
-      toast.error(error.message || 'Gagal mengirim jurnal harian.');
+      let errMsg = error.message || 'Gagal mengirim jurnal harian.';
+      if (errMsg.toLowerCase().includes('enforce_journal_entry_date') || errMsg.toLowerCase().includes('check_journal_entry_date')) {
+        errMsg = 'Pengisian jurnal ditolak: Anda hanya diperbolehkan mengisi jurnal untuk hari ini (WIB).';
+      }
+      toast.error(errMsg);
     } finally {
       setIsSubmitting(false);
     }
@@ -372,116 +364,9 @@ export default function NewJournalPage() {
         <CardContent className="pt-6">
           <form onSubmit={handleSubmit} className="space-y-6">
             
-            {/* Status Kehadiran Selector */}
-            <div className="space-y-3 p-4 bg-gray-50 dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-850">
-              <Label className="text-sm font-bold block text-gray-800 dark:text-gray-200">Status Kehadiran Hari Ini</Label>
-              <RadioGroup 
-                value={attendanceStatus} 
-                onValueChange={(val: any) => setAttendanceStatus(val)}
-                className="grid grid-cols-3 gap-3"
-              >
-                <div>
-                  <RadioGroupItem value="present" id="present" className="peer sr-only" />
-                  <Label
-                    htmlFor="present"
-                    className="flex flex-col items-center justify-between rounded-lg border-2 border-muted bg-popover p-3 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-blue-600 dark:peer-data-[state=checked]:border-blue-500 peer-data-[state=checked]:bg-blue-50/30 dark:peer-data-[state=checked]:bg-blue-950/20 [&:has([data-state=checked])]:border-primary cursor-pointer text-center"
-                  >
-                    <CheckCircle2 className={cn("h-6 w-6 mb-1", attendanceStatus === 'present' ? "text-blue-600 dark:text-blue-500" : "text-gray-400")} />
-                    <span className="text-xs font-semibold">Hadir</span>
-                  </Label>
-                </div>
-
-                <div>
-                  <RadioGroupItem value="leave" id="leave" className="peer sr-only" />
-                  <Label
-                    htmlFor="leave"
-                    className="flex flex-col items-center justify-between rounded-lg border-2 border-muted bg-popover p-3 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-amber-500 peer-data-[state=checked]:bg-amber-50/30 dark:peer-data-[state=checked]:bg-amber-950/20 [&:has([data-state=checked])]:border-primary cursor-pointer text-center"
-                  >
-                    <Clock className={cn("h-6 w-6 mb-1", attendanceStatus === 'leave' ? "text-amber-500" : "text-gray-400")} />
-                    <span className="text-xs font-semibold">Izin</span>
-                  </Label>
-                </div>
-
-                <div>
-                  <RadioGroupItem value="sick" id="sick" className="peer sr-only" />
-                  <Label
-                    htmlFor="sick"
-                    className="flex flex-col items-center justify-between rounded-lg border-2 border-muted bg-popover p-3 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-sky-500 peer-data-[state=checked]:bg-sky-50/30 dark:peer-data-[state=checked]:bg-sky-950/20 [&:has([data-state=checked])]:border-primary cursor-pointer text-center"
-                  >
-                    <HeartPulse className={cn("h-6 w-6 mb-1", attendanceStatus === 'sick' ? "text-sky-500" : "text-gray-400")} />
-                    <span className="text-xs font-semibold">Sakit</span>
-                  </Label>
-                </div>
-              </RadioGroup>
-            </div>
-
-            {/* JIKA IZIN / SAKIT */}
-            {attendanceStatus !== 'present' && (
-              <div className="space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
-                <div className="space-y-2">
-                  <Label htmlFor="notes" className="text-sm font-semibold">
-                    Alasan Tidak Masuk PKL <span className="text-rose-500">*</span>
-                  </Label>
-                  <Textarea
-                    id="notes"
-                    placeholder={`Jelaskan alasan detail kenapa Anda ${attendanceStatus === 'leave' ? 'Izin' : 'Sakit'} hari ini...`}
-                    rows={4}
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label className="text-sm font-semibold">Lampirkan Surat Keterangan / Dokumen Pendukung</Label>
-                  <div className="border-2 border-dashed border-gray-300 dark:border-gray-800 rounded-xl p-6 text-center space-y-3 bg-gray-50/50 dark:bg-gray-950/10">
-                    <div className="mx-auto bg-gray-100 dark:bg-gray-800 w-12 h-12 flex items-center justify-center rounded-full text-gray-500">
-                      <Upload className="h-6 w-6" />
-                    </div>
-                    {attachmentUrl ? (
-                      <div className="text-xs space-y-1">
-                        <p className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center justify-center gap-1">
-                          <CheckCircle2 className="h-4 w-4" /> Berkas berhasil dikaitkan!
-                        </p>
-                        <a href={attachmentUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline font-medium block truncate max-w-xs mx-auto">
-                          Buka Dokumen
-                        </a>
-                      </div>
-                    ) : (
-                      <div className="text-xs text-gray-500 space-y-1">
-                        <p className="font-medium">Klik untuk mengunggah atau drag & drop file</p>
-                        <p>Format: PDF, PNG, JPG (Maks. 5MB)</p>
-                      </div>
-                    )}
-                    <div className="pt-2">
-                      <input
-                        type="file"
-                        id="attachment-file"
-                        className="hidden"
-                        accept="image/*,.pdf"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) handleAttachmentUpload(file);
-                        }}
-                      />
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        className="cursor-pointer"
-                        onClick={() => document.getElementById('attachment-file')?.click()}
-                      >
-                        Pilih Berkas
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* JIKA HADIR (DYNAMIC FIELDS DARI TEMPLATE) */}
-            {attendanceStatus === 'present' && template && (
-              <div className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300">
+            {/* DYNAMIC FIELDS DARI TEMPLATE */}
+            {template && (
+              <div className="space-y-6">
                 {template.fields?.map((field) => (
                   <div key={field.id} className="space-y-2">
                     <Label className="text-sm font-semibold flex items-center gap-1">

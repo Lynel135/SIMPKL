@@ -28,7 +28,7 @@ import {
   getTeachers, 
   getAllTeacherStudents, 
   updateStudentDepartment, 
-  assignStudentTeacher 
+  assignStudentTeachers 
 } from '@/lib/api-monitoring';
 import { Users, GraduationCap, User, Edit2 } from 'lucide-react';
 import { Student, Department, Teacher } from '@/lib/types-monitoring';
@@ -44,7 +44,7 @@ export default function StudentsCRUDPage() {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedStudentId, setSelectedStudentId] = useState('');
   const [selectedDeptId, setSelectedDeptId] = useState('none');
-  const [selectedTeacherId, setSelectedTeacherId] = useState('none');
+  const [selectedTeacherIds, setSelectedTeacherIds] = useState<string[]>([]);
   const [isSaving, setIsSaving] = useState(false);
 
   async function loadData() {
@@ -72,11 +72,11 @@ export default function StudentsCRUDPage() {
   }, []);
 
   const handleOpenEdit = (student: Student) => {
-    const rel = relations.find(r => r.student_id === student.id);
+    const studentRels = relations.filter(r => r.student_id === student.id);
     
     setSelectedStudentId(student.id);
     setSelectedDeptId(student.departmentId || 'none');
-    setSelectedTeacherId(rel ? rel.teacher_id : 'none');
+    setSelectedTeacherIds(studentRels.map(r => r.teacher_id));
     setIsOpen(true);
   };
 
@@ -86,12 +86,11 @@ export default function StudentsCRUDPage() {
 
     setIsSaving(true);
     const departmentIdVal = selectedDeptId === 'none' ? null : selectedDeptId;
-    const teacherIdVal = selectedTeacherId === 'none' ? null : selectedTeacherId;
 
     try {
       await Promise.all([
         updateStudentDepartment(selectedStudentId, departmentIdVal),
-        assignStudentTeacher(selectedStudentId, teacherIdVal)
+        assignStudentTeachers(selectedStudentId, selectedTeacherIds)
       ]);
 
       toast.success('Pengaturan siswa berhasil disimpan!');
@@ -107,11 +106,16 @@ export default function StudentsCRUDPage() {
   };
 
   // Helper untuk mencari nama pembimbing siswa
-  const getStudentTeacherName = (studentId: string) => {
-    const rel = relations.find(r => r.student_id === studentId);
-    if (!rel) return 'Belum Ditetapkan';
-    const teacherObj = teachers.find(t => t.id === rel.teacher_id);
-    return teacherObj ? teacherObj.fullName : 'Belum Ditetapkan';
+  const getStudentTeacherNames = (studentId: string) => {
+    const studentRels = relations.filter(r => r.student_id === studentId);
+    if (studentRels.length === 0) return 'Belum Ditetapkan';
+    const names = studentRels
+      .map(r => {
+        const teacherObj = teachers.find(t => t.id === r.teacher_id);
+        return teacherObj ? teacherObj.fullName : null;
+      })
+      .filter(Boolean);
+    return names.length > 0 ? names.join(', ') : 'Belum Ditetapkan';
   };
 
   if (isLoading) {
@@ -165,7 +169,7 @@ export default function StudentsCRUDPage() {
                       </div>
                     </TableCell>
                     <TableCell className="text-sm py-4 font-semibold text-blue-600 dark:text-blue-400">
-                      {getStudentTeacherName(s.id)}
+                      {getStudentTeacherNames(s.id)}
                     </TableCell>
                     <TableCell className="py-4 text-right pr-6">
                       <Button 
@@ -226,22 +230,40 @@ export default function StudentsCRUDPage() {
               </UISelect>
             </div>
 
-            {/* Teacher Select */}
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">Guru Pembimbing PKL</Label>
-              <UISelect value={selectedTeacherId} onValueChange={setSelectedTeacherId}>
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Pilih Guru Pembimbing..." />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">Belum Ditetapkan</SelectItem>
-                  {teachers.map((t) => (
-                    <SelectItem key={t.id} value={t.id}>
-                      {t.fullName} ({t.departmentName})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </UISelect>
+            {/* Teacher Multi-Select (Checkboxes) */}
+            <div className="space-y-2">
+              <Label className="text-xs font-semibold">Guru Pembimbing PKL (Bisa pilih lebih dari 1)</Label>
+              <div className="border border-gray-200 dark:border-gray-800 rounded-lg p-3 max-h-48 overflow-y-auto space-y-2 bg-white dark:bg-gray-950">
+                {teachers.length === 0 ? (
+                  <p className="text-xs text-gray-500">Tidak ada guru tersedia</p>
+                ) : (
+                  teachers.map((t) => {
+                    const isChecked = selectedTeacherIds.includes(t.id);
+                    return (
+                      <label 
+                        key={t.id} 
+                        className="flex items-center gap-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900 p-1.5 rounded cursor-pointer transition-colors"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedTeacherIds([...selectedTeacherIds, t.id]);
+                            } else {
+                              setSelectedTeacherIds(selectedTeacherIds.filter(id => id !== t.id));
+                            }
+                          }}
+                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 h-4 w-4 cursor-pointer"
+                        />
+                        <span>
+                          {t.fullName} <span className="text-xs text-gray-400 font-normal">({t.departmentName || 'Tanpa Jurusan'})</span>
+                        </span>
+                      </label>
+                    );
+                  })
+                )}
+              </div>
             </div>
 
             <div className="pt-4 border-t border-gray-100 dark:border-gray-800 flex justify-end gap-2">

@@ -123,7 +123,7 @@ export default function JournalDetailPage() {
                 </div>
               </div>
 
-              {entry.notes && (
+              {entry.attachmentUrl && (
                 <div className="space-y-1.5">
                   <span className="text-xs font-semibold uppercase text-gray-400">Lampiran Bukti</span>
                   {/* Cek apakah file berupa gambar atau PDF */}
@@ -134,7 +134,7 @@ export default function JournalDetailPage() {
                         <span>Dokumen Lampiran</span>
                       </div>
                       <a 
-                        href={entry.notes} 
+                        href={entry.attachmentUrl} 
                         target="_blank" 
                         rel="noopener noreferrer"
                         className="text-xs text-blue-600 hover:text-blue-700 font-semibold flex items-center gap-1 cursor-pointer"
@@ -143,9 +143,9 @@ export default function JournalDetailPage() {
                       </a>
                     </div>
                     {/* Render preview jika gambar */}
-                    {(entry.notes.match(/\.(jpeg|jpg|gif|png|webp)/i) || entry.notes.startsWith('blob:')) && (
+                    {(entry.attachmentUrl.match(/\.(jpeg|jpg|gif|png|webp)/i) || entry.attachmentUrl.startsWith('blob:')) && (
                       <div className="mt-3 overflow-hidden rounded-lg border border-gray-200 dark:border-gray-850 max-h-64 flex items-center justify-center bg-black/5">
-                        <img src={entry.notes} alt="Lampiran" className="object-contain max-h-64 w-full" />
+                        <img src={entry.attachmentUrl} alt="Lampiran" className="object-contain max-h-64 w-full" />
                       </div>
                     )}
                   </div>

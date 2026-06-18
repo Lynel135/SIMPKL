@@ -21,11 +21,17 @@ export function getCurrentTimeString(): string {
 }
 
 /**
- * Get current date as YYYY-MM-DD string
+ * Get current date as YYYY-MM-DD string in Asia/Jakarta (WIB) timezone
  */
 export function getCurrentDateString(): string {
-  const now = new Date();
-  return now.toISOString().split('T')[0];
+  const d = new Date();
+  const formatter = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  });
+  return formatter.format(d);
 }
 
 /**

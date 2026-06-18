@@ -17,7 +17,8 @@ import {
   getStudentByUserId, 
   getStudentPKLAssignment, 
   getStudentHeatmapData, 
-  getJournalEntriesForStudent 
+  getJournalEntriesForStudent,
+  getStudentSupervisors
 } from '@/lib/api-monitoring';
 import { getAttendanceByStudentAndDate } from '@/lib/api'; // Dari absensi sebelumnya
 import { getCurrentDateString, formatDateIndonesian } from '@/lib/helpers';
@@ -53,6 +54,7 @@ export default function StudentDashboard() {
   const [assignment, setAssignment] = useState<PKLAssignment | null>(null);
   const [heatmapData, setHeatmapData] = useState<HeatmapDay[]>([]);
   const [entries, setEntries] = useState<JournalEntry[]>([]);
+  const [supervisors, setSupervisors] = useState<Teacher[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const todayStr = getCurrentDateString();
@@ -69,6 +71,10 @@ export default function StudentDashboard() {
         const studentProfile = await getStudentByUserId(user.id);
         if (studentProfile) {
           setStudent(studentProfile);
+          
+          // Ambil daftar guru pembimbing ganda
+          const sups = await getStudentSupervisors(user.id);
+          setSupervisors(sups);
           
           const pklAssign = await getStudentPKLAssignment(studentProfile.id);
           if (pklAssign) {
@@ -224,7 +230,11 @@ export default function StudentDashboard() {
                 </div>
                 <div>
                   <p className="text-white/60 text-xs">Guru Pembimbing</p>
-                  <p className="font-semibold text-xs">{assignment.teacherName || 'Menunggu Penugasan'}</p>
+                  <p className="font-semibold text-xs">
+                    {supervisors.length > 0 
+                      ? supervisors.map(s => s.fullName).join(', ') 
+                      : (assignment?.teacherName || 'Menunggu Penugasan')}
+                  </p>
                 </div>
               </div>
 

@@ -8,13 +8,13 @@ export async function createStudentAccount(data: {
   nis: string;
   class: string;
   locationId: string;
-  supervisorId?: string;
+  supervisorIds?: string[];
 }) {
   try {
     // 1. Create auth user via admin API (bypasses RLS & doesn't change session)
     const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
       email: data.email,
-      password: 'demo123', // Default simple password, or allow input later
+      password: 'demo123', // Default simple password
       email_confirm: true, // Auto-confirm for simplicity
     });
 
@@ -31,10 +31,37 @@ export async function createStudentAccount(data: {
       nis: data.nis,
       class: data.class,
       location_id: data.locationId,
-      supervisor_id: data.supervisorId,
+      supervisor_id: data.supervisorIds && data.supervisorIds.length > 0 ? data.supervisorIds[0] : null,
     });
 
     if (dbError) throw dbError;
+
+    // 3. Insert relationships in teacher_students mapping
+    if (data.supervisorIds && data.supervisorIds.length > 0) {
+      // Ambil student_id dari students (dibuat via trigger handle_user_role_sync)
+      const { data: studentData, error: studentError } = await supabaseAdmin
+        .from('students')
+        .select('id')
+        .eq('user_id', authData.user.id)
+        .single();
+
+      if (!studentError && studentData) {
+        // Ambil teacher IDs dari teachers berdasarkan user_ids
+        const { data: teachersData, error: teachersError } = await supabaseAdmin
+          .from('teachers')
+          .select('id')
+          .in('user_id', data.supervisorIds);
+
+        if (!teachersError && teachersData && teachersData.length > 0) {
+          const toInsert = teachersData.map(t => ({
+            student_id: studentData.id,
+            teacher_id: t.id
+          }));
+          const { error: tsError } = await supabaseAdmin.from('teacher_students').insert(toInsert);
+          if (tsError) console.error('Error inserting teacher_students mapping:', tsError);
+        }
+      }
+    }
 
     return { success: true, message: 'Berhasil membuat akun murid' };
   } catch (err: any) {
