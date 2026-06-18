@@ -26,7 +26,6 @@ import {
   getActiveTemplateForStudent, 
   getCalendarEvents, 
   submitJournalEntry, 
-  uploadJournalFile, 
   getJournalEntriesForStudent 
 } from '@/lib/api-monitoring';
 import { getAttendanceByStudentAndDate } from '@/lib/api';
@@ -56,6 +55,8 @@ export default function NewJournalPage() {
   // Form states
   const [answers, setAnswers] = useState<Record<string, string>>({}); // Jawaban untuk field template
   const [uploadingFieldId, setUploadingFieldId] = useState<string | null>(null);
+
+  const attendanceStatus = todayAttendance?.status;
 
   useEffect(() => {
     async function loadData() {
@@ -149,6 +150,20 @@ export default function NewJournalPage() {
       };
     }
 
+    // Pengecekan status kehadiran harus berstatus hadir (on_time, late, no_checkout)
+    const allowedStatuses = ['on_time', 'late', 'no_checkout'];
+    if (!allowedStatuses.includes(todayAttendance.status)) {
+      let statusText = todayAttendance.status;
+      if (todayAttendance.status === 'absent') statusText = 'Alpa (Absent)';
+      if (todayAttendance.status === 'izin' || todayAttendance.status === 'pending_izin') statusText = 'Izin (Leave)';
+      if (todayAttendance.status === 'sakit' || todayAttendance.status === 'pending_sakit') statusText = 'Sakit (Sick)';
+      
+      return {
+        valid: false,
+        reason: `Pengisian jurnal ditutup karena status absensi Anda hari ini adalah "${statusText}". Anda hanya dapat mengisi jurnal jika hadir.`
+      };
+    }
+
     // 6. Akhir pekan (Sabtu & Minggu) -> Opsional
     const dayOfWeek = todayDate.getDay(); // 0 = Sunday, 6 = Saturday
     if (dayOfWeek === 0 || dayOfWeek === 6) {
@@ -189,33 +204,22 @@ export default function NewJournalPage() {
   const handleFileUpload = async (fieldId: string, file: File) => {
     setUploadingFieldId(fieldId);
     try {
-      const url = await uploadJournalFile(file);
-      handleInputChange(fieldId, url);
-      toast.success('File berhasil diunggah!');
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const base64Data = reader.result as string;
+        handleInputChange(fieldId, base64Data);
+        toast.success('File berhasil dimuat!');
+        setUploadingFieldId(null);
+      };
+      reader.onerror = () => {
+        toast.error('Gagal membaca berkas.');
+        setUploadingFieldId(null);
+      };
+      reader.readAsDataURL(file);
     } catch (error) {
       console.error(error);
-      // Fallback lokal jika error storage bucket agar demo tetap bisa dilanjutkan
-      const localUrl = URL.createObjectURL(file);
-      handleInputChange(fieldId, localUrl);
-      toast.warning('Gagal mengunggah ke cloud storage. Menggunakan berkas lokal untuk sementara.');
-    } finally {
+      toast.error('Gagal membaca berkas.');
       setUploadingFieldId(null);
-    }
-  };
-
-  const handleAttachmentUpload = async (file: File) => {
-    setIsSubmitting(true);
-    try {
-      const url = await uploadJournalFile(file);
-      setAttachmentUrl(url);
-      toast.success('Surat keterangan berhasil diunggah!');
-    } catch (error) {
-      console.error(error);
-      const localUrl = URL.createObjectURL(file);
-      setAttachmentUrl(localUrl);
-      toast.warning('Gagal mengunggah ke cloud storage. Menggunakan berkas lokal.');
-    } finally {
-      setIsSubmitting(false);
     }
   };
 

@@ -63,6 +63,7 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
   const [isUploading,    setIsUploading]    = useState(false);
   const [attachmentUrl,  setAttachmentUrl]  = useState<string | null>(null);
   const [isDragging,     setIsDragging]     = useState(false);
+  const [fileName,       setFileName]       = useState<string | null>(null);
 
   // ── Load TF model ─────────────────────────────────────────────────────────
   useEffect(() => {
@@ -81,6 +82,7 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
       setAttendanceType('hadir'); setReason('');
       setLocationStatus('checking'); setLatitude(null); setLongitude(null);
       setIsCameraOpen(false); setIsUploading(false); setAttachmentUrl(null); setIsDragging(false);
+      setFileName(null);
     }
   }, [isOpen]);
 
@@ -120,7 +122,7 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
     if (videoRef.current) videoRef.current.srcObject = null;
   }, []);
 
-  const shouldActiveCamera = isOpen && (attendanceType === 'hadir' || (attendanceType !== 'hadir' && isCameraOpen));
+  const shouldActiveCamera = isOpen && (attendanceType === 'hadir' || isCameraOpen);
 
   useEffect(() => {
     if (!shouldActiveCamera) { stopCamera(); return; }
@@ -183,44 +185,36 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
   }, []);
 
   const handleUploadPhoto = async (base64Data: string) => {
-    setIsUploading(true);
     setError('');
-    try {
-      const response = await fetch(base64Data);
-      const blob = await response.blob();
-      const file = new File([blob], `izin-sakit-${user?.id}-${Date.now()}.jpg`, { type: 'image/jpeg' });
-      const url = await uploadJournalFile(file);
-      setAttachmentUrl(url);
-      setPhoto(base64Data); // Untuk preview lokal
-    } catch (err: any) {
-      console.error(err);
-      setError('Gagal mengunggah foto kamera: ' + (err.message || String(err)));
-    } finally {
-      setIsUploading(false);
-    }
+    setAttachmentUrl(base64Data);
+    setPhoto(base64Data);
+    setFileName(`izin-sakit-${user?.id}-${Date.now()}.jpg`);
   };
 
   const handleFileUpload = async (file: File) => {
     setIsUploading(true);
     setError('');
     try {
-      const url = await uploadJournalFile(file);
-      setAttachmentUrl(url);
-      
-      // Jika tipe berkas adalah gambar, set preview lokal
-      if (file.type.startsWith('image/')) {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          setPhoto(reader.result as string);
-        };
-        reader.readAsDataURL(file);
-      } else {
-        setPhoto(null);
-      }
+      setFileName(file.name);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const base64Data = reader.result as string;
+        setAttachmentUrl(base64Data);
+        if (file.type.startsWith('image/')) {
+          setPhoto(base64Data);
+        } else {
+          setPhoto(null);
+        }
+        setIsUploading(false);
+      };
+      reader.onerror = () => {
+        setError('Gagal membaca berkas.');
+        setIsUploading(false);
+      };
+      reader.readAsDataURL(file);
     } catch (err: any) {
       console.error(err);
-      setError('Gagal mengunggah berkas: ' + (err.message || String(err)));
-    } finally {
+      setError('Gagal membaca berkas: ' + (err.message || String(err)));
       setIsUploading(false);
     }
   };
@@ -692,7 +686,7 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
                     ) : (
                       <div className="p-3 bg-blue-50/50 dark:bg-blue-900/10 rounded-lg flex items-center gap-2 border border-blue-100 dark:border-blue-950">
                         <FileText className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                        <span className="text-xs text-blue-800 dark:text-blue-300 font-medium truncate max-w-xs">{attachmentUrl.split('/').pop()}</span>
+                        <span className="text-xs text-blue-800 dark:text-blue-300 font-medium truncate max-w-xs">{fileName || 'Surat Keterangan'}</span>
                       </div>
                     )}
                   </div>

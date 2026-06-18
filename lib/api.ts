@@ -311,11 +311,6 @@ export async function processAutoAlpha() {
       day: '2-digit'
     });
 
-    const weekdayFormatter = new Intl.DateTimeFormat('en-US', {
-      timeZone: 'Asia/Jakarta',
-      weekday: 'long'
-    });
-
     // Proses untuk setiap siswa
     allStudents.forEach(student => {
       const studentId = userIdToStudentIdMap.get(student.id);
@@ -338,8 +333,9 @@ export async function processAutoAlpha() {
 
       while (currentIter <= limitIter) {
         const dateStr = localFormatter.format(currentIter);
-        const weekday = weekdayFormatter.format(currentIter);
-        const isWeekend = weekday === 'Saturday' || weekday === 'Sunday';
+        const [year, month, day] = dateStr.split('-').map(Number);
+        const localDate = new Date(year, month - 1, day);
+        const isWeekend = localDate.getDay() === 0 || localDate.getDay() === 6;
 
         // Skip jika hari libur, akhir pekan, atau sudah ada catatan absensi
         const isHoliday = holidayDates.has(dateStr);

@@ -37,7 +37,7 @@ import { AttendanceTable } from '@/components/dashboard/student/attendance-table
 import { AttendanceHistory } from '@/components/dashboard/student/attendance-history';
 import { CheckInModal } from '@/components/dashboard/student/check-in-modal';
 import { CheckOutModal } from '@/components/dashboard/student/check-out-modal';
-import { Student, PKLAssignment, HeatmapDay, JournalEntry } from '@/lib/types-monitoring';
+import { Student, PKLAssignment, HeatmapDay, JournalEntry, Teacher } from '@/lib/types-monitoring';
 import { Attendance } from '@/lib/types';
 
 export default function StudentDashboard() {
