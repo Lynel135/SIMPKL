@@ -135,6 +135,11 @@ DECLARE
   v_status TEXT;
   v_time TIME;
 BEGIN
+  -- Mencegah infinite loop antara trigger attendance dan journal
+  IF pg_trigger_depth() > 1 THEN
+    RETURN NEW;
+  END IF;
+
   -- Ambil user_id (auth) siswa dari tabel students
   SELECT user_id INTO v_user_id FROM public.students WHERE id = NEW.student_id;
   

@@ -17,6 +17,11 @@ DECLARE
   v_reason TEXT;
   v_photo TEXT;
 BEGIN
+  -- Mencegah infinite loop antara trigger attendance dan journal
+  IF pg_trigger_depth() > 1 THEN
+    RETURN COALESCE(NEW, OLD);
+  END IF;
+
   -- Tentukan variabel berdasarkan operasi
   IF TG_OP = 'DELETE' THEN
     v_status := OLD.status;
