@@ -43,7 +43,7 @@ export async function createStudentAccount(data: {
         .from('students')
         .select('id')
         .eq('user_id', authData.user.id)
-        .single();
+        .maybeSingle();
 
       if (!studentError && studentData) {
         // Ambil teacher IDs dari teachers berdasarkan user_ids

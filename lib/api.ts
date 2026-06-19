@@ -56,7 +56,7 @@ export async function getAllUsers(): Promise<User[]> {
 }
 
 export async function getUserById(id: string): Promise<User | null> {
-  const { data } = await supabase.from('users').select('*').eq('id', id).single();
+  const { data } = await supabase.from('users').select('*').eq('id', id).maybeSingle();
   return data ? mapUser(data) : null;
 }
 
@@ -98,7 +98,7 @@ export async function getAllLocations(): Promise<Location[]> {
 }
 
 export async function getLocationById(id: string): Promise<Location | null> {
-  const { data } = await supabase.from('locations').select('*').eq('id', id).single();
+  const { data } = await supabase.from('locations').select('*').eq('id', id).maybeSingle();
   return data ? mapLocation(data) : null;
 }
 
@@ -144,7 +144,7 @@ export async function getAttendanceByStudentAndDate(
     .select('*')
     .eq('student_id', studentId)
     .eq('date', date)
-    .single();
+    .maybeSingle();
   return data ? mapAttendance(data) : null;
 }
 
@@ -205,7 +205,7 @@ export async function updateAttendance(id: string, updates: Partial<Attendance>)
 
 // Settings functions
 export async function getSetting(key: string): Promise<string | null> {
-  const { data } = await supabase.from('settings').select('value').eq('key', key).single();
+  const { data } = await supabase.from('settings').select('value').eq('key', key).maybeSingle();
   return data ? data.value : null;
 }
 

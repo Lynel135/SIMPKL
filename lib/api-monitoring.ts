@@ -244,8 +244,8 @@ export async function getStudentSupervisors(studentUserId: string): Promise<Teac
     .from('students')
     .select('id')
     .eq('user_id', studentUserId)
-    .single();
-  if (studentError) return [];
+    .maybeSingle();
+  if (studentError || !studentData) return [];
   
   const { data: rels, error: relsError } = await supabase
     .from('teacher_students')
@@ -267,8 +267,9 @@ export async function assignStudentSupervisorsByUserIds(studentUserId: string, s
     .from('students')
     .select('id')
     .eq('user_id', studentUserId)
-    .single();
+    .maybeSingle();
   if (studentError) throw studentError;
+  if (!studentData) throw new Error("Student not found");
   const studentId = studentData.id;
 
   const { error: delError } = await supabase
@@ -304,11 +305,9 @@ export async function getTeacherByUserId(userId: string): Promise<Teacher | null
     .from('teachers')
     .select('*, users(*), departments(name)')
     .eq('user_id', userId)
-    .single();
-  if (error) {
-    if (error.code === 'PGRST116') return null; // Not found
-    throw error;
-  }
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
   return {
     id: data.id,
     userId: data.user_id,
@@ -326,11 +325,9 @@ export async function getStudentByUserId(userId: string): Promise<Student | null
     .from('students')
     .select('*, users(*), departments(name)')
     .eq('user_id', userId)
-    .single();
-  if (error) {
-    if (error.code === 'PGRST116') return null; // Not found
-    throw error;
-  }
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
   return {
     id: data.id,
     userId: data.user_id,
@@ -398,11 +395,9 @@ export async function getStudentPKLAssignment(studentId: string): Promise<PKLAss
     .from('pkl_assignments')
     .select('*, students(*, users(*)), teachers(*, users(*))')
     .eq('student_id', studentId)
-    .single();
-  if (error) {
-    if (error.code === 'PGRST116') return null; // Not found
-    throw error;
-  }
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
   return {
     id: data.id,
     studentId: data.student_id,
@@ -502,11 +497,9 @@ export async function getActiveTemplateByTeacher(teacherId: string): Promise<Jou
     .select('*, journal_template_fields(*)')
     .eq('teacher_id', teacherId)
     .eq('is_active', true)
-    .single();
-  if (error) {
-    if (error.code === 'PGRST116') return null; // Not found
-    throw error;
-  }
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
   
   return {
     id: data.id,
@@ -535,12 +528,10 @@ export async function getActiveTemplateForStudent(studentId: string): Promise<Jo
     .from('pkl_assignments')
     .select('teacher_id')
     .eq('student_id', studentId)
-    .single();
+    .maybeSingle();
 
-  if (assError) {
-    if (assError.code === 'PGRST116') return null;
-    throw assError;
-  }
+  if (assError) throw assError;
+  if (!assignment) return null;
   
   return await getActiveTemplateByTeacher(assignment.teacher_id);
 }
@@ -649,11 +640,9 @@ export async function getJournalEntryById(id: string): Promise<JournalEntry | nu
     .from('journal_entries')
     .select('*, journal_answers(*), students(*, users(*)), journal_templates(*, journal_template_fields(*))')
     .eq('id', id)
-    .single();
-  if (error) {
-    if (error.code === 'PGRST116') return null;
-    throw error;
-  }
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
 
   const fieldsMap = new Map<string, any>((data.journal_templates as any)?.journal_template_fields?.map((f: any) => [f.id, f]) || []);
   let timelineText = '';
@@ -960,7 +949,7 @@ export async function getTeacherMonitoringSummary(teacherId: string): Promise<St
       .from('teachers')
       .select('*, users(full_name)')
       .eq('id', teacherId)
-      .single();
+      .maybeSingle();
     if (teacherData) {
       teacherName = (teacherData.users as any)?.full_name || '';
     }
