@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -38,25 +38,51 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
   const [type, setType] = useState<'onsite' | 'remote'>(location?.type || 'onsite');
   const [mapUrl, setMapUrl] = useState(location?.mapUrl || '');
   const [isLoading, setIsLoading] = useState(false);
+  const [isGettingLocation, setIsGettingLocation] = useState(false);
+  const [loadingState, setLoadingState] = useState('');
   const [error, setError] = useState('');
 
+  // Sinkronisasi data ke form saat location berubah (untuk fitur Edit)
+  useEffect(() => {
+    if (isOpen) {
+      if (location) {
+        setName(location.name || '');
+        setLatitude(location.latitude?.toString() || '');
+        setLongitude(location.longitude?.toString() || '');
+        setRadius(location.radius?.toString() || '500');
+        setType(location.type || 'onsite');
+        setMapUrl(location.mapUrl || '');
+      } else {
+        // Reset form saat Tambah Baru
+        setName('');
+        setLatitude('');
+        setLongitude('');
+        setRadius('500');
+        setType('onsite');
+        setMapUrl('');
+      }
+      setError('');
+      setLoadingState('');
+    }
+  }, [isOpen, location]);
+
   const handleGetLocation = () => {
-    setIsLoading(true);
+    setIsGettingLocation(true);
     if ('geolocation' in navigator) {
       navigator.geolocation.getCurrentPosition(
         (position) => {
           setLatitude(position.coords.latitude.toString());
           setLongitude(position.coords.longitude.toString());
-          setIsLoading(false);
+          setIsGettingLocation(false);
         },
         (error) => {
           setError('Gagal mendapatkan lokasi: ' + error.message);
-          setIsLoading(false);
+          setIsGettingLocation(false);
         }
       );
     } else {
       setError('Geolocation tidak didukung');
-      setIsLoading(false);
+      setIsGettingLocation(false);
     }
   };
 
@@ -70,23 +96,45 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
     }
 
     setIsLoading(true);
+    setLoadingState('Memvalidasi data...');
 
     try {
+      const parsedLat = latitude ? parseFloat(String(latitude).replace(',', '.')) : 0;
+      const parsedLng = longitude ? parseFloat(String(longitude).replace(',', '.')) : 0;
+
+      if (type === 'onsite') {
+        if (parsedLat > 90 || parsedLat < -90) {
+          setError('Nilai Latitude tidak valid (harus antara -90 dan 90). Apakah Anda terbalik memasukkan Latitude dan Longitude?');
+          setIsLoading(false);
+          setLoadingState('');
+          return;
+        }
+        if (parsedLng > 180 || parsedLng < -180) {
+          setError('Nilai Longitude tidak valid (harus antara -180 dan 180).');
+          setIsLoading(false);
+          setLoadingState('');
+          return;
+        }
+      }
+
       const locationData: Partial<Location> = {
         name,
-        latitude: latitude ? parseFloat(latitude.replace(',', '.')) : 0,
-        longitude: longitude ? parseFloat(longitude.replace(',', '.')) : 0,
-        radius: radius ? parseInt(radius) : 0,
+        latitude: parsedLat,
+        longitude: parsedLng,
+        radius: radius ? parseInt(String(radius)) : 0,
         mapUrl,
         type,
       };
 
+
+      setLoadingState('Mengirim data ke database...');
       if (location) {
         await updateLocation(location.id, locationData);
       } else {
         await addLocation(locationData);
       }
 
+      setLoadingState('Berhasil disimpan!');
       onSuccess();
       onClose();
       // Reset form
@@ -97,9 +145,11 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
       setType('onsite');
       setMapUrl('');
     } catch (err) {
-      setError('Gagal menyimpan lokasi: ' + (err instanceof Error ? err.message : 'Unknown error'));
+      console.error("DEBUG ERROR:", err);
+      setError('Gagal menyimpan lokasi: ' + (err instanceof Error ? err.message : String(err)));
     } finally {
       setIsLoading(false);
+      setLoadingState('');
     }
   };
 
@@ -158,9 +208,9 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
                 onClick={handleGetLocation}
                 variant="outline"
                 className="w-full"
-                disabled={isLoading}
+                disabled={isLoading || isGettingLocation}
               >
-                {isLoading ? (
+                {isGettingLocation ? (
                   <>
                     <Spinner className="mr-2 h-4 w-4" />
                     Mengambil lokasi...
@@ -243,7 +293,7 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
               {isLoading ? (
                 <>
                   <Spinner className="mr-2 h-4 w-4" />
-                  Menyimpan...
+                  {loadingState || 'Menyimpan...'}
                 </>
               ) : (
                 location ? 'Update' : 'Tambah'

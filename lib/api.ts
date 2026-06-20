@@ -116,12 +116,12 @@ export async function addLocation(location: Partial<Location>) {
 
 export async function updateLocation(id: string, updates: Partial<Location>) {
   const mapped: any = {};
-  if (updates.name) mapped.name = updates.name;
-  if (updates.latitude) mapped.latitude = updates.latitude;
-  if (updates.longitude) mapped.longitude = updates.longitude;
-  if (updates.mapUrl) mapped.map_url = updates.mapUrl;
-  if (updates.radius) mapped.radius = updates.radius;
-  if (updates.type) mapped.type = updates.type;
+  if (updates.name !== undefined) mapped.name = updates.name;
+  if (updates.latitude !== undefined) mapped.latitude = updates.latitude;
+  if (updates.longitude !== undefined) mapped.longitude = updates.longitude;
+  if (updates.mapUrl !== undefined) mapped.map_url = updates.mapUrl;
+  if (updates.radius !== undefined) mapped.radius = updates.radius;
+  if (updates.type !== undefined) mapped.type = updates.type;
 
   const { error } = await supabase.from('locations').update(mapped).eq('id', id);
   if (error) throw new Error(error.message);
