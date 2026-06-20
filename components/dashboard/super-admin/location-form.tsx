@@ -74,8 +74,8 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
     try {
       const locationData: Partial<Location> = {
         name,
-        latitude: latitude ? parseFloat(latitude) : 0,
-        longitude: longitude ? parseFloat(longitude) : 0,
+        latitude: latitude ? parseFloat(latitude.replace(',', '.')) : 0,
+        longitude: longitude ? parseFloat(longitude.replace(',', '.')) : 0,
         radius: radius ? parseInt(radius) : 0,
         mapUrl,
         type,

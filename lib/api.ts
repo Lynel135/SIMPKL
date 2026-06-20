@@ -103,7 +103,7 @@ export async function getLocationById(id: string): Promise<Location | null> {
 }
 
 export async function addLocation(location: Partial<Location>) {
-  await supabase.from('locations').insert({
+  const { error } = await supabase.from('locations').insert({
     name: location.name!,
     latitude: location.latitude!,
     longitude: location.longitude!,
@@ -111,6 +111,7 @@ export async function addLocation(location: Partial<Location>) {
     type: location.type,
     map_url: location.mapUrl,
   });
+  if (error) throw new Error(error.message);
 }
 
 export async function updateLocation(id: string, updates: Partial<Location>) {
@@ -122,11 +123,13 @@ export async function updateLocation(id: string, updates: Partial<Location>) {
   if (updates.radius) mapped.radius = updates.radius;
   if (updates.type) mapped.type = updates.type;
 
-  await supabase.from('locations').update(mapped).eq('id', id);
+  const { error } = await supabase.from('locations').update(mapped).eq('id', id);
+  if (error) throw new Error(error.message);
 }
 
 export async function deleteLocation(id: string) {
-  await supabase.from('locations').delete().eq('id', id);
+  const { error } = await supabase.from('locations').delete().eq('id', id);
+  if (error) throw new Error(error.message);
 }
 
 // Attendance functions
