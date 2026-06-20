@@ -1,1 +1,1 @@
-fix add berkas di izin dan sakit
+fix bug loop database
