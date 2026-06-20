@@ -1,1 +1,1 @@
-fix bug loop database
+fix locations isues and fix absent depth trigger isues
