@@ -18,10 +18,16 @@ export function LocationsTable() {
 
   useEffect(() => {
     setIsLoading(true);
-    getAllLocations().then(data => {
-      setLocations(data);
-      setIsLoading(false);
-    });
+    getAllLocations()
+      .then(data => {
+        setLocations(data);
+        setIsLoading(false);
+      })
+      .catch(err => {
+        console.error("Gagal memuat lokasi:", err);
+        alert("Gagal memuat data lokasi: " + err.message);
+        setIsLoading(false);
+      });
   }, [refreshKey]);
 
   const handleRefresh = () => {

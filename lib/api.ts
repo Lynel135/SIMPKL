@@ -56,7 +56,7 @@ export async function getAllUsers(): Promise<User[]> {
 }
 
 export async function getUserById(id: string): Promise<User | null> {
-  const { data } = await supabase.from('users').select('*').eq('id', id).maybeSingle();
+  const { data } = await supabase.from('users').select('*').eq('id', id).single();
   return data ? mapUser(data) : null;
 }
 
@@ -98,7 +98,7 @@ export async function getAllLocations(): Promise<Location[]> {
 }
 
 export async function getLocationById(id: string): Promise<Location | null> {
-  const { data } = await supabase.from('locations').select('*').eq('id', id).maybeSingle();
+  const { data } = await supabase.from('locations').select('*').eq('id', id).single();
   return data ? mapLocation(data) : null;
 }
 
@@ -110,7 +110,7 @@ export async function addLocation(location: Partial<Location>) {
     radius: location.radius,
     type: location.type,
     map_url: location.mapUrl,
-  });
+  }).select();
   if (error) throw new Error(error.message);
 }
 
@@ -147,7 +147,7 @@ export async function getAttendanceByStudentAndDate(
     .select('*')
     .eq('student_id', studentId)
     .eq('date', date)
-    .maybeSingle();
+    .single();
   return data ? mapAttendance(data) : null;
 }
 
@@ -208,7 +208,7 @@ export async function updateAttendance(id: string, updates: Partial<Attendance>)
 
 // Settings functions
 export async function getSetting(key: string): Promise<string | null> {
-  const { data } = await supabase.from('settings').select('value').eq('key', key).maybeSingle();
+  const { data } = await supabase.from('settings').select('value').eq('key', key).single();
   return data ? data.value : null;
 }
 
@@ -234,7 +234,7 @@ export async function rejectLeave(attendanceId: string) {
 export async function processAutoAlpha() {
   try {
     const now = new Date();
-    
+
     // Tentukan tanggal hari ini dan jam saat ini di Asia/Jakarta
     const datePart = new Intl.DateTimeFormat('sv-SE', {
       timeZone: 'Asia/Jakarta',
@@ -248,7 +248,7 @@ export async function processAutoAlpha() {
       hour: '2-digit',
       hour12: false
     }).format(now);
-    
+
     const currentHour = parseInt(hourPart, 10);
     const todayStr = datePart;
 
