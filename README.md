@@ -1,1 +1,1 @@
-fix location isues2
+fix location isues3 and update logic for api location-form
