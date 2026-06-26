@@ -33,8 +33,8 @@ interface LocationFormProps {
 
 export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationFormProps) {
   const [name, setName] = useState(location?.name || '');
-  const [latitude, setLatitude] = useState(location?.latitude.toString() || '');
-  const [longitude, setLongitude] = useState(location?.longitude.toString() || '');
+  const [latitude, setLatitude] = useState(location?.latitude !== undefined ? String(location.latitude) : '');
+  const [longitude, setLongitude] = useState(location?.longitude !== undefined ? String(location.longitude) : '');
   const [radius, setRadius] = useState(location?.radius.toString() || '500');
   const [type, setType] = useState<'onsite' | 'remote'>(location?.type || 'onsite');
   const [mapUrl, setMapUrl] = useState(location?.mapUrl || '');
@@ -72,12 +72,12 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
     if (isOpen) {
       if (location) {
         setName(location.name || '');
-        setLatitude(location.latitude?.toString() || '');
-        setLongitude(location.longitude?.toString() || '');
-        setRadius(location.radius?.toString() || '500');
+        setLatitude(location.latitude !== undefined ? String(location.latitude) : '');
+        setLongitude(location.longitude !== undefined ? String(location.longitude) : '');
+        setRadius(location.radius !== undefined ? String(location.radius) : '500');
         setType(location.type || 'onsite');
         setMapUrl(location.mapUrl || '');
-      } else {
+} else {
         // Reset form saat Tambah Baru
         setName('');
         setLatitude('');
@@ -285,7 +285,7 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
                   </label>
                   <Input
                     id="latitude"
-                    type="number"
+                    type="text"
                     step="any"
                     required
                     placeholder="-6.2088"
@@ -301,7 +301,7 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
                   </label>
                   <Input
                     id="longitude"
-                    type="number"
+                    type="text"
                     step="any"
                     required
                     placeholder="106.8456"

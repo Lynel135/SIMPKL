@@ -28,12 +28,13 @@ export function LoginForm() {
   // Jika user sudah login (dari localStorage cache), redirect langsung ke dashboard
   // tanpa perlu menunggu Supabase — ini mencegah user terjebak di halaman login.
   useEffect(() => {
-    if (user && !authLoading) {
+    // Tambahkan pengecekan !isLoading agar tidak bentrok dengan router.push di handleSubmit
+    if (user && !authLoading && !isLoading) {
       console.log("[LoginForm] User detected in state, auto-redirecting to dashboard:", user.role);
       const destination = user.role === 'student' ? '/student' : user.role === 'admin' ? '/admin' : '/super-admin';
       router.replace(destination);
     }
-  }, [user, authLoading, router]);
+  }, [user, authLoading, router, isLoading]);
 
   const handleSelectRole = (role: string) => {
     setSelectedRole(role as 'student' | 'admin' | 'super_admin');

@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
 import { AuthProvider } from '@/components/providers/auth-provider'
+import { Toaster } from 'sonner'
 
 import { ThemeProvider } from '@/components/theme-provider'
 
@@ -39,6 +40,7 @@ export default function RootLayout({
           <AuthProvider>
             {children}
             {process.env.NODE_ENV === 'production' && <Analytics />}
+            <Toaster position="top-center" richColors />
           </AuthProvider>
         </ThemeProvider>
       </body>

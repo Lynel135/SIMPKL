@@ -4,7 +4,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { Sidebar } from '@/components/dashboard/sidebar';
 import { Header } from '@/components/dashboard/header';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 
 export default function DashboardLayout({
   children,
@@ -13,26 +13,23 @@ export default function DashboardLayout({
 }) {
   const { user, isLoading } = useAuth();
   const router = useRouter();
-  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (!isLoading && mounted && !user) {
+    if (!isLoading && !user) {
       router.replace('/login');
     }
 
-    if (user && mounted) {
+    if (user) {
       // Trigger pengecekan auto alpha (absent) jika lewat jam 16:00
       import('@/lib/api').then(({ processAutoAlpha }) => {
         processAutoAlpha().catch(console.error);
       });
     }
-  }, [user, isLoading, mounted, router]);
+  }, [user, isLoading, router]);
 
-  if (isLoading || !mounted) {
+  // Tampilkan loading HANYA saat isLoading benar-benar true (menunggu Supabase).
+  // Tidak lagi tergantung `mounted` — ini yang menyebabkan stuck loading sebelumnya.
+  if (isLoading) {
     return (
       <div className="flex items-center justify-center h-screen">
         <div className="text-gray-600">Memuat...</div>

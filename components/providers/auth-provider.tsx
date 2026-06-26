@@ -4,6 +4,7 @@ import React, { createContext, useEffect, useState, useCallback, useRef } from '
 import { User } from '@/lib/types';
 import { supabase } from '@/lib/supabase/client';
 import { getUserById } from '@/lib/api';
+import { toast } from 'sonner';
 
 interface AuthContextType {
   user: User | null;
@@ -46,12 +47,19 @@ function clearProfileFromLS() {
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  // Inisialisasi user LANGSUNG dari localStorage — tidak perlu tunggu network.
-  // Ini kunci utama untuk menghilangkan stuck-loading saat hard reload.
-  const cachedProfile = typeof window !== 'undefined' ? loadProfileFromLS() : null;
-  const [user,      setUser]      = useState<User | null>(cachedProfile);
-  const [isLoading, setIsLoading] = useState(!cachedProfile); // jika ada cache, tidak perlu loading
+  // Gunakan lazy initializer agar loadProfileFromLS() hanya dipanggil SEKALI saat mount,
+  // bukan setiap render — mencegah inkonsistensi di React Strict Mode.
+  const [user, setUser] = useState<User | null>(() =>
+    typeof window !== 'undefined' ? loadProfileFromLS() : null
+  );
+  const [isLoading, setIsLoading] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? !loadProfileFromLS() : true
+  );
+
   const mountedRef = useRef(true);
+  // Flag untuk mencegah double loadProfile: saat login manual sudah memanggil
+  // loadProfile, onAuthStateChange (SIGNED_IN) tidak perlu memanggil lagi.
+  const loginInProgressRef = useRef(false);
 
   // ── Helper: ambil profil dari DB ─────────────────────────────────────────
   const loadProfile = useCallback(async (userId: string): Promise<User | null> => {
@@ -75,19 +83,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [loadProfile]);
 
-  // ── Background session verification via Supabase ─────────────────────────
+  // ── Session verifikasi via Supabase di background ─────────────────────────
   useEffect(() => {
     mountedRef.current = true;
 
     /**
-     * onAuthStateChange berjalan di background untuk memverifikasi sesi Supabase.
-     * Karena user sudah di-set dari localStorage di atas, ini TIDAK memblokir UI.
+     * onAuthStateChange mengelola siklus hidup sesi Supabase.
      *
-     * Alur:
-     * 1. Saat hard reload: user langsung ter-restore dari localStorage (tanpa loading).
-     * 2. Supabase INITIAL_SESSION dijalankan di background:
-     *    - Jika sesi masih valid  → update profil (kalau ada perubahan data)
-     *    - Jika sesi expired/tidak ada → bersihkan state & localStorage
+     * Alur yang diperbaiki:
+     * 1. INITIAL_SESSION + session valid   → update profil dari DB (background)
+     * 2. INITIAL_SESSION + session null    → session expired → AUTO LOGOUT + notifikasi
+     * 3. SIGNED_IN (setelah login manual)  → skip loadProfile (sudah dilakukan di handleLogin)
+     * 4. SIGNED_IN (OAuth/magic link)      → load profil
+     * 5. SIGNED_OUT / TOKEN_REFRESHED dsb → update state sesuai
      */
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
@@ -95,7 +103,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         console.log('[Auth] event:', event, '| user:', session?.user?.id ?? 'none');
 
         if (session?.user) {
-          // Sesi valid. Update profil dari DB di background.
+          // Jika login manual sedang berjalan (handleLogin sudah set user + profile),
+          // skip loadProfile untuk menghindari double request.
+          if (loginInProgressRef.current && event === 'SIGNED_IN') {
+            loginInProgressRef.current = false;
+            if (mountedRef.current) setIsLoading(false);
+            return;
+          }
+
+          // Sesi valid — update profil dari DB di background.
           const profile = await loadProfile(session.user.id);
           if (mountedRef.current) {
             if (profile) {
@@ -105,30 +121,44 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setIsLoading(false);
           }
         } else {
-          // Sesi tidak ada / expired.
-          // Jika INITIAL_SESSION dan ada cache lokal, jangan langsung logout —
-          // biarkan cache tetap aktif sampai Supabase benar-benar mengkonfirmasi sesi habis.
-          if (event !== 'INITIAL_SESSION') {
+          // Tidak ada sesi aktif.
+          if (event === 'INITIAL_SESSION') {
+            // Session expired atau belum pernah login.
+            // Jika ada cache localStorage → berarti sesi sudah habis saat offline/lama tidak aktif.
+            // Lakukan auto-logout dan tampilkan notifikasi.
+            const hadCachedProfile = loadProfileFromLS();
+            if (mountedRef.current) {
+              if (hadCachedProfile) {
+                // Bersihkan state dan cache
+                setUser(null);
+                clearProfileFromLS();
+                // Notifikasi agar user tahu kenapa di-redirect ke login
+                toast.info('Sesi Anda telah berakhir. Silakan login kembali.', {
+                  duration: 5000,
+                });
+              }
+              setIsLoading(false);
+            }
+          } else {
+            // Event lain (SIGNED_OUT, USER_DELETED, dll) → logout bersih
             if (mountedRef.current) {
               setUser(null);
               clearProfileFromLS();
+              setIsLoading(false);
             }
-          }
-          if (mountedRef.current) {
-            setIsLoading(false);
           }
         }
       }
     );
 
-    // Safety net: maksimal 4 detik tunggu Supabase, lalu selesai.
-    // Jika ada cache, ini hampir tidak pernah terpicu karena isLoading sudah false.
+    // Safety net: maksimal 5 detik. Jika ada cache, isLoading sudah false
+    // dari inisialisasi, sehingga timer ini praktis tidak pernah terpicu.
     const safetyTimer = setTimeout(() => {
       if (mountedRef.current) {
         console.warn('[Auth] Safety timer triggered — forcing isLoading=false');
         setIsLoading(false);
       }
-    }, 4000);
+    }, 5000);
 
     return () => {
       mountedRef.current = false;
@@ -141,9 +171,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // ── Login ────────────────────────────────────────────────────────────────
   const handleLogin = useCallback(async (email: string, password: string) => {
     try {
+      // Tandai bahwa proses login manual sedang berlangsung.
+      // onAuthStateChange (SIGNED_IN) akan skip loadProfile jika flag ini aktif.
+      loginInProgressRef.current = true;
+
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
       if (error) {
+        loginInProgressRef.current = false;
         const msg = error.message.toLowerCase();
         if (msg.includes('invalid login'))      return { success: false, error: 'Email atau password salah.' };
         if (msg.includes('email not confirmed')) return { success: false, error: 'Email belum dikonfirmasi.' };
@@ -151,17 +186,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         throw error;
       }
 
-      if (!data.user) return { success: false, error: 'User tidak ditemukan.' };
+      if (!data.user) {
+        loginInProgressRef.current = false;
+        return { success: false, error: 'User tidak ditemukan.' };
+      }
 
       const profile = await loadProfile(data.user.id);
-      if (!profile)  return { success: false, error: 'Profil akun tidak ditemukan di database.' };
+      if (!profile) {
+        loginInProgressRef.current = false;
+        return { success: false, error: 'Profil akun tidak ditemukan di database.' };
+      }
 
       // Simpan profil ke localStorage SEBELUM redirect agar tersedia saat hard reload.
       saveProfileToLS(profile);
       if (mountedRef.current) setUser(profile);
+      // loginInProgressRef akan di-reset oleh onAuthStateChange saat SIGNED_IN fire.
 
       return { success: true, role: profile.role };
     } catch (err: any) {
+      loginInProgressRef.current = false;
       console.error('[Auth] login error:', err);
       return { success: false, error: err.message ?? 'Terjadi kesalahan, coba lagi.' };
     }
