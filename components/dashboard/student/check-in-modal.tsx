@@ -65,6 +65,9 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
   const [isDragging,     setIsDragging]     = useState(false);
   const [fileName,       setFileName]       = useState<string | null>(null);
 
+  // Setting: apakah Face ID terdaftar wajib dicocokkan
+  const [requireFaceId,  setRequireFaceId]  = useState(false);
+
   // ── Load TF model ─────────────────────────────────────────────────────────
   useEffect(() => {
     if (!isOpen || isModelReady || isModelLoading) return;
@@ -83,6 +86,10 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
       setLocationStatus('checking'); setLatitude(null); setLongitude(null);
       setIsCameraOpen(false); setIsUploading(false); setAttachmentUrl(null); setIsDragging(false);
       setFileName(null);
+      // Ambil setting require_face_id saat modal dibuka
+      getSetting('require_face_id').then((val) => {
+        setRequireFaceId(val === 'true');
+      }).catch(() => setRequireFaceId(false));
     }
   }, [isOpen]);
 
@@ -110,6 +117,11 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
     getLocationById(user.locationId).then((loc) => {
       if (!loc)                  { setLocationStatus('outside'); return; }
       if (loc.type === 'remote') { setLocationStatus('within');  return; }
+      // Guard: jika lokasi onsite tapi koordinat null (data tidak konsisten), anggap di luar
+      if (loc.latitude == null || loc.longitude == null || loc.radius == null) {
+        setLocationStatus('outside');
+        return;
+      }
       const ok = isWithinRadius(latitude, longitude, loc.latitude, loc.longitude, loc.radius);
       setLocationStatus(ok ? 'within' : 'outside');
     }).catch(() => setLocationStatus('outside'));
@@ -248,27 +260,6 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
       if (!photo)                        { setError('Foto belum diambil.'); return; }
       if (locationStatus === 'outside')  { setError('Lokasi Anda di luar jangkauan lokasi PKL.'); return; }
       if (!isModelReady)                 { setError('Model AI belum siap, harap tunggu.'); return; }
-      if (!user.faceDescriptor) {
-        setError('Face ID belum terdaftar. Hubungi Admin untuk registrasi wajah.');
-        return;
-      }
-
-      // Validasi ukuran descriptor tersimpan
-      const saved = user.faceDescriptor;
-      const isMultiTemplate = Array.isArray(saved) && saved.length > 0 && Array.isArray(saved[0]);
-      if (isMultiTemplate) {
-        const templates = saved as number[][];
-        if (templates.some(t => t.length !== DESCRIPTOR_LENGTH)) {
-          setError('Data Face ID tidak kompatibel. Minta Admin untuk registrasi ulang.');
-          return;
-        }
-      } else {
-        const flatSaved = saved as number[];
-        if (flatSaved.length !== DESCRIPTOR_LENGTH) {
-          setError('Data Face ID lama tidak kompatibel. Minta Admin untuk registrasi ulang.');
-          return;
-        }
-      }
     }
 
     setIsLoading(true);
@@ -282,7 +273,7 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
       }
 
       // ── Verifikasi Wajah ──────────────────────────────────────────────────
-      if (attendanceType === 'hadir' && photo && user.faceDescriptor) {
+      if (attendanceType === 'hadir' && photo) {
         setMessage('Memverifikasi wajah...');
 
         const canvas = canvasRef.current;
@@ -300,76 +291,138 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
 
         const enhanced = enhanceLowLightFrame(photoCanvas);
 
-        // 1. Deteksi
+        // 1. Deteksi wajah — wajib di semua mode (minimal confidence 70%)
         const detection = await detectFace(enhanced);
         if (!detection.detected) {
           setError('Wajah tidak terdeteksi. Pastikan pencahayaan cukup dan wajah terlihat jelas di foto.');
           setIsLoading(false);
           return;
         }
-        if (detection.confidence < 0.6) {
-          setError(`Deteksi kurang yakin (${(detection.confidence * 100).toFixed(0)}%). Foto ulang dengan cahaya lebih baik.`);
+        if (detection.confidence < 0.7) {
+          setError(`Deteksi wajah kurang yakin (${(detection.confidence * 100).toFixed(0)}%). Minimal 70% — foto ulang dengan cahaya lebih baik.`);
           setIsLoading(false);
           return;
         }
 
-        // 2. Ekstrak descriptor
-        const currentDesc = await extractFaceDescriptor(enhanced);
-        if (!currentDesc) {
-          setError('Gagal mengekstrak data wajah. Coba foto ulang.');
-          setIsLoading(false);
-          return;
-        }
+        // 2. Jika require_face_id = true → wajib cocokkan dengan descriptor terdaftar
+        if (requireFaceId) {
+          if (!user.faceDescriptor) {
+            setError('Face ID belum terdaftar. Hubungi Admin untuk registrasi wajah.');
+            setIsLoading(false);
+            return;
+          }
 
-        // 3. Bandingkan
-        const savedDesc = user.faceDescriptor;
-        const { distance: dist, matchedIndex } = compareFaceDescriptors(currentDesc, savedDesc);
+          // Validasi ukuran descriptor tersimpan
+          const saved = user.faceDescriptor;
+          const isMultiTemplate = Array.isArray(saved) && saved.length > 0 && Array.isArray(saved[0]);
+          if (isMultiTemplate) {
+            const templates = saved as number[][];
+            if (templates.some(t => t.length !== DESCRIPTOR_LENGTH)) {
+              setError('Data Face ID tidak kompatibel. Minta Admin untuk registrasi ulang.');
+              setIsLoading(false);
+              return;
+            }
+          } else {
+            const flatSaved = saved as number[];
+            if (flatSaved.length !== DESCRIPTOR_LENGTH) {
+              setError('Data Face ID lama tidak kompatibel. Minta Admin untuk registrasi ulang.');
+              setIsLoading(false);
+              return;
+            }
+          }
 
-        // Threshold: < FACE_MATCH_THRESHOLD = cocok (dengan L2-normalized descriptor 1024-dim)
-        if (dist > FACE_MATCH_THRESHOLD) {
-          setError(`Verifikasi gagal — wajah tidak cocok (skor: ${dist.toFixed(3)}). Pastikan pencahayaan cukup.`);
-          setIsLoading(false);
-          return;
-        }
+          // Ekstrak descriptor
+          const currentDesc = await extractFaceDescriptor(enhanced);
+          if (!currentDesc) {
+            setError('Gagal mengekstrak data wajah. Coba foto ulang.');
+            setIsLoading(false);
+            return;
+          }
 
-        setMessage(`✓ Verifikasi berhasil! (skor: ${dist.toFixed(3)}, conf: ${(detection.confidence * 100).toFixed(0)}%)`);
+          // Bandingkan dengan descriptor terdaftar
+          const { distance: dist, matchedIndex } = compareFaceDescriptors(currentDesc, user.faceDescriptor);
+          if (dist > FACE_MATCH_THRESHOLD) {
+            setError(`Verifikasi gagal — wajah tidak cocok (skor: ${dist.toFixed(3)}). Pastikan pencahayaan cukup.`);
+            setIsLoading(false);
+            return;
+          }
 
-        // 4. Pembelajaran Adaptif (Online Learning)
-        try {
-          let updatedFaceDescriptor = user.faceDescriptor;
-          if (Array.isArray(updatedFaceDescriptor)) {
-            const isMulti = Array.isArray(updatedFaceDescriptor[0]);
-            if (isMulti) {
-              const templates = [...updatedFaceDescriptor] as number[][];
-              if (matchedIndex >= 0 && matchedIndex < templates.length) {
-                const oldTemplate = templates[matchedIndex];
-                // Campurkan: 90% lama + 10% baru
+          setMessage(`✓ Verifikasi berhasil! (skor: ${dist.toFixed(3)}, conf: ${(detection.confidence * 100).toFixed(0)}%)`);
+
+          // Pembelajaran Adaptif — update template yang cocok
+          try {
+            let updatedFaceDescriptor = user.faceDescriptor;
+            if (Array.isArray(updatedFaceDescriptor)) {
+              const isMulti = Array.isArray(updatedFaceDescriptor[0]);
+              if (isMulti) {
+                const templates = [...updatedFaceDescriptor] as number[][];
+                if (matchedIndex >= 0 && matchedIndex < templates.length) {
+                  const oldTemplate = templates[matchedIndex];
+                  const blended = oldTemplate.map((val, idx) => val * 0.9 + currentDesc[idx] * 0.1);
+                  const sumSq = blended.reduce((acc, val) => acc + val * val, 0);
+                  const norm = Math.sqrt(sumSq) || 1e-8;
+                  templates[matchedIndex] = blended.map(val => val / norm);
+                  updatedFaceDescriptor = templates;
+                }
+              } else {
+                const oldTemplate = updatedFaceDescriptor as number[];
                 const blended = oldTemplate.map((val, idx) => val * 0.9 + currentDesc[idx] * 0.1);
-                
-                // Normalisasi L2 agar tetap bernilai 0.0-1.0 terstandar
                 const sumSq = blended.reduce((acc, val) => acc + val * val, 0);
                 const norm = Math.sqrt(sumSq) || 1e-8;
-                templates[matchedIndex] = blended.map(val => val / norm);
-                updatedFaceDescriptor = templates;
+                updatedFaceDescriptor = blended.map(val => val / norm);
               }
-            } else {
-              const oldTemplate = updatedFaceDescriptor as number[];
-              const blended = oldTemplate.map((val, idx) => val * 0.9 + currentDesc[idx] * 0.1);
-              
-              // Normalisasi L2
-              const sumSq = blended.reduce((acc, val) => acc + val * val, 0);
-              const norm = Math.sqrt(sumSq) || 1e-8;
-              updatedFaceDescriptor = blended.map(val => val / norm);
+              const { updateUserFaceDescriptor } = await import('@/lib/api');
+              updateUserFaceDescriptor(user.id, updatedFaceDescriptor).catch(err => {
+                console.error('[AdaptiveLearning] Gagal memperbarui face descriptor:', err);
+              });
             }
-
-            // Simpan secara async ke database Supabase
-            const { updateUserFaceDescriptor } = await import('@/lib/api');
-            updateUserFaceDescriptor(user.id, updatedFaceDescriptor).catch(err => {
-              console.error("[AdaptiveLearning] Gagal memperbarui face descriptor:", err);
-            });
+          } catch (adaptErr) {
+            console.error('[AdaptiveLearning] Error:', adaptErr);
           }
-        } catch (adaptErr) {
-          console.error("[AdaptiveLearning] Error updating face descriptor:", adaptErr);
+
+        } else {
+          // Mode deteksi saja (require_face_id = false)
+          setMessage(`✓ Wajah terdeteksi (conf: ${(detection.confidence * 100).toFixed(0)}%)`);
+
+          // Tetap lakukan adaptive learning jika user punya descriptor (opsional)
+          if (user.faceDescriptor) {
+            try {
+              const currentDesc = await extractFaceDescriptor(enhanced);
+              if (currentDesc) {
+                const { distance: dist, matchedIndex } = compareFaceDescriptors(currentDesc, user.faceDescriptor);
+                // Hanya update jika masih cukup dekat (untuk menghindari polusi data)
+                if (dist <= FACE_MATCH_THRESHOLD) {
+                  let updatedFaceDescriptor = user.faceDescriptor;
+                  if (Array.isArray(updatedFaceDescriptor)) {
+                    const isMulti = Array.isArray(updatedFaceDescriptor[0]);
+                    if (isMulti) {
+                      const templates = [...updatedFaceDescriptor] as number[][];
+                      if (matchedIndex >= 0 && matchedIndex < templates.length) {
+                        const oldTemplate = templates[matchedIndex];
+                        const blended = oldTemplate.map((val, idx) => val * 0.9 + currentDesc[idx] * 0.1);
+                        const sumSq = blended.reduce((acc, val) => acc + val * val, 0);
+                        const norm = Math.sqrt(sumSq) || 1e-8;
+                        templates[matchedIndex] = blended.map(val => val / norm);
+                        updatedFaceDescriptor = templates;
+                      }
+                    } else {
+                      const oldTemplate = updatedFaceDescriptor as number[];
+                      const blended = oldTemplate.map((val, idx) => val * 0.9 + currentDesc[idx] * 0.1);
+                      const sumSq = blended.reduce((acc, val) => acc + val * val, 0);
+                      const norm = Math.sqrt(sumSq) || 1e-8;
+                      updatedFaceDescriptor = blended.map(val => val / norm);
+                    }
+                    const { updateUserFaceDescriptor } = await import('@/lib/api');
+                    updateUserFaceDescriptor(user.id, updatedFaceDescriptor).catch(err => {
+                      console.error('[AdaptiveLearning] Gagal memperbarui face descriptor:', err);
+                    });
+                  }
+                }
+              }
+            } catch (adaptErr) {
+              console.error('[AdaptiveLearning] Error:', adaptErr);
+            }
+          }
         }
       }
 

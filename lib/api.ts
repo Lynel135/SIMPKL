@@ -105,11 +105,11 @@ export async function getLocationById(id: string): Promise<Location | null> {
 export async function addLocation(location: Partial<Location>) {
   const { error } = await supabase.from('locations').insert({
     name: location.name!,
-    latitude: location.latitude!,
-    longitude: location.longitude!,
-    radius: location.radius,
+    latitude: location.latitude ?? null,
+    longitude: location.longitude ?? null,
+    radius: location.radius ?? null,
     type: location.type,
-    map_url: location.mapUrl,
+    map_url: location.mapUrl ?? null,
   }).select();
   if (error) throw new Error(error.message);
 }
@@ -117,10 +117,11 @@ export async function addLocation(location: Partial<Location>) {
 export async function updateLocation(id: string, updates: Partial<Location>) {
   const mapped: any = {};
   if (updates.name !== undefined) mapped.name = updates.name;
-  if (updates.latitude !== undefined) mapped.latitude = updates.latitude;
-  if (updates.longitude !== undefined) mapped.longitude = updates.longitude;
-  if (updates.mapUrl !== undefined) mapped.map_url = updates.mapUrl;
-  if (updates.radius !== undefined) mapped.radius = updates.radius;
+  // Kirim null secara eksplisit jika remote (undefined tidak ter-update di Supabase)
+  if ('latitude' in updates) mapped.latitude = updates.latitude ?? null;
+  if ('longitude' in updates) mapped.longitude = updates.longitude ?? null;
+  if (updates.mapUrl !== undefined) mapped.map_url = updates.mapUrl ?? null;
+  if ('radius' in updates) mapped.radius = updates.radius ?? null;
   if (updates.type !== undefined) mapped.type = updates.type;
 
   const { error } = await supabase.from('locations').update(mapped).eq('id', id);

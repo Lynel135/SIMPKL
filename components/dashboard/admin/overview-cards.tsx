@@ -31,7 +31,9 @@ export function OverviewCards() {
         totalStudents: students.length,
         onTime: presentRecords.filter(a => a.status === 'on_time').length,
         late: presentRecords.filter(a => a.status === 'late').length,
-        absent: students.length - todayAttendance.length,
+        // Hitung record yang statusnya 'absent' — bukan lagi students.length - todayAttendance.length
+        // yang tidak akurat karena auto-alpha sudah insert record sebelum kita hitung
+        absent: todayAttendance.filter(a => a.status === 'absent').length,
         izinSakit: izinSakitCount,
       });
       setIsLoading(false);

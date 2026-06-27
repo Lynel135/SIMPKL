@@ -40,9 +40,9 @@ export type LocationType = 'onsite' | 'remote';
 export interface Location {
   id: string;
   name: string;
-  latitude: number;
-  longitude: number;
-  radius: number; // in meters
+  latitude?: number | null;   // null untuk tipe remote
+  longitude?: number | null;  // null untuk tipe remote
+  radius?: number | null;     // null untuk tipe remote
   mapUrl?: string;
   type: LocationType;
   createdAt: string;

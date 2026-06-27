@@ -33,9 +33,15 @@ interface LocationFormProps {
 
 export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationFormProps) {
   const [name, setName] = useState(location?.name || '');
-  const [latitude, setLatitude] = useState(location?.latitude !== undefined ? String(location.latitude) : '');
-  const [longitude, setLongitude] = useState(location?.longitude !== undefined ? String(location.longitude) : '');
-  const [radius, setRadius] = useState(location?.radius.toString() || '500');
+  const [latitude, setLatitude] = useState(
+    location?.latitude != null ? String(location.latitude) : ''
+  );
+  const [longitude, setLongitude] = useState(
+    location?.longitude != null ? String(location.longitude) : ''
+  );
+  const [radius, setRadius] = useState(
+    location?.radius != null ? String(location.radius) : '500'
+  );
   const [type, setType] = useState<'onsite' | 'remote'>(location?.type || 'onsite');
   const [mapUrl, setMapUrl] = useState(location?.mapUrl || '');
   const [isLoading, setIsLoading] = useState(false);
@@ -72,12 +78,12 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
     if (isOpen) {
       if (location) {
         setName(location.name || '');
-        setLatitude(location.latitude !== undefined ? String(location.latitude) : '');
-        setLongitude(location.longitude !== undefined ? String(location.longitude) : '');
-        setRadius(location.radius !== undefined ? String(location.radius) : '500');
+        setLatitude(location.latitude != null ? String(location.latitude) : '');
+        setLongitude(location.longitude != null ? String(location.longitude) : '');
+        setRadius(location.radius != null ? String(location.radius) : '500');
         setType(location.type || 'onsite');
         setMapUrl(location.mapUrl || '');
-} else {
+      } else {
         // Reset form saat Tambah Baru
         setName('');
         setLatitude('');
@@ -115,93 +121,82 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
     e.preventDefault();
     setError('');
 
-    if (!name || (type === 'onsite' && (!latitude || !longitude || !radius))) {
-      setError('Field yang dibutuhkan belum diisi');
+    // Validasi field wajib
+    if (!name.trim()) {
+      setError('Nama lokasi wajib diisi.');
       return;
+    }
+
+    // Untuk onsite: lat, lng, radius wajib dan harus valid
+    if (type === 'onsite') {
+      if (!latitude || !longitude || !radius) {
+        setError('Latitude, Longitude, dan Radius wajib diisi untuk lokasi Onsite.');
+        return;
+      }
+
+      const parsedLat = parseFloat(latitude);
+      const parsedLng = parseFloat(longitude);
+      const parsedRadius = parseInt(radius);
+
+      if (isNaN(parsedLat) || parsedLat > 90 || parsedLat < -90) {
+        setError('Nilai Latitude tidak valid (harus angka antara -90 dan 90).');
+        return;
+      }
+      if (isNaN(parsedLng) || parsedLng > 180 || parsedLng < -180) {
+        setError('Nilai Longitude tidak valid (harus angka antara -180 dan 180).');
+        return;
+      }
+      if (parsedLat === 0 && parsedLng === 0) {
+        setError('Koordinat tidak boleh bernilai persis 0,0. Pastikan koordinat benar.');
+        return;
+      }
+      if (isNaN(parsedRadius) || parsedRadius < 10) {
+        setError('Radius minimal 10 meter.');
+        return;
+      }
     }
 
     setIsLoading(true);
     setLoadingState('Memvalidasi data...');
 
     try {
-      const parsedLat = parseFloat(latitude);
-      const parsedLng = parseFloat(longitude);
-
-      if (type === 'onsite') {
-        if (parsedLat === 0 && parsedLng === 0) {
-          setError('Koordinat tidak boleh bernilai persis 0. Mohon ambil lokasi yang benar.');
-          setIsLoading(false);
-          setLoadingState('');
-          return;
-        }
-        if (isNaN(parsedLat) || parsedLat > 90 || parsedLat < -90) {
-          setError('Nilai Latitude tidak valid (harus angka antara -90 dan 90). Pastikan Anda tidak terbalik dengan Longitude.');
-          setIsLoading(false);
-          setLoadingState('');
-          return;
-        }
-        if (isNaN(parsedLng) || parsedLng > 180 || parsedLng < -180) {
-          setError('Nilai Longitude tidak valid (harus angka antara -180 dan 180).');
-          setIsLoading(false);
-          setLoadingState('');
-          return;
-        }
-      }
-
-      const locationData: Partial<Location> = {
-        name,
-        latitude: parsedLat,
-        longitude: parsedLng,
-        radius: parseInt(radius),
-        mapUrl,
-        type,
-      };
+      // Bangun payload berdasarkan tipe lokasi
+      // Untuk remote: lat/lng/radius dikirim sebagai null (bukan NaN)
+      const locationData: Partial<Location> =
+        type === 'onsite'
+          ? {
+              name: name.trim(),
+              latitude: parseFloat(latitude),
+              longitude: parseFloat(longitude),
+              radius: parseInt(radius),
+              mapUrl: mapUrl.trim() || undefined,
+              type,
+            }
+          : {
+              name: name.trim(),
+              latitude: null,
+              longitude: null,
+              radius: null,
+              mapUrl: mapUrl.trim() || undefined,
+              type,
+            };
 
       setLoadingState('Mengirim data ke database...');
-      
-      const { data: { session } } = await supabase.auth.getSession();
-      const token = session?.access_token;
-      
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-      };
-      if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
-      }
-      
-      let response;
+
       if (location) {
-        response = await fetch(`/api/v1/locations?id=${location.id}`, {
-          method: 'PUT',
-          headers,
-          body: JSON.stringify(locationData),
-        });
+        await updateLocation(location.id, locationData);
       } else {
-        response = await fetch('/api/v1/locations', {
-          method: 'POST',
-          headers,
-          body: JSON.stringify(locationData),
-        });
+        await addLocation(locationData);
       }
 
-      const json = await response.json();
-      if (json.status === 'success' || response.ok) {
-        setLoadingState('Berhasil disimpan!');
-        onSuccess();
-        onClose();
-        setName('');
-        setLatitude('');
-        setLongitude('');
-        setRadius('500');
-        setType('onsite');
-        setMapUrl('');
-      } else {
-        setError('Gagal menyimpan lokasi: ' + (json.message || 'Unknown error'));
-      }
+      setLoadingState('Berhasil disimpan!');
+      onSuccess();
+      onClose();
+
     } catch (err) {
-      console.error("DEBUG ERROR:", err);
-      alert('Terjadi kesalahan koneksi ke server.');
-      setError('Gagal menyimpan lokasi: ' + (err instanceof Error ? err.message : String(err)));
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error('[LocationForm] Error:', msg);
+      setError('Gagal menyimpan lokasi: ' + msg);
     } finally {
       setIsLoading(false);
       setLoadingState('');
@@ -237,7 +232,19 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
 
           <div className="space-y-2">
             <label className="text-sm font-medium text-gray-700">Tipe Lokasi</label>
-            <Select value={type} onValueChange={(value) => setType(value as 'onsite' | 'remote')}>
+            <Select
+              value={type}
+              onValueChange={(value) => {
+                setType(value as 'onsite' | 'remote');
+                // Reset koordinat saat pindah ke remote
+                if (value === 'remote') {
+                  setLatitude('');
+                  setLongitude('');
+                  setRadius('500');
+                }
+                setError('');
+              }}
+            >
               <SelectTrigger disabled={isLoading}>
                 <SelectValue />
               </SelectTrigger>
@@ -320,7 +327,7 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
                 <Input
                   id="radius"
                   type="number"
-                  min="50"
+                  min="10"
                   step="10"
                   required
                   placeholder="500"
@@ -330,6 +337,15 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
                 />
               </div>
             </>
+          )}
+
+          {type === 'remote' && (
+            <div className="p-3 bg-emerald-50 rounded-lg border border-emerald-200">
+              <p className="text-sm font-medium text-emerald-900">Lokasi Remote</p>
+              <p className="text-xs text-emerald-700 mt-1">
+                Tidak memerlukan validasi koordinat GPS. Siswa dapat check-in dari mana saja.
+              </p>
+            </div>
           )}
 
           <div className="space-y-2">
