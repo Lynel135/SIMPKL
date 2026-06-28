@@ -55,6 +55,8 @@ export interface PKLAssignment {
 export interface JournalTemplate {
   id: string;
   teacherId: string;
+  locationId?: string;
+  locationName?: string;
   title: string;
   description?: string;
   version: number;

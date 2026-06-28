@@ -21,15 +21,18 @@ import { toast } from 'sonner';
 import { 
   getTeacherByUserId, 
   getTemplatesByTeacher, 
-  saveAndActivateTemplate 
+  saveAndActivateTemplate,
+  getTeacherLocations,
+  getActiveTemplateByTeacherAndLocation
 } from '@/lib/api-monitoring';
 import { formatDateIndonesian } from '@/lib/helpers';
 import { cn } from '@/lib/utils';
 import { 
   BookOpen, Plus, Trash2, CheckCircle2, 
-  AlertCircle, History, Sparkles, HelpCircle 
+  AlertCircle, History, Sparkles, MapPin, Info
 } from 'lucide-react';
 import { Teacher, JournalTemplate, JournalField, JournalFieldType } from '@/lib/types-monitoring';
+import { Location } from '@/lib/types';
 
 interface BuilderField {
   id: string; // Temporary ID for builder tracking
@@ -44,8 +47,11 @@ export default function JournalTemplatesPage() {
   const { user } = useAuth();
   
   const [teacher, setTeacher] = useState<Teacher | null>(null);
+  const [locations, setLocations] = useState<Location[]>([]);
+  const [selectedLocationId, setSelectedLocationId] = useState<string>('');
   const [templates, setTemplates] = useState<JournalTemplate[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isTemplateLoading, setIsTemplateLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   // Form states
@@ -53,56 +59,85 @@ export default function JournalTemplatesPage() {
   const [description, setDescription] = useState('');
   const [fields, setFields] = useState<BuilderField[]>([]);
 
+  // Load awal profil guru & lokasi pendampingan
   useEffect(() => {
-    async function loadTemplates() {
+    async function initPage() {
       if (!user) return;
       try {
         const teacherProfile = await getTeacherByUserId(user.id);
         if (teacherProfile) {
           setTeacher(teacherProfile);
           
+          // Ambil lokasi dampingan guru
+          const locs = await getTeacherLocations(teacherProfile.id);
+          setLocations(locs);
+          
+          // Muat semua riwayat template guru
           const list = await getTemplatesByTeacher(teacherProfile.id);
           setTemplates(list);
           
-          // Muat data dari template aktif saat ini sebagai form awal
-          const active = list.find(t => t.isActive);
-          if (active) {
-            setTitle(active.title);
-            setDescription(active.description || '');
-            const mappedFields = (active.fields || []).map((f, index) => ({
-              id: f.id || String(index),
-              label: f.label,
-              fieldType: f.fieldType,
-              required: f.required,
-              timelineTitle: f.timelineTitle,
-              optionsString: f.options ? f.options.join(', ') : ''
-            }));
-            setFields(mappedFields);
-          } else {
-            // Default first field
-            setTitle('Jurnal Harian Magang');
-            setDescription('Silakan isi aktivitas harian PKL Anda.');
-            setFields([
-              {
-                id: '1',
-                label: 'Aktivitas Harian',
-                fieldType: 'Textarea',
-                required: true,
-                timelineTitle: true,
-                optionsString: ''
-              }
-            ]);
+          if (locs.length > 0) {
+            const defaultLocId = locs[0].id;
+            setSelectedLocationId(defaultLocId);
+            await loadTemplateForLocation(teacherProfile.id, defaultLocId);
           }
         }
       } catch (error) {
         console.error('Error loading template builder:', error);
-        toast.error('Gagal memuat data template.');
+        toast.error('Gagal memuat data awal.');
       } finally {
         setIsLoading(false);
       }
     }
-    loadTemplates();
+    initPage();
   }, [user]);
+
+  // Fungsi memuat template aktif untuk lokasi tertentu
+  const loadTemplateForLocation = async (teacherId: string, locationId: string) => {
+    setIsTemplateLoading(true);
+    try {
+      const active = await getActiveTemplateByTeacherAndLocation(teacherId, locationId);
+      if (active) {
+        setTitle(active.title);
+        setDescription(active.description || '');
+        const mappedFields = (active.fields || []).map((f, index) => ({
+          id: f.id || String(index),
+          label: f.label,
+          fieldType: f.fieldType,
+          required: f.required,
+          timelineTitle: f.timelineTitle,
+          optionsString: f.options ? f.options.join(', ') : ''
+        }));
+        setFields(mappedFields);
+      } else {
+        // Reset ke default template baru jika tidak ada template aktif untuk lokasi ini
+        setTitle('Jurnal Harian Magang');
+        setDescription('Silakan isi aktivitas harian PKL Anda.');
+        setFields([
+          {
+            id: '1',
+            label: 'Aktivitas Harian',
+            fieldType: 'Textarea',
+            required: true,
+            timelineTitle: true,
+            optionsString: ''
+          }
+        ]);
+      }
+    } catch (err) {
+      console.error('Error loading template for location:', err);
+      toast.error('Gagal memuat template untuk lokasi ini.');
+    } finally {
+      setIsTemplateLoading(false);
+    }
+  };
+
+  // Saat pilihan lokasi berubah
+  const handleLocationChange = async (val: string) => {
+    if (!teacher) return;
+    setSelectedLocationId(val);
+    await loadTemplateForLocation(teacher.id, val);
+  };
 
   // Tambah field baru di list builder
   const handleAddField = () => {
@@ -153,7 +188,10 @@ export default function JournalTemplatesPage() {
   // Simpan dan Aktifkan Template (Versioning otomatis)
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!teacher) return;
+    if (!teacher || !selectedLocationId) {
+      toast.error('Data guru atau lokasi tidak valid.');
+      return;
+    }
 
     // VALIDASI FORM BUILDER
     if (!title.trim()) {
@@ -204,12 +242,13 @@ export default function JournalTemplatesPage() {
 
       const updated = await saveAndActivateTemplate(
         teacher.id,
+        selectedLocationId,
         title.trim(),
         description.trim(),
         formattedFields
       );
 
-      // Refresh list template
+      // Refresh list riwayat template
       const list = await getTemplatesByTeacher(teacher.id);
       setTemplates(list);
 
@@ -231,23 +270,75 @@ export default function JournalTemplatesPage() {
     );
   }
 
+  // Jika guru belum mendampingi lokasi mana pun
+  if (locations.length === 0) {
+    return (
+      <div className="max-w-2xl mx-auto mt-10">
+        <Card className="border-dashed border-2 border-gray-300 dark:border-gray-800">
+          <CardContent className="flex flex-col items-center justify-center p-10 text-center space-y-4">
+            <div className="bg-blue-100 dark:bg-blue-950 p-4 rounded-full text-blue-600 dark:text-blue-400">
+              <Info className="h-10 w-10 animate-bounce" />
+            </div>
+            <CardTitle>Belum Ada Lokasi PKL Dampingan</CardTitle>
+            <p className="text-sm text-gray-500 max-w-md leading-relaxed">
+              Anda belum mendampingi lokasi PKL mana pun. Hubungan ini terbentuk ketika Super Admin mendaftarkan murid bimbingan Anda dan mengaitkan murid tersebut ke suatu lokasi PKL.
+            </p>
+            <p className="text-xs text-gray-400 max-w-sm">
+              Setelah murid bimbingan Anda terdaftar dengan lokasi PKL, menu rancang template jurnal ini akan otomatis terbuka sesuai lokasi dampingan Anda.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       
       {/* Form Builder Section */}
       <div className="lg:col-span-2 space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h2 className="text-xl font-bold tracking-tight text-gray-900 dark:text-gray-100 flex items-center gap-2">
               <BookOpen className="h-5 w-5 text-blue-600" />
               Rancang Template Jurnal
             </h2>
-            <p className="text-xs text-gray-500 mt-0.5">Buat kuesioner pengisian harian siswa bimbingan Anda</p>
+            <p className="text-xs text-gray-500 mt-0.5">Buat kuesioner pengisian harian siswa bimbingan sesuai lokasi PKL</p>
+          </div>
+
+          {/* Lokasi PKL Dampingan Selection Dropdown */}
+          <div className="flex items-center gap-2 bg-white dark:bg-gray-900 p-2 rounded-lg border border-gray-200 dark:border-gray-800 shadow-sm min-w-[200px]">
+            <MapPin className="h-4 w-4 text-blue-600 shrink-0" />
+            <div className="flex-1">
+              <Label className="text-[10px] uppercase font-bold text-gray-400">Lokasi PKL</Label>
+              <UISelect value={selectedLocationId} onValueChange={handleLocationChange}>
+                <SelectTrigger className="h-8 border-none p-0 focus:ring-0 text-xs font-semibold shadow-none bg-transparent">
+                  <SelectValue placeholder="Pilih Lokasi PKL" />
+                </SelectTrigger>
+                <SelectContent>
+                  {locations.map(loc => (
+                    <SelectItem key={loc.id} value={loc.id} className="text-xs">
+                      {loc.name} ({loc.type === 'onsite' ? 'Onsite' : 'Remote'})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </UISelect>
+            </div>
           </div>
         </div>
 
         <Card className="border border-gray-200 dark:border-gray-800 shadow-md">
-          <CardContent className="pt-6">
+          <CardContent className="pt-6 relative">
+            
+            {isTemplateLoading && (
+              <div className="absolute inset-0 bg-white/60 dark:bg-gray-950/60 z-10 flex items-center justify-center rounded-xl backdrop-blur-[1px]">
+                <div className="text-center space-y-2">
+                  <Spinner className="h-6 w-6 text-blue-600 animate-spin mx-auto" />
+                  <p className="text-xs text-gray-500 font-medium">Memuat template lokasi...</p>
+                </div>
+              </div>
+            )}
+
             <form onSubmit={handleSubmit} className="space-y-6">
               
               {/* Template Meta */}
@@ -391,7 +482,7 @@ export default function JournalTemplatesPage() {
                 <Button 
                   type="submit" 
                   className="w-full bg-blue-600 hover:bg-blue-700 cursor-pointer"
-                  disabled={isSaving}
+                  disabled={isSaving || isTemplateLoading}
                 >
                   {isSaving ? (
                     <>
@@ -450,6 +541,13 @@ export default function JournalTemplatesPage() {
                   )}
                 </CardHeader>
                 <CardContent className="p-4 pt-0 text-xs text-gray-600 dark:text-gray-450 space-y-3">
+                  
+                  {/* Bagian Badge Lokasi */}
+                  <div className="flex items-center gap-1 text-[10px] bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 p-1.5 rounded-md border border-blue-100 dark:border-blue-900/50">
+                    <MapPin className="h-3 w-3 shrink-0" />
+                    <span className="font-semibold truncate">{t.locationName}</span>
+                  </div>
+
                   <div className="border-t border-gray-100 dark:border-gray-800 pt-2 space-y-1">
                     <p className="font-semibold text-gray-700 dark:text-gray-300">{t.title}</p>
                     <p className="text-[10px] leading-relaxed text-gray-400">{t.description || 'Tidak ada deskripsi.'}</p>

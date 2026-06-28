@@ -5,6 +5,7 @@ import {
   CalendarEvent, HeatmapDay, HeatmapStatus, JournalEntryStatus,
   StudentProgressSummary
 } from './types-monitoring';
+import { Location } from './types';
 
 export function parseJournalNotes(rawNotes: string | null | undefined): { notes: string; attachmentUrl?: string } {
   if (!rawNotes) return { notes: '' };
@@ -462,10 +463,65 @@ export async function deletePKLAssignment(id: string): Promise<void> {
 
 // ── DYNAMIC JOURNAL BUILDER & VERSIONING ────────────────────────────────────
 
+// Ambil daftar lokasi PKL yang didampingi oleh Guru Pembimbing tersebut (berdasarkan lokasi siswa bimbingannya)
+export async function getTeacherLocations(teacherId: string): Promise<Location[]> {
+  // 1. Ambil siswa bimbingan guru ini dari teacher_students
+  const { data: studentMappings, error: mapErr } = await supabase
+    .from('teacher_students')
+    .select('student_id')
+    .eq('teacher_id', teacherId);
+  if (mapErr) throw mapErr;
+  if (!studentMappings || studentMappings.length === 0) return [];
+
+  const studentIds = studentMappings.map(m => m.student_id);
+
+  // 2. Ambil user_id dari students tersebut
+  const { data: students, error: studErr } = await supabase
+    .from('students')
+    .select('user_id')
+    .in('id', studentIds);
+  if (studErr) throw studErr;
+  if (!students || students.length === 0) return [];
+
+  const userIds = students.map(s => s.user_id);
+
+  // 3. Ambil location_id dari users tersebut
+  const { data: users, error: userErr } = await supabase
+    .from('users')
+    .select('location_id')
+    .in('id', userIds);
+  if (userErr) throw userErr;
+  
+  const locationIds = users
+    .map(u => u.location_id)
+    .filter((locId): locId is string => !!locId);
+
+  if (locationIds.length === 0) return [];
+
+  // 4. Ambil detail lokasi unik
+  const { data: locations, error: locErr } = await supabase
+    .from('locations')
+    .select('*')
+    .in('id', Array.from(new Set(locationIds)));
+  if (locErr) throw locErr;
+
+  return (locations || []).map(l => ({
+    id: l.id,
+    name: l.name,
+    latitude: l.latitude,
+    longitude: l.longitude,
+    radius: l.radius,
+    mapUrl: l.map_url,
+    type: l.type as any,
+    createdAt: l.created_at
+  }));
+}
+
 export async function getTemplatesByTeacher(teacherId: string): Promise<JournalTemplate[]> {
+  // Ambil templates guru beserta nama lokasinya (join)
   const { data, error } = await supabase
     .from('journal_templates')
-    .select('*, journal_template_fields(*)')
+    .select('*, journal_template_fields(*), locations(name)')
     .eq('teacher_id', teacherId)
     .order('version', { ascending: false });
   if (error) throw error;
@@ -473,6 +529,8 @@ export async function getTemplatesByTeacher(teacherId: string): Promise<JournalT
   return (data || []).map(t => ({
     id: t.id,
     teacherId: t.teacher_id,
+    locationId: t.location_id || undefined,
+    locationName: (t.locations as any)?.name || 'Semua Lokasi',
     title: t.title,
     description: t.description || undefined,
     version: t.version,
@@ -492,11 +550,13 @@ export async function getTemplatesByTeacher(teacherId: string): Promise<JournalT
 }
 
 export async function getActiveTemplateByTeacher(teacherId: string): Promise<JournalTemplate | null> {
+  // Fallback ke template aktif pertama tanpa location jika ada (backward compatibility)
   const { data, error } = await supabase
     .from('journal_templates')
     .select('*, journal_template_fields(*)')
     .eq('teacher_id', teacherId)
     .eq('is_active', true)
+    .limit(1)
     .maybeSingle();
   if (error) throw error;
   if (!data) return null;
@@ -504,6 +564,43 @@ export async function getActiveTemplateByTeacher(teacherId: string): Promise<Jou
   return {
     id: data.id,
     teacherId: data.teacher_id,
+    locationId: data.location_id || undefined,
+    title: data.title,
+    description: data.description || undefined,
+    version: data.version,
+    isActive: data.is_active,
+    createdAt: data.created_at || '',
+    fields: (data.journal_template_fields || []).map((f: any) => ({
+      id: f.id,
+      templateId: f.template_id,
+      label: f.label,
+      fieldType: f.field_type as any,
+      required: f.required,
+      position: f.position,
+      timelineTitle: f.timeline_title,
+      options: f.options
+    })).sort((a: any, b: any) => a.position - b.position)
+  };
+}
+
+export async function getActiveTemplateByTeacherAndLocation(teacherId: string, locationId: string): Promise<JournalTemplate | null> {
+  const { data, error } = await supabase
+    .from('journal_templates')
+    .select('*, journal_template_fields(*)')
+    .eq('teacher_id', teacherId)
+    .eq('location_id', locationId)
+    .eq('is_active', true)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) {
+    // Fallback: jika template lokasi tidak ditemukan, cari template aktif global guru tersebut
+    return await getActiveTemplateByTeacher(teacherId);
+  }
+  
+  return {
+    id: data.id,
+    teacherId: data.teacher_id,
+    locationId: data.location_id || undefined,
     title: data.title,
     description: data.description || undefined,
     version: data.version,
@@ -523,7 +620,7 @@ export async function getActiveTemplateByTeacher(teacherId: string): Promise<Jou
 }
 
 export async function getActiveTemplateForStudent(studentId: string): Promise<JournalTemplate | null> {
-  // Ambil guru yang mengajar siswa ini
+  // 1. Ambil guru yang mengajar siswa ini dari pkl_assignments
   const { data: assignment, error: assError } = await supabase
     .from('pkl_assignments')
     .select('teacher_id')
@@ -532,29 +629,45 @@ export async function getActiveTemplateForStudent(studentId: string): Promise<Jo
 
   if (assError) throw assError;
   if (!assignment) return null;
+
+  // 2. Ambil location_id siswa dari users
+  const { data: student, error: stdError } = await supabase
+    .from('students')
+    .select('users(location_id)')
+    .eq('id', studentId)
+    .maybeSingle();
+
+  if (stdError) throw stdError;
+  const locationId = (student?.users as any)?.location_id;
+  if (!locationId) {
+    // Fallback: jika lokasi siswa tidak ditemukan, coba cari template aktif guru pembimbingnya saja
+    return await getActiveTemplateByTeacher(assignment.teacher_id);
+  }
   
-  return await getActiveTemplateByTeacher(assignment.teacher_id);
+  return await getActiveTemplateByTeacherAndLocation(assignment.teacher_id, locationId);
 }
 
 /**
- * Menyimpan template baru sebagai versi terupdate.
+ * Menyimpan template baru sebagai versi terupdate untuk lokasi tertentu.
  * Langkah:
- * 1. Dapatkan versi saat ini dari template milik guru tersebut.
- * 2. Nonaktifkan template guru saat ini.
- * 3. Masukkan record template baru dengan versi + 1, dan is_active = true.
+ * 1. Dapatkan versi saat ini dari template milik guru tersebut di lokasi tersebut.
+ * 2. Nonaktifkan template guru saat ini untuk lokasi tersebut.
+ * 3. Masukkan record template baru dengan versi + 1, location_id, dan is_active = true.
  * 4. Masukkan semua fields baru yang mengacu ke template baru.
  */
 export async function saveAndActivateTemplate(
   teacherId: string,
+  locationId: string,
   title: string,
   description: string,
   fields: Omit<JournalField, 'id' | 'templateId'>[]
 ): Promise<JournalTemplate> {
-  // 1. Dapatkan semua template untuk melihat versi terbesar
+  // 1. Dapatkan semua template untuk melihat versi terbesar di lokasi PKL ini
   const { data: existing, error: getErr } = await supabase
     .from('journal_templates')
     .select('version')
     .eq('teacher_id', teacherId)
+    .eq('location_id', locationId)
     .order('version', { ascending: false })
     .limit(1);
   if (getErr) throw getErr;
@@ -562,18 +675,20 @@ export async function saveAndActivateTemplate(
   const currentVersion = existing && existing.length > 0 ? existing[0].version : 0;
   const nextVersion = currentVersion + 1;
 
-  // 2. Nonaktifkan template guru saat ini
+  // 2. Nonaktifkan template guru saat ini untuk lokasi tersebut
   const { error: deactivateErr } = await supabase
     .from('journal_templates')
     .update({ is_active: false })
-    .eq('teacher_id', teacherId);
+    .eq('teacher_id', teacherId)
+    .eq('location_id', locationId);
   if (deactivateErr) throw deactivateErr;
 
-  // 3. Masukkan template baru
+  // 3. Masukkan template baru dengan location_id
   const { data: newTemplate, error: insertTemplateErr } = await supabase
     .from('journal_templates')
     .insert({
       teacher_id: teacherId,
+      location_id: locationId,
       title: title,
       description: description,
       version: nextVersion,
@@ -601,7 +716,7 @@ export async function saveAndActivateTemplate(
     if (insertFieldsErr) throw insertFieldsErr;
   }
 
-  return await getActiveTemplateByTeacher(teacherId) as JournalTemplate;
+  return await getActiveTemplateByTeacherAndLocation(teacherId, locationId) as JournalTemplate;
 }
 
 // ── STUDENT JOURNAL SUBMISSIONS (SUBMIT JURNAL SISWA) ─────────────────────────
