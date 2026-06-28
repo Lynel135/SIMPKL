@@ -3,3 +3,4 @@ fix location isues3 and update logic for api location-form
 fix loading bug
 fix location and edit logic for face id
 fix scrollbar and alternatif jurusan
+add new rules template journals
