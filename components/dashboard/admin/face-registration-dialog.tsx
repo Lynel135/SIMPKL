@@ -349,7 +349,7 @@ export function FaceRegistrationDialog({
       if (isProcessing) return;
       if (!open) { resetAll(); onClose(); }
     }}>
-      <DialogContent className="sm:max-w-[480px]">
+      <DialogContent className="sm:max-w-[480px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-xl font-bold">
             <Sparkles className="h-5 w-5 text-blue-600 animate-pulse" />

@@ -161,7 +161,7 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
 
     try {
       // Bangun payload berdasarkan tipe lokasi
-      // Untuk remote: lat/lng/radius dikirim sebagai null (bukan NaN)
+      // Untuk remote: lat/lng/radius dikirim 0 (sentinel) karena DB has NOT NULL constraint
       const locationData: Partial<Location> =
         type === 'onsite'
           ? {
@@ -174,9 +174,9 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
             }
           : {
               name: name.trim(),
-              latitude: null,
-              longitude: null,
-              radius: null,
+              latitude: 0,   // sentinel — DB NOT NULL, tidak digunakan untuk remote
+              longitude: 0,  // sentinel — DB NOT NULL, tidak digunakan untuk remote
+              radius: 0,     // sentinel — DB NOT NULL, tidak digunakan untuk remote
               mapUrl: mapUrl.trim() || undefined,
               type,
             };
@@ -205,7 +205,7 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{location ? 'Edit Lokasi' : 'Tambah Lokasi Baru'}</DialogTitle>
           <DialogDescription>

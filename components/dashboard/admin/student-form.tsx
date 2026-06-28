@@ -22,26 +22,29 @@ import { Spinner } from '@/components/ui/spinner';
 import { createStudentAccount } from '@/app/actions/auth';
 import { getAllLocations } from '@/lib/api';
 import { Location, User } from '@/lib/types';
+import { Department } from '@/lib/types-monitoring';
 import { toast } from 'sonner';
 
 interface StudentFormProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
-  student?: User | null; // Ditambahkan untuk mode Edit
+  student?: User | null;
 }
 
 export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentFormProps) {
   const [locations, setLocations] = useState<Location[]>([]);
   const [supervisors, setSupervisors] = useState<User[]>([]);
-  
+  const [departments, setDepartments] = useState<Department[]>([]);
+
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [nis, setNis] = useState('');
   const [studentClass, setStudentClass] = useState('');
   const [locationId, setLocationId] = useState('');
+  const [departmentId, setDepartmentId] = useState('');
   const [supervisorIds, setSupervisorIds] = useState<string[]>([]);
-  
+
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -49,6 +52,7 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
     if (isOpen) {
       getAllLocations().then(setLocations);
       import('@/lib/api').then(api => api.getAdmins().then(setSupervisors));
+      import('@/lib/api-monitoring').then(m => m.getDepartments().then(setDepartments));
 
       if (student) {
         setFullName(student.fullName || '');
@@ -56,7 +60,15 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
         setNis(student.nis || '');
         setStudentClass(student.class || '');
         setLocationId(student.locationId || '');
-        
+
+        // Muat data department siswa
+        import('@/lib/api-monitoring').then(m => {
+          m.getStudentsMonitoring().then(students => {
+            const found = students.find(s => s.userId === student.id);
+            if (found?.departmentId) setDepartmentId(found.departmentId);
+          });
+        });
+
         // Muat data pembimbing ganda
         import('@/lib/api-monitoring').then(m => {
           m.getStudentSupervisors(student.id).then(sups => {
@@ -69,8 +81,10 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
         setNis('');
         setStudentClass('');
         setLocationId('');
+        setDepartmentId('');
         setSupervisorIds([]);
       }
+      setError('');
     }
   }, [isOpen, student]);
 
@@ -79,7 +93,7 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
     setError('');
 
     if (!fullName || !email || !nis || !studentClass || !locationId) {
-      setError('Semua field wajib diisi');
+      setError('Semua field wajib diisi (kecuali Jurusan bersifat opsional)');
       return;
     }
 
@@ -89,8 +103,8 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
       if (student) {
         // Mode EDIT Siswa
         const { updateUser } = await import('@/lib/api');
-        const { assignStudentSupervisorsByUserIds } = await import('@/lib/api-monitoring');
-        
+        const { assignStudentSupervisorsByUserIds, getStudentsMonitoring, updateStudentDepartment } = await import('@/lib/api-monitoring');
+
         await updateUser(student.id, {
           fullName,
           nis,
@@ -98,8 +112,18 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
           locationId,
           supervisorId: supervisorIds.length > 0 ? supervisorIds[0] : (null as any),
         });
-        
+
         await assignStudentSupervisorsByUserIds(student.id, supervisorIds);
+
+        // Update department jika dipilih
+        if (departmentId !== undefined) {
+          const monitoringStudents = await getStudentsMonitoring();
+          const monitoringStudent = monitoringStudents.find(s => s.userId === student.id);
+          if (monitoringStudent) {
+            await updateStudentDepartment(monitoringStudent.id, departmentId || null);
+          }
+        }
+
         toast.success('Berhasil memperbarui data siswa');
       } else {
         // Mode TAMBAH Siswa baru
@@ -113,6 +137,13 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
         });
 
         if (!result.success) throw new Error(result.error);
+
+        // Setelah akun dibuat, set department jika dipilih
+        if (departmentId && result.studentId) {
+          const { updateStudentDepartment } = await import('@/lib/api-monitoring');
+          await updateStudentDepartment(result.studentId, departmentId);
+        }
+
         toast.success('Berhasil membuat akun murid');
       }
 
@@ -127,7 +158,8 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md">
+      {/* max-h + overflow-y-auto agar tombol tidak terpotong di layar kecil */}
+      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{student ? 'Edit Data Siswa' : 'Tambah Murid Baru'}</DialogTitle>
           <DialogDescription>
@@ -159,6 +191,23 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
           </div>
 
           <div className="space-y-2">
+            <label className="text-sm font-medium text-gray-700">
+              Jurusan <span className="text-gray-400 font-normal">(opsional)</span>
+            </label>
+            <Select value={departmentId || 'none'} onValueChange={(val) => setDepartmentId(val === 'none' ? '' : val)}>
+              <SelectTrigger disabled={isLoading}>
+                <SelectValue placeholder="Pilih Jurusan" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">— Tidak ada jurusan —</SelectItem>
+                {departments.map(dep => (
+                  <SelectItem key={dep.id} value={dep.id}>{dep.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
             <label className="text-sm font-medium text-gray-700">Lokasi PKL</label>
             <Select value={locationId} onValueChange={setLocationId} required>
               <SelectTrigger disabled={isLoading}>
@@ -181,8 +230,8 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
                 supervisors.map((sup) => {
                   const isChecked = supervisorIds.includes(sup.id);
                   return (
-                    <label 
-                      key={sup.id} 
+                    <label
+                      key={sup.id}
                       className="flex items-center gap-2.5 text-sm font-medium text-gray-700 dark:text-gray-350 hover:bg-gray-50 dark:hover:bg-gray-900 p-1 rounded cursor-pointer transition-colors"
                     >
                       <input

@@ -49,7 +49,7 @@ function PhotoThumbnail({ src, label }: { src: string | null | undefined; label:
 
       {/* Lightbox modal */}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Camera className="h-4 w-4" /> Foto {label}

@@ -47,19 +47,23 @@ function clearProfileFromLS() {
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  // Gunakan lazy initializer agar loadProfileFromLS() hanya dipanggil SEKALI saat mount,
-  // bukan setiap render — mencegah inkonsistensi di React Strict Mode.
-  const [user, setUser] = useState<User | null>(() =>
-    typeof window !== 'undefined' ? loadProfileFromLS() : null
-  );
-  const [isLoading, setIsLoading] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? !loadProfileFromLS() : true
-  );
+  /**
+   * FIX HYDRATION (React Error #418):
+   * Jangan gunakan lazy initializer yang membaca localStorage —
+   * itu menyebabkan mismatch antara SSR (server: null) dan client (dari cache).
+   *
+   * Solusi: Selalu mulai dari null/true, lalu muat cache di useEffect (client-only).
+   * Ini aman untuk SSR dan tidak menyebabkan hydration error.
+   */
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
 
   const mountedRef = useRef(true);
   // Flag untuk mencegah double loadProfile: saat login manual sudah memanggil
   // loadProfile, onAuthStateChange (SIGNED_IN) tidak perlu memanggil lagi.
   const loginInProgressRef = useRef(false);
+  // Flag untuk menandai bahwa cache sudah di-restore (hindari race condition)
+  const cacheRestoredRef = useRef(false);
 
   // ── Helper: ambil profil dari DB ─────────────────────────────────────────
   const loadProfile = useCallback(async (userId: string): Promise<User | null> => {
@@ -83,7 +87,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [loadProfile]);
 
-  // ── Session verifikasi via Supabase di background ─────────────────────────
+  // ── STEP 1: Restore cache dari localStorage SEGERA saat mount ────────────
+  // Ini dijalankan di useEffect (client-only) sehingga tidak menyebabkan
+  // hydration mismatch. Jika ada cache valid, isLoading langsung false.
+  useEffect(() => {
+    const cached = loadProfileFromLS();
+    if (cached) {
+      setUser(cached);
+      setIsLoading(false);
+      cacheRestoredRef.current = true;
+      console.log('[Auth] Cache restored from localStorage. User:', cached.email);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Hanya dijalankan SEKALI saat mount
+
+  // ── STEP 2: Session verifikasi via Supabase di background ─────────────────
   useEffect(() => {
     mountedRef.current = true;
 
@@ -112,12 +130,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }
 
           // Sesi valid — update profil dari DB di background.
+          // Jika ada cache, isLoading sudah false dari STEP 1, jadi update
+          // ini dilakukan diam-diam tanpa menampilkan loading.
           const profile = await loadProfile(session.user.id);
           if (mountedRef.current) {
             if (profile) {
               setUser(profile);
               saveProfileToLS(profile);
             }
+            // Pastikan isLoading false (relevan jika tidak ada cache)
             setIsLoading(false);
           }
         } else {
@@ -125,13 +146,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           if (event === 'INITIAL_SESSION') {
             // Session expired atau belum pernah login.
             // Jika ada cache localStorage → berarti sesi sudah habis saat offline/lama tidak aktif.
-            // Lakukan auto-logout dan tampilkan notifikasi.
-            const hadCachedProfile = loadProfileFromLS();
+            const hadCachedProfile = cacheRestoredRef.current;
             if (mountedRef.current) {
               if (hadCachedProfile) {
                 // Bersihkan state dan cache
                 setUser(null);
                 clearProfileFromLS();
+                cacheRestoredRef.current = false;
                 // Notifikasi agar user tahu kenapa di-redirect ke login
                 toast.info('Sesi Anda telah berakhir. Silakan login kembali.', {
                   duration: 5000,
@@ -144,6 +165,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             if (mountedRef.current) {
               setUser(null);
               clearProfileFromLS();
+              cacheRestoredRef.current = false;
               setIsLoading(false);
             }
           }
@@ -151,14 +173,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     );
 
-    // Safety net: maksimal 5 detik. Jika ada cache, isLoading sudah false
-    // dari inisialisasi, sehingga timer ini praktis tidak pernah terpicu.
+    // Safety net: maksimal 8 detik.
+    // Dengan cache restoration di STEP 1, timer ini hanya relevan jika:
+    // - Tidak ada cache DAN
+    // - onAuthStateChange tidak pernah fire (edge case: network error parah)
     const safetyTimer = setTimeout(() => {
       if (mountedRef.current) {
         console.warn('[Auth] Safety timer triggered — forcing isLoading=false');
         setIsLoading(false);
       }
-    }, 5000);
+    }, 8000);
 
     return () => {
       mountedRef.current = false;
@@ -199,6 +223,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       // Simpan profil ke localStorage SEBELUM redirect agar tersedia saat hard reload.
       saveProfileToLS(profile);
+      cacheRestoredRef.current = true;
       if (mountedRef.current) setUser(profile);
       // loginInProgressRef akan di-reset oleh onAuthStateChange saat SIGNED_IN fire.
 
@@ -215,6 +240,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Bersihkan localStorage TERLEBIH DAHULU sebelum signOut
     // agar tidak ada window redirect yang sempat membaca cache lama.
     clearProfileFromLS();
+    cacheRestoredRef.current = false;
     if (mountedRef.current) setUser(null);
 
     try {

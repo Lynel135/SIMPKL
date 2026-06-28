@@ -36,15 +36,15 @@ export async function createStudentAccount(data: {
 
     if (dbError) throw dbError;
 
-    // 3. Insert relationships in teacher_students mapping
-    if (data.supervisorIds && data.supervisorIds.length > 0) {
-      // Ambil student_id dari students (dibuat via trigger handle_user_role_sync)
-      const { data: studentData, error: studentError } = await supabaseAdmin
-        .from('students')
-        .select('id')
-        .eq('user_id', authData.user.id)
-        .maybeSingle();
+    // 3. Ambil student_id dari students (dibuat via trigger handle_user_role_sync)
+    const { data: studentData, error: studentError } = await supabaseAdmin
+      .from('students')
+      .select('id')
+      .eq('user_id', authData.user.id)
+      .maybeSingle();
 
+    // 4. Insert relationships in teacher_students mapping
+    if (data.supervisorIds && data.supervisorIds.length > 0) {
       if (!studentError && studentData) {
         // Ambil teacher IDs dari teachers berdasarkan user_ids
         const { data: teachersData, error: teachersError } = await supabaseAdmin
@@ -63,7 +63,7 @@ export async function createStudentAccount(data: {
       }
     }
 
-    return { success: true, message: 'Berhasil membuat akun murid' };
+    return { success: true, message: 'Berhasil membuat akun murid', studentId: studentData?.id };
   } catch (err: any) {
     console.error('Error creating student:', err);
     return { success: false, error: err.message || 'Terjadi kesalahan' };
