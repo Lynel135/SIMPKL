@@ -362,6 +362,7 @@ export interface Database {
         Row: {
           id: string
           teacher_id: string
+          location_id: string | null
           title: string
           description: string | null
           version: number
@@ -371,6 +372,7 @@ export interface Database {
         Insert: {
           id?: string
           teacher_id: string
+          location_id?: string | null
           title: string
           description?: string | null
           version?: number
@@ -380,6 +382,7 @@ export interface Database {
         Update: {
           id?: string
           teacher_id?: string
+          location_id?: string | null
           title?: string
           description?: string | null
           version?: number

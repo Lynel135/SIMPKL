@@ -374,12 +374,24 @@ export async function getPKLAssignments(): Promise<PKLAssignment[]> {
 }
 
 export async function getPKLAssignmentsByTeacher(teacherId: string): Promise<PKLAssignment[]> {
+  // 1. Ambil daftar student_id siswa bimbingan guru ini dari teacher_students
+  const { data: studentMappings, error: mapErr } = await supabase
+    .from('teacher_students')
+    .select('student_id')
+    .eq('teacher_id', teacherId);
+  if (mapErr) throw mapErr;
+  if (!studentMappings || studentMappings.length === 0) return [];
+
+  const studentIds = studentMappings.map(m => m.student_id);
+
+  // 2. Ambil penugasan PKL untuk siswa-siswa tersebut
   const { data, error } = await supabase
     .from('pkl_assignments')
     .select('*, students(*, users(*)), teachers(*, users(*))')
-    .eq('teacher_id', teacherId)
+    .in('student_id', studentIds)
     .order('created_at', { ascending: false });
   if (error) throw error;
+  
   return (data || []).map(a => ({
     id: a.id,
     studentId: a.student_id,
@@ -514,12 +526,12 @@ export async function getTeacherLocations(teacherId: string): Promise<Location[]
   return (locations || []).map(l => ({
     id: l.id,
     name: l.name,
-    latitude: l.latitude,
-    longitude: l.longitude,
+    latitude: Number(l.latitude),
+    longitude: Number(l.longitude),
     radius: l.radius,
-    mapUrl: l.map_url,
+    mapUrl: l.map_url || undefined,
     type: l.type as any,
-    createdAt: l.created_at
+    createdAt: l.created_at || ''
   }));
 }
 
