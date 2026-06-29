@@ -5,6 +5,7 @@ import { User } from '@/lib/types';
 import { supabase } from '@/lib/supabase/client';
 import { getUserById } from '@/lib/api';
 import { toast } from 'sonner';
+import { Session } from '@supabase/supabase-js';
 
 interface AuthContextType {
   user: User | null;
@@ -48,6 +49,7 @@ function clearProfileFromLS() {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [supabaseSession, setSupabaseSession] = useState<Session | null>(null);
 
   const mountedRef = useRef(true);
   const loginInProgressRef = useRef(false);
@@ -74,6 +76,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [loadProfile]);
 
+  // useEffect terpisah untuk me-load profile ketika session dideteksi berubah.
+  // Ini menghindari deadlock di internal supabase-js karena tidak memanggil query asinkron
+  // di dalam thread callback onAuthStateChange secara langsung.
+  useEffect(() => {
+    if (!supabaseSession?.user) return;
+
+    let active = true;
+    async function fetchUpdatedProfile() {
+      const profile = await loadProfile(supabaseSession.user.id);
+      if (active && profile && mountedRef.current) {
+        setUser(profile);
+        saveProfileToLS(profile);
+        setIsLoading(false);
+      }
+    }
+    
+    fetchUpdatedProfile();
+
+    return () => {
+      active = false;
+    };
+  }, [supabaseSession, loadProfile]);
+
   // Inisialisasi Auth tunggal yang terintegrasi (TIDAK ADA hydration error & bebas dari infinite loading)
   useEffect(() => {
     mountedRef.current = true;
@@ -96,15 +121,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!mountedRef.current) return;
 
         if (session?.user) {
-          // Ada sesi aktif, update profil dari DB di background
-          const profile = await loadProfile(session.user.id);
-          if (mountedRef.current) {
-            if (profile) {
-              setUser(profile);
-              saveProfileToLS(profile);
-            }
-            setIsLoading(false);
-          }
+          // Set session secara sinkron agar memicu useEffect di atas (menghindari deadlock)
+          setSupabaseSession(session);
         } else {
           // Tidak ada sesi aktif di Supabase
           if (mountedRef.current) {
@@ -132,7 +150,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // 3. Pasang onAuthStateChange hanya untuk event dinamis (SIGNED_IN manual & SIGNED_OUT)
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
+      (event, session) => {
         if (!mountedRef.current) return;
         console.log('[Auth] Listener event:', event, '| user:', session?.user?.id ?? 'none');
 
@@ -147,18 +165,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             return;
           }
 
-          // Untuk event SIGNED_IN dinamis lainnya (misal OAuth / refresh session di background)
-          const profile = await loadProfile(session.user.id);
-          if (mountedRef.current) {
-            if (profile) {
-              setUser(profile);
-              saveProfileToLS(profile);
-            }
-            setIsLoading(false);
-          }
+          // Cukup set session secara sinkron, biarkan useEffect terpisah yang me-load profile asinkron!
+          setSupabaseSession(session);
         } else {
           // Event logout (SIGNED_OUT, dll)
           if (mountedRef.current) {
+            setSupabaseSession(null);
             setUser(null);
             clearProfileFromLS();
             cacheRestoredRef.current = false;
@@ -225,6 +237,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     clearProfileFromLS();
     cacheRestoredRef.current = false;
     if (mountedRef.current) setUser(null);
+    setSupabaseSession(null);
 
     try {
       await supabase.auth.signOut();

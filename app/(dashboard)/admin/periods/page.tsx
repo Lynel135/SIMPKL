@@ -82,6 +82,15 @@ export default function PKLPeriodsPage() {
     loadData();
   }, [user]);
 
+  // Auto-fill companyName berdasarkan lokasi PKL siswa terpilih
+  useEffect(() => {
+    if (!studentId) return;
+    const selectedStudent = teacherStudents.find(ts => ts.studentId === studentId);
+    if (selectedStudent?.locationName) {
+      setCompanyName(selectedStudent.locationName);
+    }
+  }, [studentId, teacherStudents]);
+
   // Cari murid bimbingan yang belum diberi penugasan PKL (untuk form tambah)
   const unassignedStudents = teacherStudents.filter(ts => 
     !assignments.some(a => a.studentId === ts.studentId) || (editId && assignments.find(a => a.id === editId)?.studentId === ts.studentId)
@@ -346,7 +355,22 @@ export default function PKLPeriodsPage() {
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
                 required
+                disabled={!!(studentId && teacherStudents.find(ts => ts.studentId === studentId)?.locationName)}
+                className={cn(
+                  studentId && teacherStudents.find(ts => ts.studentId === studentId)?.locationName 
+                    ? "bg-gray-150 dark:bg-gray-900 cursor-not-allowed font-medium text-gray-700 dark:text-gray-300" 
+                    : ""
+                )}
               />
+              {studentId && teacherStudents.find(ts => ts.studentId === studentId)?.locationName ? (
+                <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">
+                  ✓ Diisi otomatis sesuai Lokasi PKL siswa.
+                </p>
+              ) : (
+                <p className="text-[10px] text-amber-600 dark:text-amber-400 font-medium">
+                  ⚠ Siswa ini belum memiliki Lokasi PKL. Silakan isi manual atau hubungi Admin untuk setting lokasi siswa.
+                </p>
+              )}
             </div>
 
             {/* Date Range */}

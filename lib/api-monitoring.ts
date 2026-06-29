@@ -151,18 +151,24 @@ export async function updateStudentDepartment(id: string, departmentId: string |
 export async function getTeacherStudents(teacherId: string): Promise<TeacherStudent[]> {
   const { data, error } = await supabase
     .from('teacher_students')
-    .select('*, students(*, users(*))')
+    .select('*, students(*, users(*, locations(*)))')
     .eq('teacher_id', teacherId);
   if (error) throw error;
-  return (data || []).map(ts => ({
-    id: ts.id,
-    teacherId: ts.teacher_id,
-    studentId: ts.student_id,
-    createdAt: ts.created_at || '',
-    studentName: ((ts.students as any)?.users as any)?.full_name || 'Siswa',
-    studentClass: ((ts.students as any)?.users as any)?.class || '',
-    studentNis: ((ts.students as any)?.users as any)?.nis || ''
-  }));
+  return (data || []).map(ts => {
+    const studentUser = (ts.students as any)?.users;
+    const location = studentUser?.locations;
+    return {
+      id: ts.id,
+      teacherId: ts.teacher_id,
+      studentId: ts.student_id,
+      createdAt: ts.created_at || '',
+      studentName: studentUser?.full_name || 'Siswa',
+      studentClass: studentUser?.class || '',
+      studentNis: studentUser?.nis || '',
+      locationId: location?.id || undefined,
+      locationName: location?.name || undefined
+    };
+  });
 }
 
 export async function assignStudentToTeacher(teacherId: string, studentId: string): Promise<void> {

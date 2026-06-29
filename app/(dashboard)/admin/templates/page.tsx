@@ -40,7 +40,7 @@ interface BuilderField {
   fieldType: JournalFieldType;
   required: boolean;
   timelineTitle: boolean;
-  optionsString: string; // Comma-separated options for Select/Radio/Checkbox
+  options: string[]; // Options list for Select/Radio/Checkbox
 }
 
 export default function JournalTemplatesPage() {
@@ -106,7 +106,7 @@ export default function JournalTemplatesPage() {
           fieldType: f.fieldType,
           required: f.required,
           timelineTitle: f.timelineTitle,
-          optionsString: f.options ? f.options.join(', ') : ''
+          options: f.options || []
         }));
         setFields(mappedFields);
       } else {
@@ -120,7 +120,7 @@ export default function JournalTemplatesPage() {
             fieldType: 'Textarea',
             required: true,
             timelineTitle: true,
-            optionsString: ''
+            options: []
           }
         ]);
       }
@@ -147,7 +147,7 @@ export default function JournalTemplatesPage() {
       fieldType: 'Text',
       required: false,
       timelineTitle: false,
-      optionsString: ''
+      options: []
     };
     setFields(prev => [...prev, newField]);
   };
@@ -168,9 +168,12 @@ export default function JournalTemplatesPage() {
       
       const updated = { ...f, ...updates };
 
-      // Jika field type diganti dan bukan select/checkbox/radio, hapus option string
+      // Jika field type diganti dan bukan select/checkbox/radio, hapus options
       if (updates.fieldType && !['Select', 'Radio', 'Checkbox'].includes(updates.fieldType)) {
-        updated.optionsString = '';
+        updated.options = [];
+      } else if (updates.fieldType && ['Select', 'Radio', 'Checkbox'].includes(updates.fieldType) && (!f.options || f.options.length === 0)) {
+        // Inisialisasi dengan satu pilihan kosong jika belum ada pilihan
+        updated.options = [''];
       }
 
       return updated;
@@ -215,10 +218,10 @@ export default function JournalTemplatesPage() {
 
     // 3. Cek opsi untuk select/radio/checkbox
     const hasMissingOptions = fields.some(f => 
-      ['Select', 'Radio', 'Checkbox'].includes(f.fieldType) && !f.optionsString.trim()
+      ['Select', 'Radio', 'Checkbox'].includes(f.fieldType) && (!f.options || f.options.filter(o => o.trim()).length === 0)
     );
     if (hasMissingOptions) {
-      toast.error('Field bertipe Select, Radio, atau Checkbox harus memiliki daftar pilihan.');
+      toast.error('Field bertipe Pilihan (Dropdown, Radio, atau Checkbox) harus memiliki minimal 1 opsi.');
       return;
     }
 
@@ -227,7 +230,7 @@ export default function JournalTemplatesPage() {
       // Petakan kembali field untuk database
       const formattedFields = fields.map((f, index) => {
         const optionsList = ['Select', 'Radio', 'Checkbox'].includes(f.fieldType)
-          ? f.optionsString.split(',').map(o => o.trim()).filter(Boolean)
+          ? f.options.map(o => o.trim()).filter(Boolean)
           : undefined;
 
         return {
@@ -435,15 +438,57 @@ export default function JournalTemplatesPage() {
                           </div>
                         </div>
 
-                        {/* Options Input (Only visible for choice type fields) */}
+                        {/* Options Input (Dynamic row-by-row lists instead of comma-separated string) */}
                         {isSelectableType && (
-                          <div className="space-y-1.5 animate-in fade-in duration-200">
-                            <Label className="text-xs font-semibold">Daftar Pilihan (Pisahkan dengan koma)</Label>
-                            <Input
-                              placeholder="Pilihan 1, Pilihan 2, Pilihan 3..."
-                              value={f.optionsString}
-                              onChange={(e) => handleUpdateField(f.id, { optionsString: e.target.value })}
-                            />
+                          <div className="space-y-2 animate-in fade-in duration-200">
+                            <Label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+                              Daftar Pilihan (Opsi Dropdown/Radio/Checkbox)
+                            </Label>
+                            <div className="space-y-2">
+                              {(f.options || ['']).map((opt, optIdx) => (
+                                <div key={optIdx} className="flex items-center gap-2">
+                                  <Input
+                                    placeholder={`Pilihan ${optIdx + 1}`}
+                                    value={opt}
+                                    onChange={(e) => {
+                                      const newOpts = [...(f.options || [''])];
+                                      newOpts[optIdx] = e.target.value;
+                                      handleUpdateField(f.id, { options: newOpts });
+                                    }}
+                                    className="h-8 text-xs flex-1"
+                                  />
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() => {
+                                      const currentOpts = f.options || [''];
+                                      if (currentOpts.length <= 1) {
+                                        toast.error('Minimal harus ada 1 pilihan.');
+                                        return;
+                                      }
+                                      const newOpts = currentOpts.filter((_, idx) => idx !== optIdx);
+                                      handleUpdateField(f.id, { options: newOpts });
+                                    }}
+                                    className="h-8 w-8 text-gray-400 hover:text-rose-600 cursor-pointer shrink-0"
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              ))}
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  const currentOpts = f.options || [];
+                                  handleUpdateField(f.id, { options: [...currentOpts, ''] });
+                                }}
+                                className="h-7 text-[10px] cursor-pointer"
+                              >
+                                <Plus className="h-3 w-3 mr-1" /> Tambah Pilihan
+                              </Button>
+                            </div>
                           </div>
                         )}
 

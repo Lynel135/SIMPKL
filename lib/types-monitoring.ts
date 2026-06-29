@@ -34,6 +34,8 @@ export interface TeacherStudent {
   studentName?: string;
   studentClass?: string;
   studentNis?: string;
+  locationId?: string;
+  locationName?: string;
 }
 
 export interface PKLAssignment {
