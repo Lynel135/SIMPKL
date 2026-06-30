@@ -117,11 +117,20 @@ export function isWithinRadius(
 export function determineAttendanceStatus(
   checkInTime: string | undefined,
   checkOutTime: string | undefined,
-  date: string
+  date: string,
+  isFlexible: boolean = false
 ): AttendanceStatus {
   // No check-in = absent
   if (!checkInTime) {
     return 'absent';
+  }
+
+  // Jika siswa fleksibel, statusnya langsung on_time (atau no_checkout jika belum check-out)
+  if (isFlexible) {
+    if (!checkOutTime) {
+      return 'no_checkout';
+    }
+    return 'on_time';
   }
 
   // No check-out = no_checkout

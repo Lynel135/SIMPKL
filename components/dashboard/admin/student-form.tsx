@@ -44,6 +44,7 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
   const [locationId, setLocationId] = useState('');
   const [departmentId, setDepartmentId] = useState('');
   const [supervisorIds, setSupervisorIds] = useState<string[]>([]);
+  const [isFlexible, setIsFlexible] = useState(false);
 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
@@ -60,6 +61,7 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
         setNis(student.nis || '');
         setStudentClass(student.class || '');
         setLocationId(student.locationId || '');
+        setIsFlexible(student.isFlexible || false);
 
         // Muat data department siswa
         import('@/lib/api-monitoring').then(m => {
@@ -83,6 +85,7 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
         setLocationId('');
         setDepartmentId('');
         setSupervisorIds([]);
+        setIsFlexible(false);
       }
       setError('');
     }
@@ -111,6 +114,7 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
           class: studentClass,
           locationId,
           supervisorId: supervisorIds.length > 0 ? supervisorIds[0] : (null as any),
+          isFlexible,
         });
 
         await assignStudentSupervisorsByUserIds(student.id, supervisorIds);
@@ -134,6 +138,7 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
           class: studentClass,
           locationId,
           supervisorIds: supervisorIds,
+          isFlexible,
         });
 
         if (!result.success) throw new Error(result.error);
@@ -219,6 +224,29 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
                 ))}
               </SelectContent>
             </Select>
+          </div>
+
+          {/* Jam Kerja Fleksibel */}
+          <div className="flex items-start space-x-2 pt-1 pb-1">
+            <input
+              type="checkbox"
+              id="is-flexible-checkbox"
+              checked={isFlexible}
+              onChange={(e) => setIsFlexible(e.target.checked)}
+              disabled={isLoading}
+              className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 h-4 w-4 cursor-pointer mt-0.5"
+            />
+            <div className="grid gap-1 leading-none">
+              <label
+                htmlFor="is-flexible-checkbox"
+                className="text-sm font-semibold text-gray-700 dark:text-gray-300 cursor-pointer select-none"
+              >
+                Jam Kerja Fleksibel
+              </label>
+              <p className="text-xs text-gray-400">
+                Siswa dibebaskan dari batasan jam masuk/pulang absensi dan status keterlambatan.
+              </p>
+            </div>
           </div>
 
           <div className="space-y-2">

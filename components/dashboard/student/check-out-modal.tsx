@@ -19,6 +19,7 @@ import {
 } from '@/lib/helpers';
 import {
   getAttendanceByStudentAndDate, updateAttendance, getLocationById,
+  updateUserFaceDescriptor,
 } from '@/lib/api';
 import { MapPin, Camera, CheckCircle2 } from 'lucide-react';
 import {
@@ -58,6 +59,9 @@ export function CheckOutModal({ isOpen, onClose, onSuccess, checkInTime }: Check
   // Setting: apakah Face ID terdaftar wajib dicocokkan
   const [requireFaceId,  setRequireFaceId]  = useState(false);
 
+  // State pembimbing adaptif sementara (disimpan setelah verifikasi capture berhasil)
+  const [tempFaceUpdate, setTempFaceUpdate] = useState<{ currentDesc: Float32Array; matchedIndex: number } | null>(null);
+
   // ── Load TF model ─────────────────────────────────────────────────────────
   useEffect(() => {
     if (!isOpen || isModelReady || isModelLoading) return;
@@ -71,7 +75,7 @@ export function CheckOutModal({ isOpen, onClose, onSuccess, checkInTime }: Check
   // ── Reset saat dibuka ─────────────────────────────────────────────────────
   useEffect(() => {
     if (isOpen) {
-      setError(''); setMessage(''); setPhoto(null);
+      setError(''); setMessage(''); setPhoto(null); setTempFaceUpdate(null);
       setLocationStatus('checking'); setLatitude(null); setLongitude(null);
       // Ambil setting require_face_id saat modal dibuka
       import('@/lib/api').then(({ getSetting }) => {
@@ -176,16 +180,92 @@ export function CheckOutModal({ isOpen, onClose, onSuccess, checkInTime }: Check
     };
   }, [isOpen, selectedDeviceId, stopCamera]);
 
-  // ── Ambil foto ────────────────────────────────────────────────────────────
-  const capturePhoto = useCallback(() => {
+  // ── Ambil foto (Sekaligus Verifikasi Wajah Instan) ───────────────────────
+  const capturePhoto = useCallback(async () => {
     const video  = videoRef.current;
     const canvas = canvasRef.current;
     if (!video || !canvas) return;
-    canvas.width  = video.videoWidth  || 640;
-    canvas.height = video.videoHeight || 480;
-    canvas.getContext('2d')!.drawImage(video, 0, 0);
-    setPhoto(canvas.toDataURL('image/jpeg', 0.9));
-  }, []);
+
+    setIsLoading(true);
+    setError('');
+    setMessage('Menganalisis wajah...');
+    setPhoto(null);
+    setTempFaceUpdate(null);
+
+    try {
+      canvas.width  = video.videoWidth  || 640;
+      canvas.height = video.videoHeight || 480;
+      const ctx = canvas.getContext('2d')!;
+      ctx.drawImage(video, 0, 0);
+      const capturedPhoto = canvas.toDataURL('image/jpeg', 0.9);
+
+      // Verifikasi wajah langsung dari canvas
+      const enhanced = enhanceLowLightFrame(canvas);
+
+      // 1. Deteksi wajah (wajib minimal 70% confidence)
+      const detection = await detectFace(enhanced);
+      if (!detection.detected) {
+        throw new Error('Wajah tidak terdeteksi. Pastikan pencahayaan cukup dan wajah terlihat jelas di kamera.');
+      }
+      if (detection.confidence < 0.7) {
+        throw new Error(`Deteksi wajah kurang yakin (${(detection.confidence * 100).toFixed(0)}%). Minimal 70% — foto ulang dengan cahaya lebih baik.`);
+      }
+
+      // 2. Jika requireFaceId = true -> Pencocokan Face ID terdaftar
+      if (requireFaceId) {
+        if (!user?.faceDescriptor) {
+          throw new Error('Face ID belum terdaftar. Hubungi Admin untuk registrasi wajah.');
+        }
+
+        const saved = user.faceDescriptor;
+        const isMultiTemplate = Array.isArray(saved) && saved.length > 0 && Array.isArray(saved[0]);
+        if (isMultiTemplate) {
+          const templates = saved as number[][];
+          if (templates.some(t => t.length !== DESCRIPTOR_LENGTH)) {
+            throw new Error('Data Face ID tidak kompatibel. Minta Admin untuk registrasi ulang.');
+          }
+        } else {
+          const flatSaved = saved as number[];
+          if (flatSaved.length !== DESCRIPTOR_LENGTH) {
+            throw new Error('Data Face ID lama tidak kompatibel. Minta Admin untuk registrasi ulang.');
+          }
+        }
+
+        const currentDesc = await extractFaceDescriptor(enhanced);
+        if (!currentDesc) {
+          throw new Error('Gagal mengekstrak data wajah. Silakan coba lagi.');
+        }
+
+        const { distance: dist, matchedIndex } = compareFaceDescriptors(currentDesc, user.faceDescriptor);
+        if (dist > FACE_MATCH_THRESHOLD) {
+          throw new Error(`Verifikasi gagal — wajah tidak cocok (skor: ${dist.toFixed(3)}). Pastikan pencahayaan cukup.`);
+        }
+
+        setMessage(`✓ Wajah terverifikasi cocok! (skor: ${dist.toFixed(3)}, conf: ${(detection.confidence * 100).toFixed(0)}%)`);
+        setTempFaceUpdate({ currentDesc, matchedIndex });
+      } else {
+        setMessage(`✓ Wajah terdeteksi (conf: ${(detection.confidence * 100).toFixed(0)}%)`);
+
+        // Adaptive learning jika user punya descriptor
+        if (user?.faceDescriptor) {
+          const currentDesc = await extractFaceDescriptor(enhanced);
+          if (currentDesc) {
+            const { distance: dist, matchedIndex } = compareFaceDescriptors(currentDesc, user.faceDescriptor);
+            if (dist <= FACE_MATCH_THRESHOLD) {
+              setTempFaceUpdate({ currentDesc, matchedIndex });
+            }
+          }
+        }
+      }
+
+      setPhoto(capturedPhoto);
+    } catch (err: any) {
+      setError(err.message || 'Gagal memproses wajah.');
+      setPhoto(null);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [user, requireFaceId]);
 
   // ── Submit ────────────────────────────────────────────────────────────────
   const handleSubmit = async () => {
@@ -194,8 +274,8 @@ export function CheckOutModal({ isOpen, onClose, onSuccess, checkInTime }: Check
     if (!photo) { setError('Foto belum diambil.'); return; }
     if (locationStatus === 'outside') { setError('Lokasi Anda di luar jangkauan lokasi PKL.'); return; }
 
-    // Validasi waktu — blokir hanya jika sudah melewati 22:00
-    if (!isCheckOutAllowed()) {
+    // Validasi waktu — blokir jika siswa bukan tipe fleksibel dan waktu check-out sudah berakhir
+    if (!user.isFlexible && !isCheckOutAllowed()) {
       setError('Waktu check-out sudah berakhir (batas akhir 22:00). Silakan hubungi admin.');
       return;
     }
@@ -226,80 +306,10 @@ export function CheckOutModal({ isOpen, onClose, onSuccess, checkInTime }: Check
         return;
       }
 
-      // ── Verifikasi Wajah ──────────────────────────────────────────────────
-      setMessage('Memverifikasi wajah...');
-
-      const canvas = canvasRef.current;
-      if (!canvas) { setError('Canvas tidak tersedia.'); setIsLoading(false); return; }
-
-      const imgEl = new Image();
-      imgEl.src = photo;
-      await new Promise<void>((res) => { imgEl.onload = () => res(); });
-
-      const photoCanvas = document.createElement('canvas');
-      photoCanvas.width  = imgEl.naturalWidth  || canvas.width;
-      photoCanvas.height = imgEl.naturalHeight || canvas.height;
-      photoCanvas.getContext('2d')!.drawImage(imgEl, 0, 0);
-
-      const enhanced = enhanceLowLightFrame(photoCanvas);
-
-      // 1. Deteksi wajah — wajib di semua mode (minimal confidence 70%)
-      const detection = await detectFace(enhanced);
-      if (!detection.detected) {
-        setError('Wajah tidak terdeteksi. Pastikan pencahayaan cukup dan wajah terlihat jelas di foto.');
-        setIsLoading(false);
-        return;
-      }
-      if (detection.confidence < 0.7) {
-        setError(`Deteksi wajah kurang yakin (${(detection.confidence * 100).toFixed(0)}%). Minimal 70% — foto ulang dengan cahaya lebih baik.`);
-        setIsLoading(false);
-        return;
-      }
-
-      // 2. Jika require_face_id = true → wajib cocokkan dengan descriptor terdaftar
-      if (requireFaceId) {
-        if (!user.faceDescriptor) {
-          setError('Face ID belum terdaftar. Hubungi Admin untuk registrasi wajah.');
-          setIsLoading(false);
-          return;
-        }
-
-        const saved = user.faceDescriptor;
-        const isMultiTemplate = Array.isArray(saved) && saved.length > 0 && Array.isArray(saved[0]);
-        if (isMultiTemplate) {
-          const templates = saved as number[][];
-          if (templates.some(t => t.length !== DESCRIPTOR_LENGTH)) {
-            setError('Data Face ID tidak kompatibel. Minta Admin untuk registrasi ulang.');
-            setIsLoading(false);
-            return;
-          }
-        } else {
-          const flatSaved = saved as number[];
-          if (flatSaved.length !== DESCRIPTOR_LENGTH) {
-            setError('Data Face ID lama tidak kompatibel. Minta Admin untuk registrasi ulang.');
-            setIsLoading(false);
-            return;
-          }
-        }
-
-        const currentDesc = await extractFaceDescriptor(enhanced);
-        if (!currentDesc) {
-          setError('Gagal mengekstrak data wajah. Coba foto ulang.');
-          setIsLoading(false);
-          return;
-        }
-
-        const { distance: dist, matchedIndex } = compareFaceDescriptors(currentDesc, user.faceDescriptor);
-        if (dist > FACE_MATCH_THRESHOLD) {
-          setError(`Verifikasi gagal — wajah tidak cocok (skor: ${dist.toFixed(3)}). Pastikan pencahayaan cukup.`);
-          setIsLoading(false);
-          return;
-        }
-
-        setMessage(`✓ Verifikasi berhasil! (skor: ${dist.toFixed(3)}, conf: ${(detection.confidence * 100).toFixed(0)}%)`);
-
-        // Pembelajaran Adaptif
+      // Jalankan adaptive learning yang telah diverifikasi saat capture
+      if (tempFaceUpdate) {
         try {
+          const { currentDesc, matchedIndex } = tempFaceUpdate;
           let updatedFaceDescriptor = user.faceDescriptor;
           if (Array.isArray(updatedFaceDescriptor)) {
             const isMulti = Array.isArray(updatedFaceDescriptor[0]);
@@ -320,7 +330,6 @@ export function CheckOutModal({ isOpen, onClose, onSuccess, checkInTime }: Check
               const norm = Math.sqrt(sumSq) || 1e-8;
               updatedFaceDescriptor = blended.map(val => val / norm);
             }
-            const { updateUserFaceDescriptor } = await import('@/lib/api');
             updateUserFaceDescriptor(user.id, updatedFaceDescriptor).catch(err => {
               console.error('[AdaptiveLearning] Gagal memperbarui face descriptor:', err);
             });
@@ -328,64 +337,22 @@ export function CheckOutModal({ isOpen, onClose, onSuccess, checkInTime }: Check
         } catch (adaptErr) {
           console.error('[AdaptiveLearning] Error:', adaptErr);
         }
-
-      } else {
-        // Mode deteksi saja (require_face_id = false)
-        setMessage(`✓ Wajah terdeteksi (conf: ${(detection.confidence * 100).toFixed(0)}%)`);
-
-        // Adaptive learning jika user punya descriptor
-        if (user.faceDescriptor) {
-          try {
-            const currentDesc = await extractFaceDescriptor(enhanced);
-            if (currentDesc) {
-              const { distance: dist, matchedIndex } = compareFaceDescriptors(currentDesc, user.faceDescriptor);
-              if (dist <= FACE_MATCH_THRESHOLD) {
-                let updatedFaceDescriptor = user.faceDescriptor;
-                if (Array.isArray(updatedFaceDescriptor)) {
-                  const isMulti = Array.isArray(updatedFaceDescriptor[0]);
-                  if (isMulti) {
-                    const templates = [...updatedFaceDescriptor] as number[][];
-                    if (matchedIndex >= 0 && matchedIndex < templates.length) {
-                      const oldTemplate = templates[matchedIndex];
-                      const blended = oldTemplate.map((val, idx) => val * 0.9 + currentDesc[idx] * 0.1);
-                      const sumSq = blended.reduce((acc, val) => acc + val * val, 0);
-                      const norm = Math.sqrt(sumSq) || 1e-8;
-                      templates[matchedIndex] = blended.map(val => val / norm);
-                      updatedFaceDescriptor = templates;
-                    }
-                  } else {
-                    const oldTemplate = updatedFaceDescriptor as number[];
-                    const blended = oldTemplate.map((val, idx) => val * 0.9 + currentDesc[idx] * 0.1);
-                    const sumSq = blended.reduce((acc, val) => acc + val * val, 0);
-                    const norm = Math.sqrt(sumSq) || 1e-8;
-                    updatedFaceDescriptor = blended.map(val => val / norm);
-                  }
-                  const { updateUserFaceDescriptor } = await import('@/lib/api');
-                  updateUserFaceDescriptor(user.id, updatedFaceDescriptor).catch(err => {
-                    console.error('[AdaptiveLearning] Gagal memperbarui face descriptor:', err);
-                  });
-                }
-              }
-            }
-          } catch (adaptErr) {
-            console.error('[AdaptiveLearning] Error:', adaptErr);
-          }
-        }
       }
 
       // ── Simpan Check-Out ──────────────────────────────────────────────────
-      const status = determineAttendanceStatus(existing.checkInTime, getCurrentTimeString(), today);
+      const status = determineAttendanceStatus(existing.checkInTime, getCurrentTimeString(), today, user.isFlexible);
 
       await updateAttendance(existing.id, {
         checkOutTime:  getCurrentTimeString(),
-        checkOutPhoto: photo ?? undefined,
-        checkOutLat:   latitude ?? undefined,
-        checkOutLng:   longitude ?? undefined,
+        checkOutPhoto: photo,
+        checkOutLat:   latitude,
+        checkOutLng:   longitude,
         status,
       });
 
       stopCamera();
       setPhoto(null);
+      setTempFaceUpdate(null);
       onSuccess();
       onClose();
     } catch (err) {
@@ -395,13 +362,15 @@ export function CheckOutModal({ isOpen, onClose, onSuccess, checkInTime }: Check
     }
   };
 
-  const checkOutWindowLabel = isOnTime
-    ? '✓ Tepat waktu (16:00 – 16:30)'
-    : isLate
-      ? '⚠ Terlambat checkout (16:30 – 22:00) — status akan dicatat terlambat'
-      : '✗ Di luar jam check-out (batas 22:00)';
+  const checkOutWindowLabel = user?.isFlexible
+    ? '✓ Jam Kerja Fleksibel'
+    : isOnTime
+      ? '✓ Tepat waktu (16:00 – 16:30)'
+      : isLate
+        ? '⚠ Terlambat checkout (16:30 – 22:00) — status akan dicatat terlambat'
+        : '✗ Di luar jam check-out (batas 22:00)';
 
-  const checkOutWindowColor = isOnTime
+  const checkOutWindowColor = user?.isFlexible || isOnTime
     ? 'text-green-600'
     : isLate
       ? 'text-yellow-600'
@@ -419,7 +388,7 @@ export function CheckOutModal({ isOpen, onClose, onSuccess, checkInTime }: Check
           {error   && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
           {message && !error && (
             <Alert className="bg-green-50 border-green-200">
-              <AlertDescription className="text-green-800">{message}</AlertDescription>
+              <AlertDescription className="text-green-800 font-medium">{message}</AlertDescription>
             </Alert>
           )}
 
@@ -428,7 +397,7 @@ export function CheckOutModal({ isOpen, onClose, onSuccess, checkInTime }: Check
             {isModelLoading
               ? <><Spinner className="h-3 w-3" /><span>Memuat model AI...</span></>
               : isModelReady
-                ? <><CheckCircle2 className="h-3 w-3 text-green-500" /><span className="text-green-600">Model AI siap</span></>
+                ? <><CheckCircle2 className="h-3 w-3 text-green-500" /><span className="text-green-600 font-semibold">Model AI siap</span></>
                 : null
             }
           </div>
@@ -443,7 +412,7 @@ export function CheckOutModal({ isOpen, onClose, onSuccess, checkInTime }: Check
           {/* Waktu sekarang + status jendela */}
           <div className="p-3 bg-gray-50 rounded-lg">
             <p className="text-sm text-gray-600">Waktu: {currentTime}</p>
-            <p className={`text-sm font-medium ${checkOutWindowColor}`}>
+            <p className={`text-sm font-semibold ${checkOutWindowColor}`}>
               {checkOutWindowLabel}
             </p>
           </div>
@@ -489,15 +458,40 @@ export function CheckOutModal({ isOpen, onClose, onSuccess, checkInTime }: Check
               ref={videoRef} autoPlay playsInline muted
               className="w-full h-64 bg-black rounded-lg object-cover"
             />
-            <Button type="button" onClick={capturePhoto} className="w-full" variant="outline">
-              <Camera className="h-4 w-4 mr-2" />Ambil Foto
+            <Button 
+              type="button" 
+              onClick={capturePhoto} 
+              disabled={isLoading || isModelLoading}
+              className="w-full font-semibold cursor-pointer" 
+              variant="outline"
+            >
+              {isLoading ? (
+                <>
+                  <Spinner className="mr-2 h-4 w-4 animate-spin text-blue-600" />
+                  Memverifikasi...
+                </>
+              ) : (
+                <>
+                  <Camera className="h-4 w-4 mr-2" />Ambil Foto
+                </>
+              )}
             </Button>
           </div>
 
           {photo && (
             <div className="space-y-3">
-              <img src={photo} alt="Captured" className="w-full h-64 rounded-lg object-cover" />
-              <Button type="button" onClick={() => setPhoto(null)} variant="outline" className="w-full">
+              <img src={photo} alt="Captured" className="w-full h-64 rounded-lg object-cover border border-emerald-500" />
+              <Button 
+                type="button" 
+                onClick={() => {
+                  setPhoto(null);
+                  setTempFaceUpdate(null);
+                  setMessage('');
+                  setError('');
+                }} 
+                variant="outline" 
+                className="w-full cursor-pointer hover:bg-gray-100"
+              >
                 Foto Ulang
               </Button>
             </div>
@@ -509,9 +503,9 @@ export function CheckOutModal({ isOpen, onClose, onSuccess, checkInTime }: Check
             onClick={handleSubmit}
             disabled={
               isLoading || isModelLoading ||
-              !photo || locationStatus === 'outside' || !isCheckOutAllowed()
+              !photo || locationStatus === 'outside' || (!user?.isFlexible && !isCheckOutAllowed())
             }
-            className="w-full bg-blue-600 hover:bg-blue-700"
+            className="w-full bg-blue-600 hover:bg-blue-700 font-bold cursor-pointer"
           >
             {isLoading ? <><Spinner className="mr-2 h-4 w-4" />Memproses...</> : 'Konfirmasi Check Out'}
           </Button>

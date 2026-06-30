@@ -13,6 +13,7 @@ function mapUser(data: any): User {
     locationId: data.location_id,
     supervisorId: data.supervisor_id,
     faceDescriptor: data.face_descriptor,
+    isFlexible: data.is_flexible,
     createdAt: data.created_at,
   };
 }
@@ -77,6 +78,7 @@ export async function updateUser(id: string, updates: Partial<User>) {
   if (updates.class !== undefined) mappedUpdates.class = updates.class;
   if (updates.nis !== undefined) mappedUpdates.nis = updates.nis;
   if (updates.supervisorId !== undefined) mappedUpdates.supervisor_id = updates.supervisorId;
+  if (updates.isFlexible !== undefined) mappedUpdates.is_flexible = updates.isFlexible;
 
   await supabase.from('users').update(mappedUpdates).eq('id', id);
 }

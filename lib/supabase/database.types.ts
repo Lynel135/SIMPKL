@@ -143,6 +143,7 @@ export interface Database {
           nis: string | null
           role: string
           supervisor_id: string | null
+          is_flexible: boolean
           updated_at: string | null
         }
         Insert: {
@@ -156,6 +157,7 @@ export interface Database {
           nis?: string | null
           role?: string
           supervisor_id?: string | null
+          is_flexible?: boolean
           updated_at?: string | null
         }
         Update: {
@@ -169,6 +171,7 @@ export interface Database {
           nis?: string | null
           role?: string
           supervisor_id?: string | null
+          is_flexible?: boolean
           updated_at?: string | null
         }
         Relationships: [
