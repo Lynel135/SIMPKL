@@ -12,6 +12,8 @@ export interface User {
   supervisorId?: string; // For students only (points to admin/super_admin)
   faceDescriptor?: number[] | number[][]; // For Face ID validation (1D or 2D array)
   isFlexible?: boolean; // For students only (flexible working hours)
+  customCheckInTime?: string | null; // e.g. "09:00"
+  customCheckOutTime?: string | null; // e.g. "16:00"
   createdAt: string;
 }
 

@@ -13,7 +13,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import {
   isWithinCheckInWindow, getCurrentTimeString, getCurrentDateString,
-  isWithinRadius, determineAttendanceStatus,
+  isWithinRadius, determineAttendanceStatus, getUserTimeWindows,
 } from '@/lib/helpers';
 import {
   getAttendanceByStudentAndDate, addAttendance, getLocationById, getSetting,
@@ -111,12 +111,12 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
     if (!isOpen) return;
     const tick = () => { 
       setCurrentTime(getCurrentTimeString()); 
-      setIsWithinWindow(user?.isFlexible ? true : isWithinCheckInWindow()); 
+      setIsWithinWindow(user?.isFlexible ? true : isWithinCheckInWindow(user)); 
     };
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [isOpen, user?.isFlexible]);
+  }, [isOpen, user]);
 
   // ── Validasi lokasi ───────────────────────────────────────────────────────
   useEffect(() => {
@@ -393,7 +393,7 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
       // ── Simpan Absensi ────────────────────────────────────────────────────
       let finalStatus: string = attendanceType;
       if (attendanceType === 'hadir') {
-        finalStatus = determineAttendanceStatus(getCurrentTimeString(), undefined, today, user.isFlexible);
+        finalStatus = determineAttendanceStatus(getCurrentTimeString(), undefined, today, user.isFlexible, user);
       } else {
         const requireApproval = await getSetting('require_leave_approval');
         if (requireApproval === 'true') {
@@ -405,7 +405,7 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
         studentId: user.id,
         date: today,
         checkInTime:  attendanceType === 'hadir' ? getCurrentTimeString() : undefined,
-        checkInPhoto: attendanceType === 'hadir' ? photo : (attachmentUrl ?? undefined),
+        checkInPhoto: attendanceType === 'hadir' ? (photo ?? undefined)  : (attachmentUrl ?? undefined),
         checkInLat:   attendanceType === 'hadir' ? (latitude  ?? undefined) : undefined,
         checkInLng:   attendanceType === 'hadir' ? (longitude ?? undefined) : undefined,
         status: finalStatus as any,
@@ -455,13 +455,13 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
           {/* Waktu */}
           <div className="p-3 bg-gray-50 rounded-lg">
             <p className="text-sm text-gray-600">Waktu: {currentTime}</p>
-            <p className={`text-sm font-semibold ${isWithinWindow ? 'text-green-600' : 'text-yellow-600'}`}>
-              {user?.isFlexible 
-                ? '✓ Fleksibel (Bebas Jam Kerja)' 
-                : isWithinWindow 
-                  ? '✓ Tepat waktu (07:00–08:00)' 
-                  : '⚠ Terlambat'}
-            </p>
+            {user?.isFlexible ? (
+              <p className="text-sm font-semibold text-green-600">✓ Fleksibel (Bebas Jam Kerja)</p>
+            ) : !isWithinWindow ? (
+              <p className="text-sm font-semibold text-yellow-600">
+                ⚠ Terlambat (Batas masuk: {getUserTimeWindows(user).checkInEnd})
+              </p>
+            ) : null}
           </div>
 
           {/* Tipe kehadiran */}

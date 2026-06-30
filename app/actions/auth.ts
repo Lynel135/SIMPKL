@@ -10,6 +10,8 @@ export async function createStudentAccount(data: {
   locationId: string;
   supervisorIds?: string[];
   isFlexible?: boolean;
+  customCheckInTime?: string | null;
+  customCheckOutTime?: string | null;
 }) {
   try {
     // 1. Create auth user via admin API (bypasses RLS & doesn't change session)
@@ -34,6 +36,8 @@ export async function createStudentAccount(data: {
       location_id: data.locationId,
       supervisor_id: data.supervisorIds && data.supervisorIds.length > 0 ? data.supervisorIds[0] : null,
       is_flexible: data.isFlexible ?? false,
+      custom_check_in_time: data.customCheckInTime ?? null,
+      custom_check_out_time: data.customCheckOutTime ?? null,
     });
 
     if (dbError) throw dbError;

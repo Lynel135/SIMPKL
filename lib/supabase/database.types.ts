@@ -144,6 +144,8 @@ export interface Database {
           role: string
           supervisor_id: string | null
           is_flexible: boolean
+          custom_check_in_time: string | null
+          custom_check_out_time: string | null
           updated_at: string | null
         }
         Insert: {
@@ -158,6 +160,8 @@ export interface Database {
           role?: string
           supervisor_id?: string | null
           is_flexible?: boolean
+          custom_check_in_time?: string | null
+          custom_check_out_time?: string | null
           updated_at?: string | null
         }
         Update: {
@@ -172,6 +176,8 @@ export interface Database {
           role?: string
           supervisor_id?: string | null
           is_flexible?: boolean
+          custom_check_in_time?: string | null
+          custom_check_out_time?: string | null
           updated_at?: string | null
         }
         Relationships: [

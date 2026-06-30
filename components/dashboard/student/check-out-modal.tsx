@@ -15,7 +15,7 @@ import { Spinner } from '@/components/ui/spinner';
 import {
   isWithinCheckOutWindow, isWithinLateCheckOutWindow, isCheckOutAllowed,
   getCurrentTimeString, getCurrentDateString,
-  isWithinRadius, determineAttendanceStatus,
+  isWithinRadius, determineAttendanceStatus, getUserTimeWindows, timeToMinutes,
 } from '@/lib/helpers';
 import {
   getAttendanceByStudentAndDate, updateAttendance, getLocationById,
@@ -100,13 +100,13 @@ export function CheckOutModal({ isOpen, onClose, onSuccess, checkInTime }: Check
     if (!isOpen) return;
     const tick = () => {
       setCurrentTime(getCurrentTimeString());
-      setIsOnTime(isWithinCheckOutWindow());
-      setIsLate(isWithinLateCheckOutWindow());
+      setIsOnTime(isWithinCheckOutWindow(user));
+      setIsLate(isWithinLateCheckOutWindow(user));
     };
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [isOpen]);
+  }, [isOpen, user]);
 
   // ── Validasi lokasi ───────────────────────────────────────────────────────
   useEffect(() => {
@@ -275,7 +275,7 @@ export function CheckOutModal({ isOpen, onClose, onSuccess, checkInTime }: Check
     if (locationStatus === 'outside') { setError('Lokasi Anda di luar jangkauan lokasi PKL.'); return; }
 
     // Validasi waktu — blokir jika siswa bukan tipe fleksibel dan waktu check-out sudah berakhir
-    if (!user.isFlexible && !isCheckOutAllowed()) {
+    if (!user.isFlexible && !isCheckOutAllowed(user)) {
       setError('Waktu check-out sudah berakhir (batas akhir 22:00). Silakan hubungi admin.');
       return;
     }
@@ -340,11 +340,11 @@ export function CheckOutModal({ isOpen, onClose, onSuccess, checkInTime }: Check
       }
 
       // ── Simpan Check-Out ──────────────────────────────────────────────────
-      const status = determineAttendanceStatus(existing.checkInTime, getCurrentTimeString(), today, user.isFlexible);
+      const status = determineAttendanceStatus(existing.checkInTime, getCurrentTimeString(), today, user.isFlexible, user);
 
       await updateAttendance(existing.id, {
         checkOutTime:  getCurrentTimeString(),
-        checkOutPhoto: photo,
+        checkOutPhoto: photo ?? undefined,
         checkOutLat:   latitude,
         checkOutLng:   longitude,
         status,
@@ -362,19 +362,27 @@ export function CheckOutModal({ isOpen, onClose, onSuccess, checkInTime }: Check
     }
   };
 
-  const checkOutWindowLabel = user?.isFlexible
-    ? '✓ Jam Kerja Fleksibel'
-    : isOnTime
-      ? '✓ Tepat waktu (16:00 – 16:30)'
-      : isLate
-        ? '⚠ Terlambat checkout (16:30 – 22:00) — status akan dicatat terlambat'
-        : '✗ Di luar jam check-out (batas 22:00)';
+  // ── Hitung label status untuk tampilan minimalis ─────────────────────────
+  const windows = getUserTimeWindows(user);
+  const now = new Date();
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  const startMinutes = timeToMinutes(windows.checkOutStart);
+  const endMinutes = timeToMinutes(windows.checkOutEnd);
+  const lateEndMinutes = timeToMinutes(windows.checkOutLateEnd);
 
-  const checkOutWindowColor = user?.isFlexible || isOnTime
-    ? 'text-green-600'
-    : isLate
-      ? 'text-yellow-600'
-      : 'text-red-600';
+  const isEarly = currentMinutes < startMinutes;
+  const isAfterLate = currentMinutes > lateEndMinutes;
+
+  let checkOutWarning: string | null = null;
+  if (!user?.isFlexible) {
+    if (isEarly) {
+      checkOutWarning = `⚠ Pulang Awal (Jam pulang: ${windows.checkOutStart})`;
+    } else if (isLate) {
+      checkOutWarning = `⚠ Terlambat Checkout (Batas tepat waktu: ${windows.checkOutEnd})`;
+    } else if (isAfterLate || !isCheckOutAllowed(user)) {
+      checkOutWarning = `✗ Di luar jam check-out (Batas akhir: ${windows.checkOutLateEnd})`;
+    }
+  }
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open && !isLoading) { stopCamera(); onClose(); } }}>
@@ -412,9 +420,16 @@ export function CheckOutModal({ isOpen, onClose, onSuccess, checkInTime }: Check
           {/* Waktu sekarang + status jendela */}
           <div className="p-3 bg-gray-50 rounded-lg">
             <p className="text-sm text-gray-600">Waktu: {currentTime}</p>
-            <p className={`text-sm font-semibold ${checkOutWindowColor}`}>
-              {checkOutWindowLabel}
-            </p>
+            {user?.isFlexible && (
+              <p className="text-sm font-semibold text-green-600">✓ Jam Kerja Fleksibel</p>
+            )}
+            {!user?.isFlexible && checkOutWarning && (
+              <p className={`text-sm font-semibold ${
+                checkOutWarning.startsWith('✗') ? 'text-red-600' : 'text-yellow-600'
+              }`}>
+                {checkOutWarning}
+              </p>
+            )}
           </div>
 
           {/* Lokasi */}
@@ -503,7 +518,7 @@ export function CheckOutModal({ isOpen, onClose, onSuccess, checkInTime }: Check
             onClick={handleSubmit}
             disabled={
               isLoading || isModelLoading ||
-              !photo || locationStatus === 'outside' || (!user?.isFlexible && !isCheckOutAllowed())
+              !photo || locationStatus === 'outside' || (!user?.isFlexible && !isCheckOutAllowed(user))
             }
             className="w-full bg-blue-600 hover:bg-blue-700 font-bold cursor-pointer"
           >

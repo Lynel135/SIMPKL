@@ -45,6 +45,8 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
   const [departmentId, setDepartmentId] = useState('');
   const [supervisorIds, setSupervisorIds] = useState<string[]>([]);
   const [isFlexible, setIsFlexible] = useState(false);
+  const [customCheckInTime, setCustomCheckInTime] = useState('');
+  const [customCheckOutTime, setCustomCheckOutTime] = useState('');
 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
@@ -62,6 +64,8 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
         setStudentClass(student.class || '');
         setLocationId(student.locationId || '');
         setIsFlexible(student.isFlexible || false);
+        setCustomCheckInTime(student.customCheckInTime || '');
+        setCustomCheckOutTime(student.customCheckOutTime || '');
 
         // Muat data department siswa
         import('@/lib/api-monitoring').then(m => {
@@ -86,6 +90,8 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
         setDepartmentId('');
         setSupervisorIds([]);
         setIsFlexible(false);
+        setCustomCheckInTime('');
+        setCustomCheckOutTime('');
       }
       setError('');
     }
@@ -115,6 +121,8 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
           locationId,
           supervisorId: supervisorIds.length > 0 ? supervisorIds[0] : (null as any),
           isFlexible,
+          customCheckInTime: customCheckInTime.trim() || null,
+          customCheckOutTime: customCheckOutTime.trim() || null,
         });
 
         await assignStudentSupervisorsByUserIds(student.id, supervisorIds);
@@ -139,6 +147,8 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
           locationId,
           supervisorIds: supervisorIds,
           isFlexible,
+          customCheckInTime: customCheckInTime.trim() || null,
+          customCheckOutTime: customCheckOutTime.trim() || null,
         });
 
         if (!result.success) throw new Error(result.error);
@@ -232,7 +242,13 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
               type="checkbox"
               id="is-flexible-checkbox"
               checked={isFlexible}
-              onChange={(e) => setIsFlexible(e.target.checked)}
+              onChange={(e) => {
+                setIsFlexible(e.target.checked);
+                if (e.target.checked) {
+                  setCustomCheckInTime('');
+                  setCustomCheckOutTime('');
+                }
+              }}
               disabled={isLoading}
               className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 h-4 w-4 cursor-pointer mt-0.5"
             />
@@ -248,6 +264,34 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
               </p>
             </div>
           </div>
+
+          {/* Custom Working Hours */}
+          {!isFlexible && (
+            <div className="grid grid-cols-2 gap-3 border border-gray-150 dark:border-gray-800 rounded-lg p-3 bg-gray-50/50 dark:bg-gray-900/25">
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-gray-600 dark:text-gray-400">Jam Masuk Kustom</label>
+                <Input
+                  type="time"
+                  value={customCheckInTime}
+                  onChange={(e) => setCustomCheckInTime(e.target.value)}
+                  disabled={isLoading}
+                  className="h-8 text-xs bg-white dark:bg-gray-950"
+                />
+                <p className="text-[10px] text-gray-400">Kosongkan untuk default (08:00)</p>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-gray-600 dark:text-gray-400">Jam Pulang Kustom</label>
+                <Input
+                  type="time"
+                  value={customCheckOutTime}
+                  onChange={(e) => setCustomCheckOutTime(e.target.value)}
+                  disabled={isLoading}
+                  className="h-8 text-xs bg-white dark:bg-gray-950"
+                />
+                <p className="text-[10px] text-gray-400">Kosongkan untuk default (14:15)</p>
+              </div>
+            </div>
+          )}
 
           <div className="space-y-2">
             <label className="text-sm font-medium text-gray-700">Guru Pembimbing (Bisa pilih lebih dari 1)</label>

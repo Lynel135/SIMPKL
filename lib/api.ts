@@ -14,6 +14,8 @@ function mapUser(data: any): User {
     supervisorId: data.supervisor_id,
     faceDescriptor: data.face_descriptor,
     isFlexible: data.is_flexible,
+    customCheckInTime: data.custom_check_in_time,
+    customCheckOutTime: data.custom_check_out_time,
     createdAt: data.created_at,
   };
 }
@@ -79,6 +81,8 @@ export async function updateUser(id: string, updates: Partial<User>) {
   if (updates.nis !== undefined) mappedUpdates.nis = updates.nis;
   if (updates.supervisorId !== undefined) mappedUpdates.supervisor_id = updates.supervisorId;
   if (updates.isFlexible !== undefined) mappedUpdates.is_flexible = updates.isFlexible;
+  if (updates.customCheckInTime !== undefined) mappedUpdates.custom_check_in_time = updates.customCheckInTime;
+  if (updates.customCheckOutTime !== undefined) mappedUpdates.custom_check_out_time = updates.customCheckOutTime;
 
   await supabase.from('users').update(mappedUpdates).eq('id', id);
 }
