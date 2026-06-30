@@ -7,3 +7,4 @@ add new rules template journals
 fix auth
 fix bug periods
 fix camera
+add custom checkin
