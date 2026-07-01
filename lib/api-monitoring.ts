@@ -414,21 +414,22 @@ export async function getStudentPKLAssignment(studentId: string): Promise<PKLAss
     .from('pkl_assignments')
     .select('*, students(*, users(*)), teachers(*, users(*))')
     .eq('student_id', studentId)
-    .maybeSingle();
+    .limit(1);
   if (error) throw error;
-  if (!data) return null;
+  if (!data || data.length === 0) return null;
+  const first = data[0];
   return {
-    id: data.id,
-    studentId: data.student_id,
-    teacherId: data.teacher_id,
-    companyName: data.company_name,
-    startDate: data.start_date,
-    endDate: data.end_date,
-    status: data.status as any,
-    createdAt: data.created_at || '',
-    updatedAt: data.updated_at || '',
-    studentName: ((data.students as any)?.users as any)?.full_name || 'Siswa',
-    teacherName: ((data.teachers as any)?.users as any)?.full_name || 'Guru'
+    id: first.id,
+    studentId: first.student_id,
+    teacherId: first.teacher_id,
+    companyName: first.company_name,
+    startDate: first.start_date,
+    endDate: first.end_date,
+    status: first.status as any,
+    createdAt: first.created_at || '',
+    updatedAt: first.updated_at || '',
+    studentName: ((first.students as any)?.users as any)?.full_name || 'Siswa',
+    teacherName: ((first.teachers as any)?.users as any)?.full_name || 'Guru'
   };
 }
 
