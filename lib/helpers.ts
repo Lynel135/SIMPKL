@@ -40,6 +40,11 @@ interface UserTimeConfig {
   customCheckOutTime?: string | null;
 }
 
+interface LocationTimeConfig {
+  customCheckInTime?: string | null;
+  customCheckOutTime?: string | null;
+}
+
 export interface UserTimeWindows {
   checkInStart: string;
   checkInEnd: string;
@@ -50,11 +55,15 @@ export interface UserTimeWindows {
 
 /**
  * Computes dynamic check-in and check-out windows for a student based on:
- * - Custom Check-In / Check-Out time if set
+ * - Custom Check-In / Check-Out time per-student if set
+ * - Custom Check-In / Check-Out time per-location if set and no per-student time is set
  * - Friday rules (check-out opens at 12:00)
  * - Standard default times (check-in end at 08:00, check-out start at 14:15)
  */
-export function getUserTimeWindows(user?: UserTimeConfig | null): UserTimeWindows {
+export function getUserTimeWindows(
+  user?: UserTimeConfig | null,
+  location?: LocationTimeConfig | null
+): UserTimeWindows {
   const isFriday = new Date().getDay() === 5;
   
   // Default values
@@ -64,9 +73,16 @@ export function getUserTimeWindows(user?: UserTimeConfig | null): UserTimeWindow
   if (user) {
     if (user.customCheckInTime) {
       checkInEnd = user.customCheckInTime;
+    } else if (location?.customCheckInTime) {
+      checkInEnd = location.customCheckInTime;
     }
-    if (!isFriday && user.customCheckOutTime) {
-      checkOutStart = user.customCheckOutTime;
+
+    if (!isFriday) {
+      if (user.customCheckOutTime) {
+        checkOutStart = user.customCheckOutTime;
+      } else if (location?.customCheckOutTime) {
+        checkOutStart = location.customCheckOutTime;
+      }
     }
   }
 
@@ -87,8 +103,8 @@ export function getUserTimeWindows(user?: UserTimeConfig | null): UserTimeWindow
 /**
  * Validate if current time is within check-in window
  */
-export function isWithinCheckInWindow(user?: UserTimeConfig | null): boolean {
-  const windows = getUserTimeWindows(user);
+export function isWithinCheckInWindow(user?: UserTimeConfig | null, location?: LocationTimeConfig | null): boolean {
+  const windows = getUserTimeWindows(user, location);
   const now = new Date();
   const currentMinutes = now.getHours() * 60 + now.getMinutes();
   const startMinutes = timeToMinutes(windows.checkInStart);
@@ -99,8 +115,8 @@ export function isWithinCheckInWindow(user?: UserTimeConfig | null): boolean {
 /**
  * Validate if current time is within ON-TIME check-out window
  */
-export function isWithinCheckOutWindow(user?: UserTimeConfig | null): boolean {
-  const windows = getUserTimeWindows(user);
+export function isWithinCheckOutWindow(user?: UserTimeConfig | null, location?: LocationTimeConfig | null): boolean {
+  const windows = getUserTimeWindows(user, location);
   const now = new Date();
   const currentMinutes = now.getHours() * 60 + now.getMinutes();
   const startMinutes = timeToMinutes(windows.checkOutStart);
@@ -111,8 +127,8 @@ export function isWithinCheckOutWindow(user?: UserTimeConfig | null): boolean {
 /**
  * Validate if current time is within LATE check-out window
  */
-export function isWithinLateCheckOutWindow(user?: UserTimeConfig | null): boolean {
-  const windows = getUserTimeWindows(user);
+export function isWithinLateCheckOutWindow(user?: UserTimeConfig | null, location?: LocationTimeConfig | null): boolean {
+  const windows = getUserTimeWindows(user, location);
   const now = new Date();
   const currentMinutes = now.getHours() * 60 + now.getMinutes();
   const onTimeEndMinutes = timeToMinutes(windows.checkOutEnd);
@@ -123,8 +139,8 @@ export function isWithinLateCheckOutWindow(user?: UserTimeConfig | null): boolea
 /**
  * Returns true if check-out is still allowed (either on-time or late window)
  */
-export function isCheckOutAllowed(user?: UserTimeConfig | null): boolean {
-  return isWithinCheckOutWindow(user) || isWithinLateCheckOutWindow(user);
+export function isCheckOutAllowed(user?: UserTimeConfig | null, location?: LocationTimeConfig | null): boolean {
+  return isWithinCheckOutWindow(user, location) || isWithinLateCheckOutWindow(user, location);
 }
 
 /**
@@ -172,7 +188,8 @@ export function determineAttendanceStatus(
   checkOutTime: string | undefined,
   date: string,
   isFlexible: boolean = false,
-  user?: UserTimeConfig | null
+  user?: UserTimeConfig | null,
+  location?: LocationTimeConfig | null
 ): AttendanceStatus {
   // No check-in = absent
   if (!checkInTime) {
@@ -192,7 +209,7 @@ export function determineAttendanceStatus(
     return 'no_checkout';
   }
 
-  const windows = getUserTimeWindows(user);
+  const windows = getUserTimeWindows(user, location);
   const checkInMinutes = timeToMinutes(checkInTime);
   const checkInEndMinutes = timeToMinutes(windows.checkInEnd);
 
@@ -218,9 +235,9 @@ export function determineAttendanceStatus(
 export type DetailedCheckInStatus = 'on_time' | 'late' | 'absent';
 export type DetailedCheckOutStatus = 'on_time' | 'late' | 'early' | 'no_checkout';
 
-export function getDetailedCheckInStatus(checkInTime: string | null | undefined, user?: UserTimeConfig | null): DetailedCheckInStatus {
+export function getDetailedCheckInStatus(checkInTime: string | null | undefined, user?: UserTimeConfig | null, location?: LocationTimeConfig | null): DetailedCheckInStatus {
   if (!checkInTime) return 'absent';
-  const windows = getUserTimeWindows(user);
+  const windows = getUserTimeWindows(user, location);
   const checkInMinutes = timeToMinutes(checkInTime);
   const checkInEndMinutes = timeToMinutes(windows.checkInEnd);
   
@@ -228,9 +245,9 @@ export function getDetailedCheckInStatus(checkInTime: string | null | undefined,
   return 'late';
 }
 
-export function getDetailedCheckOutStatus(checkOutTime: string | null | undefined, user?: UserTimeConfig | null): DetailedCheckOutStatus {
+export function getDetailedCheckOutStatus(checkOutTime: string | null | undefined, user?: UserTimeConfig | null, location?: LocationTimeConfig | null): DetailedCheckOutStatus {
   if (!checkOutTime) return 'no_checkout';
-  const windows = getUserTimeWindows(user);
+  const windows = getUserTimeWindows(user, location);
   const checkOutMinutes = timeToMinutes(checkOutTime);
   const checkOutStartMinutes = timeToMinutes(windows.checkOutStart);
   const checkOutEndMinutes = timeToMinutes(windows.checkOutEnd);

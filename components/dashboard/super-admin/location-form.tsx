@@ -44,6 +44,8 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
   );
   const [type, setType] = useState<'onsite' | 'remote'>(location?.type || 'onsite');
   const [mapUrl, setMapUrl] = useState(location?.mapUrl || '');
+  const [customCheckInTime, setCustomCheckInTime] = useState(location?.customCheckInTime || '');
+  const [customCheckOutTime, setCustomCheckOutTime] = useState(location?.customCheckOutTime || '');
   const [isLoading, setIsLoading] = useState(false);
   const [isGettingLocation, setIsGettingLocation] = useState(false);
   const [loadingState, setLoadingState] = useState('');
@@ -83,6 +85,8 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
         setRadius(location.radius != null ? String(location.radius) : '500');
         setType(location.type || 'onsite');
         setMapUrl(location.mapUrl || '');
+        setCustomCheckInTime(location.customCheckInTime || '');
+        setCustomCheckOutTime(location.customCheckOutTime || '');
       } else {
         // Reset form saat Tambah Baru
         setName('');
@@ -91,6 +95,8 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
         setRadius('500');
         setType('onsite');
         setMapUrl('');
+        setCustomCheckInTime('');
+        setCustomCheckOutTime('');
       }
       setError('');
       setLoadingState('');
@@ -171,6 +177,8 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
               radius: parseInt(radius),
               mapUrl: mapUrl.trim() || undefined,
               type,
+              customCheckInTime: customCheckInTime.trim() || null,
+              customCheckOutTime: customCheckOutTime.trim() || null,
             }
           : {
               name: name.trim(),
@@ -179,6 +187,8 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
               radius: 0,     // sentinel — DB NOT NULL, tidak digunakan untuk remote
               mapUrl: mapUrl.trim() || undefined,
               type,
+              customCheckInTime: customCheckInTime.trim() || null,
+              customCheckOutTime: customCheckOutTime.trim() || null,
             };
 
       setLoadingState('Mengirim data ke database...');
@@ -360,6 +370,31 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
               onChange={(e) => setMapUrl(e.target.value)}
               disabled={isLoading}
             />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 border border-gray-150 dark:border-gray-800 rounded-lg p-3 bg-gray-50/50 dark:bg-gray-900/25">
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-gray-600 dark:text-gray-400">Jam Masuk Kustom Lokasi</label>
+              <Input
+                type="time"
+                value={customCheckInTime}
+                onChange={(e) => setCustomCheckInTime(e.target.value)}
+                disabled={isLoading}
+                className="h-8 text-xs bg-white dark:bg-gray-950"
+              />
+              <p className="text-[10px] text-gray-400">Default: 08:00</p>
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-gray-600 dark:text-gray-400">Jam Pulang Kustom Lokasi</label>
+              <Input
+                type="time"
+                value={customCheckOutTime}
+                onChange={(e) => setCustomCheckOutTime(e.target.value)}
+                disabled={isLoading}
+                className="h-8 text-xs bg-white dark:bg-gray-950"
+              />
+              <p className="text-[10px] text-gray-400">Default: 14:15</p>
+            </div>
           </div>
 
           <div className="flex gap-2 pt-4">

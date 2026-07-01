@@ -81,6 +81,8 @@ export interface Database {
           name: string
           radius: number
           type: string
+          custom_check_in_time: string | null
+          custom_check_out_time: string | null
           updated_at: string | null
         }
         Insert: {
@@ -92,6 +94,8 @@ export interface Database {
           name: string
           radius?: number
           type?: string
+          custom_check_in_time?: string | null
+          custom_check_out_time?: string | null
           updated_at?: string | null
         }
         Update: {
@@ -103,6 +107,8 @@ export interface Database {
           name?: string
           radius?: number
           type?: string
+          custom_check_in_time?: string | null
+          custom_check_out_time?: string | null
           updated_at?: string | null
         }
         Relationships: []

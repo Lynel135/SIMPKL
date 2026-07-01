@@ -29,6 +29,8 @@ function mapLocation(data: any): Location {
     radius: data.radius,
     mapUrl: data.map_url,
     type: data.type as any,
+    customCheckInTime: data.custom_check_in_time,
+    customCheckOutTime: data.custom_check_out_time,
     createdAt: data.created_at,
   };
 }
@@ -118,6 +120,8 @@ export async function addLocation(location: Partial<Location>) {
     radius: location.radius ?? 0,
     type: location.type,
     map_url: location.mapUrl ?? null,
+    custom_check_in_time: location.customCheckInTime ?? null,
+    custom_check_out_time: location.customCheckOutTime ?? null,
   }).select();
   if (error) throw new Error(error.message);
 }
@@ -131,6 +135,8 @@ export async function updateLocation(id: string, updates: Partial<Location>) {
   if (updates.mapUrl !== undefined) mapped.map_url = updates.mapUrl ?? null;
   if ('radius' in updates) mapped.radius = updates.radius ?? 0;
   if (updates.type !== undefined) mapped.type = updates.type;
+  if (updates.customCheckInTime !== undefined) mapped.custom_check_in_time = updates.customCheckInTime;
+  if (updates.customCheckOutTime !== undefined) mapped.custom_check_out_time = updates.customCheckOutTime;
 
   const { error } = await supabase.from('locations').update(mapped).eq('id', id);
   if (error) throw new Error(error.message);

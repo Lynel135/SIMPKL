@@ -24,7 +24,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { cn } from '@/lib/utils';
-import { uploadJournalFile } from '@/lib/api-monitoring';
+import { Location } from '@/lib/types';
 import {
   loadFaceModel, detectFace, extractFaceDescriptor,
   compareFaceDescriptors, enhanceLowLightFrame, DESCRIPTOR_LENGTH,
@@ -69,6 +69,9 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
   // Setting: apakah Face ID terdaftar wajib dicocokkan
   const [requireFaceId,  setRequireFaceId]  = useState(false);
 
+  // Lokasi user loaded dari DB
+  const [userLocation,   setUserLocation]   = useState<Location | null>(null);
+
   // State pembimbing adaptif sementara (disimpan setelah verifikasi capture berhasil)
   const [tempFaceUpdate, setTempFaceUpdate] = useState<{ currentDesc: Float32Array; matchedIndex: number } | null>(null);
 
@@ -82,20 +85,26 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
       .finally(() => setIsModelLoading(false));
   }, [isOpen, isModelReady, isModelLoading]);
 
-  // ── Reset saat dibuka ─────────────────────────────────────────────────────
+  // ── Reset & Load Location saat dibuka ─────────────────────────────────────
   useEffect(() => {
     if (isOpen) {
       setError(''); setMessage(''); setPhoto(null); setTempFaceUpdate(null);
       setAttendanceType('hadir'); setReason('');
       setLocationStatus('checking'); setLatitude(null); setLongitude(null);
       setIsCameraOpen(false); setIsUploading(false); setAttachmentUrl(null); setIsDragging(false);
-      setFileName(null);
+      setFileName(null); setUserLocation(null);
+      
       // Ambil setting require_face_id saat modal dibuka
       getSetting('require_face_id').then((val) => {
         setRequireFaceId(val === 'true');
       }).catch(() => setRequireFaceId(false));
+
+      // Load location detail murid
+      if (user?.locationId) {
+        getLocationById(user.locationId).then(setUserLocation).catch(console.error);
+      }
     }
-  }, [isOpen]);
+  }, [isOpen, user?.locationId]);
 
   // ── Geolocation ──────────────────────────────────────────────────────────
   useEffect(() => {
@@ -111,28 +120,26 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
     if (!isOpen) return;
     const tick = () => { 
       setCurrentTime(getCurrentTimeString()); 
-      setIsWithinWindow(user?.isFlexible ? true : isWithinCheckInWindow(user)); 
+      setIsWithinWindow(user?.isFlexible ? true : isWithinCheckInWindow(user, userLocation)); 
     };
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [isOpen, user]);
+  }, [isOpen, user, userLocation]);
 
   // ── Validasi lokasi ───────────────────────────────────────────────────────
   useEffect(() => {
-    if (!user?.locationId || !latitude || !longitude || attendanceType !== 'hadir') return;
-    getLocationById(user.locationId).then((loc) => {
-      if (!loc)                  { setLocationStatus('outside'); return; }
-      if (loc.type === 'remote') { setLocationStatus('within');  return; }
-      // Guard: jika lokasi onsite tapi koordinat null (data tidak konsisten), anggap di luar
-      if (loc.latitude == null || loc.longitude == null || loc.radius == null) {
-        setLocationStatus('outside');
-        return;
-      }
-      const ok = isWithinRadius(latitude, longitude, loc.latitude, loc.longitude, loc.radius);
-      setLocationStatus(ok ? 'within' : 'outside');
-    }).catch(() => setLocationStatus('outside'));
-  }, [user?.locationId, latitude, longitude, attendanceType]);
+    if (!userLocation || !latitude || !longitude || attendanceType !== 'hadir') return;
+    const loc = userLocation;
+    if (loc.type === 'remote') { setLocationStatus('within');  return; }
+    // Guard: jika lokasi onsite tapi koordinat null (data tidak konsisten), anggap di luar
+    if (loc.latitude == null || loc.longitude == null || loc.radius == null) {
+      setLocationStatus('outside');
+      return;
+    }
+    const ok = isWithinRadius(latitude, longitude, loc.latitude, loc.longitude, loc.radius);
+    setLocationStatus(ok ? 'within' : 'outside');
+  }, [userLocation, latitude, longitude, attendanceType]);
 
   // ── Kamera ────────────────────────────────────────────────────────────────
   const stopCamera = useCallback(() => {
@@ -192,17 +199,11 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
     };
   }, [shouldActiveCamera, selectedDeviceId, stopCamera]);
 
-  // ── Ambil foto (Sekaligus Verifikasi Wajah Instan) ───────────────────────
-  const capturePhoto = useCallback(async () => {
+  // ── Ambil foto (Instan Tanpa Lag) ──────────────────────────────────────────
+  const capturePhoto = useCallback(() => {
     const video  = videoRef.current;
     const canvas = canvasRef.current;
     if (!video || !canvas) return;
-
-    setIsLoading(true);
-    setError('');
-    setMessage('Menganalisis wajah...');
-    setPhoto(null);
-    setTempFaceUpdate(null);
 
     try {
       canvas.width  = video.videoWidth  || 640;
@@ -210,76 +211,13 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
       const ctx = canvas.getContext('2d')!;
       ctx.drawImage(video, 0, 0);
       const capturedPhoto = canvas.toDataURL('image/jpeg', 0.9);
-
-      // Verifikasi wajah langsung dari canvas
-      const enhanced = enhanceLowLightFrame(canvas);
-
-      // 1. Deteksi wajah (wajib minimal 70% confidence)
-      const detection = await detectFace(enhanced);
-      if (!detection.detected) {
-        throw new Error('Wajah tidak terdeteksi. Pastikan pencahayaan cukup dan wajah terlihat jelas di kamera.');
-      }
-      if (detection.confidence < 0.7) {
-        throw new Error(`Deteksi wajah kurang yakin (${(detection.confidence * 100).toFixed(0)}%). Minimal 70% — foto ulang dengan cahaya lebih baik.`);
-      }
-
-      // 2. Jika requireFaceId = true -> Pencocokan Face ID terdaftar
-      if (requireFaceId) {
-        if (!user?.faceDescriptor) {
-          throw new Error('Face ID belum terdaftar. Hubungi Admin untuk registrasi wajah.');
-        }
-
-        // Validasi format descriptor
-        const saved = user.faceDescriptor;
-        const isMultiTemplate = Array.isArray(saved) && saved.length > 0 && Array.isArray(saved[0]);
-        if (isMultiTemplate) {
-          const templates = saved as number[][];
-          if (templates.some(t => t.length !== DESCRIPTOR_LENGTH)) {
-            throw new Error('Data Face ID tidak kompatibel. Minta Admin untuk registrasi ulang.');
-          }
-        } else {
-          const flatSaved = saved as number[];
-          if (flatSaved.length !== DESCRIPTOR_LENGTH) {
-            throw new Error('Data Face ID lama tidak kompatibel. Minta Admin untuk registrasi ulang.');
-          }
-        }
-
-        const currentDesc = await extractFaceDescriptor(enhanced);
-        if (!currentDesc) {
-          throw new Error('Gagal mengekstrak data wajah. Silakan coba lagi.');
-        }
-
-        const { distance: dist, matchedIndex } = compareFaceDescriptors(currentDesc, user.faceDescriptor);
-        if (dist > FACE_MATCH_THRESHOLD) {
-          throw new Error(`Verifikasi gagal — wajah tidak cocok (skor: ${dist.toFixed(3)}). Pastikan pencahayaan cukup.`);
-        }
-
-        setMessage(`✓ Wajah terverifikasi cocok! (skor: ${dist.toFixed(3)}, conf: ${(detection.confidence * 100).toFixed(0)}%)`);
-        setTempFaceUpdate({ currentDesc, matchedIndex });
-      } else {
-        setMessage(`✓ Wajah terdeteksi (conf: ${(detection.confidence * 100).toFixed(0)}%)`);
-
-        // Adaptive learning opsional jika user punya descriptor
-        if (user?.faceDescriptor) {
-          const currentDesc = await extractFaceDescriptor(enhanced);
-          if (currentDesc) {
-            const { distance: dist, matchedIndex } = compareFaceDescriptors(currentDesc, user.faceDescriptor);
-            if (dist <= FACE_MATCH_THRESHOLD) {
-              setTempFaceUpdate({ currentDesc, matchedIndex });
-            }
-          }
-        }
-      }
-
-      // Jika berhasil lolos semua verifikasi, set photo state
       setPhoto(capturedPhoto);
+      setError('');
+      setMessage('');
     } catch (err: any) {
-      setError(err.message || 'Gagal memproses wajah.');
-      setPhoto(null);
-    } finally {
-      setIsLoading(false);
+      setError('Gagal menangkap gambar dari kamera.');
     }
-  }, [user, requireFaceId]);
+  }, []);
 
   const handleUploadPhoto = async (base64Data: string) => {
     setError('');
@@ -334,7 +272,7 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
     }
   };
 
-  // ── Submit ────────────────────────────────────────────────────────────────
+  // ── Submit & Verifikasi Wajah ─────────────────────────────────────────────
   const handleSubmit = async () => {
     if (!user) { setError('Data user tidak ditemukan.'); return; }
 
@@ -348,6 +286,9 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
     }
 
     setIsLoading(true);
+    setError('');
+    setMessage('');
+
     try {
       const today = getCurrentDateString();
       const existing = await getAttendanceByStudentAndDate(user.id, today);
@@ -357,10 +298,101 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
         return;
       }
 
-      // Verifikasi wajah sudah dilakukan di capturePhoto, sekarang langsung trigger pembelajaran adaptif jika ada
-      if (attendanceType === 'hadir' && tempFaceUpdate) {
+      let tempUpdate = null;
+
+      // ── Verifikasi Wajah (Dilakukan saat submit konfirmasi) ──────────────────
+      if (attendanceType === 'hadir' && photo) {
+        setMessage('Memverifikasi wajah...');
+
+        const canvas = canvasRef.current;
+        if (!canvas) { setError('Canvas tidak tersedia.'); setIsLoading(false); return; }
+
+        const imgEl = new Image();
+        imgEl.src = photo;
+        await new Promise<void>((res) => { imgEl.onload = () => res(); });
+
+        const photoCanvas = document.createElement('canvas');
+        photoCanvas.width  = imgEl.naturalWidth  || canvas.width;
+        photoCanvas.height = imgEl.naturalHeight || canvas.height;
+        photoCanvas.getContext('2d')!.drawImage(imgEl, 0, 0);
+
+        const enhanced = enhanceLowLightFrame(photoCanvas);
+
+        // 1. Deteksi Wajah (confidence min 70%)
+        const detection = await detectFace(enhanced);
+        if (!detection.detected) {
+          setError('Wajah tidak terdeteksi. Pastikan pencahayaan cukup dan wajah terlihat jelas di foto.');
+          setIsLoading(false);
+          return;
+        }
+        if (detection.confidence < 0.7) {
+          setError(`Deteksi wajah kurang yakin (${(detection.confidence * 100).toFixed(0)}%). Minimal 70% — foto ulang dengan cahaya lebih baik.`);
+          setIsLoading(false);
+          return;
+        }
+
+        // 2. Jika requireFaceId = true -> Validasi descriptor wajah
+        if (requireFaceId) {
+          if (!user.faceDescriptor) {
+            setError('Face ID belum terdaftar. Hubungi Admin untuk registrasi wajah.');
+            setIsLoading(false);
+            return;
+          }
+
+          const saved = user.faceDescriptor;
+          const isMultiTemplate = Array.isArray(saved) && saved.length > 0 && Array.isArray(saved[0]);
+          if (isMultiTemplate) {
+            const templates = saved as number[][];
+            if (templates.some(t => t.length !== DESCRIPTOR_LENGTH)) {
+              setError('Data Face ID tidak kompatibel. Minta Admin untuk registrasi ulang.');
+              setIsLoading(false);
+              return;
+            }
+          } else {
+            const flatSaved = saved as number[];
+            if (flatSaved.length !== DESCRIPTOR_LENGTH) {
+              setError('Data Face ID lama tidak kompatibel. Minta Admin untuk registrasi ulang.');
+              setIsLoading(false);
+              return;
+            }
+          }
+
+          const currentDesc = await extractFaceDescriptor(enhanced);
+          if (!currentDesc) {
+            setError('Gagal mengekstrak data wajah. Coba foto ulang.');
+            setIsLoading(false);
+            return;
+          }
+
+          const { distance: dist, matchedIndex } = compareFaceDescriptors(currentDesc, user.faceDescriptor);
+          if (dist > FACE_MATCH_THRESHOLD) {
+            setError(`Verifikasi gagal — wajah tidak cocok (skor: ${dist.toFixed(3)}). Pastikan pencahayaan cukup.`);
+            setIsLoading(false);
+            return;
+          }
+
+          setMessage(`✓ Wajah cocok! (skor: ${dist.toFixed(3)})`);
+          tempUpdate = { currentDesc, matchedIndex };
+        } else {
+          // Deteksi wajah saja jika require_face_id false
+          setMessage(`✓ Wajah terdeteksi (conf: ${(detection.confidence * 100).toFixed(0)}%)`);
+
+          if (user.faceDescriptor) {
+            const currentDesc = await extractFaceDescriptor(enhanced);
+            if (currentDesc) {
+              const { distance: dist, matchedIndex } = compareFaceDescriptors(currentDesc, user.faceDescriptor);
+              if (dist <= FACE_MATCH_THRESHOLD) {
+                tempUpdate = { currentDesc, matchedIndex };
+              }
+            }
+          }
+        }
+      }
+
+      // Pembelajaran Adaptif
+      if (attendanceType === 'hadir' && tempUpdate) {
         try {
-          const { currentDesc, matchedIndex } = tempFaceUpdate;
+          const { currentDesc, matchedIndex } = tempUpdate;
           let updatedFaceDescriptor = user.faceDescriptor;
           if (Array.isArray(updatedFaceDescriptor)) {
             const isMulti = Array.isArray(updatedFaceDescriptor[0]);
@@ -393,7 +425,7 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
       // ── Simpan Absensi ────────────────────────────────────────────────────
       let finalStatus: string = attendanceType;
       if (attendanceType === 'hadir') {
-        finalStatus = determineAttendanceStatus(getCurrentTimeString(), undefined, today, user.isFlexible, user);
+        finalStatus = determineAttendanceStatus(getCurrentTimeString(), undefined, today, user.isFlexible, user, userLocation);
       } else {
         const requireApproval = await getSetting('require_leave_approval');
         if (requireApproval === 'true') {
@@ -459,7 +491,7 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
               <p className="text-sm font-semibold text-green-600">✓ Fleksibel (Bebas Jam Kerja)</p>
             ) : !isWithinWindow ? (
               <p className="text-sm font-semibold text-yellow-600">
-                ⚠ Terlambat (Batas masuk: {getUserTimeWindows(user).checkInEnd})
+                ⚠ Terlambat (Batas masuk: {getUserTimeWindows(user, userLocation).checkInEnd})
               </p>
             ) : null}
           </div>
@@ -530,20 +562,11 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
                 <Button 
                   type="button" 
                   onClick={capturePhoto} 
-                  disabled={isLoading || isModelLoading}
+                  disabled={isLoading}
                   className="w-full font-semibold cursor-pointer" 
                   variant="outline"
                 >
-                  {isLoading ? (
-                    <>
-                      <Spinner className="mr-2 h-4 w-4 animate-spin text-blue-600" />
-                      Memverifikasi...
-                    </>
-                  ) : (
-                    <>
-                      <Camera className="h-4 w-4 mr-2" />Ambil Foto
-                    </>
-                  )}
+                  <Camera className="h-4 w-4 mr-2" />Ambil Foto
                 </Button>
               </div>
 
@@ -746,13 +769,13 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
             type="button"
             onClick={handleSubmit}
             disabled={
-              isLoading || isModelLoading || isUploading ||
+              isLoading || isUploading ||
               (attendanceType === 'hadir' && (!photo || locationStatus === 'outside')) ||
               (attendanceType !== 'hadir' && (!reason.trim() || isCameraOpen))
             }
             className="w-full bg-blue-600 hover:bg-blue-700 font-bold cursor-pointer"
           >
-            {isLoading ? <><Spinner className="mr-2 h-4 w-4" />Memproses...</> : 'Konfirmasi Check In'}
+            {isLoading ? <><Spinner className="mr-2 h-4 w-4 animate-spin" />Memproses...</> : 'Konfirmasi Check In'}
           </Button>
         </div>
       </DialogContent>

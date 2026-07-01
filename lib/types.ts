@@ -48,6 +48,8 @@ export interface Location {
   radius?: number | null;     // null untuk tipe remote
   mapUrl?: string;
   type: LocationType;
+  customCheckInTime?: string | null;
+  customCheckOutTime?: string | null;
   createdAt: string;
 }
 
