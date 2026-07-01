@@ -8,3 +8,4 @@ fix auth
 fix bug periods
 fix camera
 add custom checkin
+add fitur
