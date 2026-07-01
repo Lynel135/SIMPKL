@@ -120,3 +120,21 @@ export async function updateFaceDescriptorAction(userId: string, descriptor: num
     return { success: false, error: err.message || 'Gagal menyimpan Face ID' };
   }
 }
+
+export async function changeUserPasswordByAdmin(userId: string, newPassword: string) {
+  try {
+    if (newPassword.length < 6) {
+      throw new Error('Password baru minimal 6 karakter.');
+    }
+
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(userId, {
+      password: newPassword
+    });
+
+    if (error) throw error;
+    return { success: true, message: 'Password user berhasil diubah!' };
+  } catch (err: any) {
+    console.error('Error changing user password by admin:', err);
+    return { success: false, error: err.message || 'Gagal mengubah password user.' };
+  }
+}

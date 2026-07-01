@@ -130,6 +130,12 @@ const navItems: NavItem[] = [
     roles: ['super_admin'],
   },
   {
+    label: 'Ubah Password User',
+    href: '/super-admin/change-password',
+    icon: <Key className="h-5 w-5" />,
+    roles: ['super_admin'],
+  },
+  {
     label: 'Profil Saya',
     href: '/profile',
     icon: <User className="h-5 w-5" />,
