@@ -11,3 +11,4 @@ add custom checkin
 add fitur
 add fitur riwayat
 add change pass
+fix absensi
