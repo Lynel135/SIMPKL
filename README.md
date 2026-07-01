@@ -12,3 +12,4 @@ add fitur
 add fitur riwayat
 add change pass
 fix absensi
+insyaallah fix journal
