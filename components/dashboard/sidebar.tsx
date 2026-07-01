@@ -65,7 +65,7 @@ const navItems: NavItem[] = [
     label: 'Absensi',
     href: '/admin/attendance',
     icon: <Users className="h-5 w-5" />,
-    roles: ['admin'],
+    roles: ['admin', 'super_admin'],
   },
   {
     label: 'Peta Lokasi',
