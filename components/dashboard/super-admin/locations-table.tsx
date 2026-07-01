@@ -103,7 +103,7 @@ export function LocationsTable() {
                       <div className="flex items-start gap-2 text-sm text-gray-600">
                         <MapPin className="h-4 w-4 mt-0.5 flex-shrink-0 text-gray-400" />
                         <div>
-                          <p>{location.latitude.toFixed(4)}, {location.longitude.toFixed(4)}</p>
+                          <p>{location.latitude?.toFixed(4) ?? '-'}, {location.longitude?.toFixed(4) ?? '-'}</p>
                           <p>Radius: {location.radius}m</p>
                         </div>
                       </div>

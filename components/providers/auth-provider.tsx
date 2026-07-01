@@ -81,10 +81,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // di dalam thread callback onAuthStateChange secara langsung.
   useEffect(() => {
     if (!supabaseSession?.user) return;
+    const userId = supabaseSession.user.id;
 
     let active = true;
     async function fetchUpdatedProfile() {
-      const profile = await loadProfile(supabaseSession.user.id);
+      const profile = await loadProfile(userId);
       if (active && profile && mountedRef.current) {
         setUser(profile);
         saveProfileToLS(profile);

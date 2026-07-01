@@ -15,7 +15,7 @@ import { User, Key, Search, Shield, Eye, EyeOff } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 export default function SuperAdminChangePasswordPage() {
-  const { user, loading } = useAuth();
+  const { user, isLoading } = useAuth();
   const router = useRouter();
 
   const [allUsers, setAllUsers] = useState<any[]>([]);
@@ -34,10 +34,10 @@ export default function SuperAdminChangePasswordPage() {
 
   // Redirection guard for super admin
   useEffect(() => {
-    if (!loading && (!user || user.role !== 'super_admin')) {
+    if (!isLoading && (!user || user.role !== 'super_admin')) {
       router.push('/');
     }
-  }, [user, loading, router]);
+  }, [user, isLoading, router]);
 
   // Load all users
   useEffect(() => {
@@ -76,7 +76,7 @@ export default function SuperAdminChangePasswordPage() {
     setFilteredUsers(filtered);
   }, [searchQuery, allUsers]);
 
-  if (loading || !user || user.role !== 'super_admin') {
+  if (isLoading || !user || user.role !== 'super_admin') {
     return (
       <div className="flex h-[50vh] items-center justify-center">
         <Spinner className="h-8 w-8 text-blue-600" />

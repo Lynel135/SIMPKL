@@ -266,10 +266,21 @@ export default function NewJournalPage() {
     try {
       // Validasi field required
       for (const field of template.fields || []) {
-        if (field.required && !answers[field.id]) {
-          toast.error(`Field "${field.label}" wajib diisi.`);
-          setIsSubmitting(false);
-          return;
+        const val = answers[field.id];
+        if (field.required) {
+          if (field.fieldType === 'Checkbox') {
+            if (!val || val === '[]') {
+              toast.error(`Field "${field.label}" wajib diisi (centang minimal salah satu).`);
+              setIsSubmitting(false);
+              return;
+            }
+          } else {
+            if (!val || val.trim() === '') {
+              toast.error(`Field "${field.label}" wajib diisi.`);
+              setIsSubmitting(false);
+              return;
+            }
+          }
         }
       }
 
