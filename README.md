@@ -16,3 +16,4 @@ insyaallah fix journal
 fix journal
 fix journal1
 add draft for journal
+fix journal entrys loss
