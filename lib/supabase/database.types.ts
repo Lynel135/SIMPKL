@@ -24,6 +24,8 @@ export interface Database {
           id: string
           reason: string | null
           status: string | null
+          custom_status_in: string | null
+          custom_status_out: string | null
           student_id: string
           updated_at: string | null
         }
@@ -41,6 +43,8 @@ export interface Database {
           id?: string
           reason?: string | null
           status?: string | null
+          custom_status_in?: string | null
+          custom_status_out?: string | null
           student_id: string
           updated_at?: string | null
         }
@@ -58,6 +62,8 @@ export interface Database {
           id?: string
           reason?: string | null
           status?: string | null
+          custom_status_in?: string | null
+          custom_status_out?: string | null
           student_id?: string
           updated_at?: string | null
         }

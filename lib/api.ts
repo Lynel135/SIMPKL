@@ -49,6 +49,8 @@ function mapAttendance(data: any): Attendance {
     checkOutLat: data.check_out_lat,
     checkOutLng: data.check_out_lng,
     status: data.status,
+    customStatusIn: data.custom_status_in,
+    customStatusOut: data.custom_status_out,
     reason: data.reason,
     createdAt: data.created_at,
   };
@@ -213,8 +215,22 @@ export async function updateAttendance(id: string, updates: Partial<Attendance>)
   if (updates.checkOutPhoto !== undefined) mapped.check_out_photo = updates.checkOutPhoto;
   if (updates.status !== undefined) mapped.status = updates.status;
   if (updates.reason !== undefined) mapped.reason = updates.reason;
+  if (updates.customStatusIn !== undefined) mapped.custom_status_in = updates.customStatusIn;
+  if (updates.customStatusOut !== undefined) mapped.custom_status_out = updates.customStatusOut;
 
   const { error } = await supabase.from('attendance').update(mapped).eq('id', id);
+  if (error) {
+    console.error(error);
+    throw new Error(error.message);
+  }
+}
+
+export async function updateAttendanceBulk(ids: string[], updates: Partial<Attendance>) {
+  const mapped: any = {};
+  if (updates.customStatusIn !== undefined) mapped.custom_status_in = updates.customStatusIn;
+  if (updates.customStatusOut !== undefined) mapped.custom_status_out = updates.customStatusOut;
+
+  const { error } = await supabase.from('attendance').update(mapped).in('id', ids);
   if (error) {
     console.error(error);
     throw new Error(error.message);

@@ -33,6 +33,8 @@ export interface Attendance {
   checkOutLat?: number;
   checkOutLng?: number;
   status: AttendanceStatus;
+  customStatusIn?: string | null;
+  customStatusOut?: string | null;
   reason?: string;
   createdAt: string;
 }

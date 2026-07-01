@@ -165,17 +165,17 @@ export const CHECK_OUT_STATUS_LABEL = {
 // ];
 
 // Demo credentials (password: demo123)
-// export const DEMO_CREDENTIALS = {
-//   student: {
-//     email: 'ahmad.rizky@student.com',
-//     password: 'demo123',
-//   },
-//   admin: {
-//     email: 'admin@pkl.com',
-//     password: 'demo123',
-//   },
-//   superAdmin: {
-//     email: 'superadmin@pkl.com',
-//     password: 'demo123',
-//   },
-// };
+export const DEMO_CREDENTIALS = {
+  student: {
+    email: 'ahmad.rizky@student.com',
+    password: 'demo123',
+  },
+  admin: {
+    email: 'admin@pkl.com',
+    password: 'demo123',
+  },
+  superAdmin: {
+    email: 'superadmin@pkl.com',
+    password: 'demo123',
+  },
+};

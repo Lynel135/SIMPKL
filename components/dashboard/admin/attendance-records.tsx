@@ -1,11 +1,16 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import { getAllAttendance, getStudents, getAdmins, approveLeave, rejectLeave } from '@/lib/api';
+import { useAuth } from '@/hooks/useAuth';
+import { 
+  getAllAttendance, getStudents, getAdmins, approveLeave, rejectLeave,
+  updateAttendance, updateAttendanceBulk 
+} from '@/lib/api';
 import { getStudentSupervisorsMapping, StudentSupervisorMap } from '@/lib/api-monitoring';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
   Select,
   SelectContent,
@@ -24,11 +29,15 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
+  DialogFooter,
+  DialogDescription,
 } from '@/components/ui/dialog';
 import Image from 'next/image';
 
 export function AttendanceRecords() {
+  const { user } = useAuth();
+  const isSuperAdmin = user?.role === 'super_admin';
+
   const [allAttendance, setAllAttendance] = useState<Attendance[]>([]);
   const [students, setStudents] = useState<User[]>([]);
   const [supervisors, setSupervisors] = useState<User[]>([]);
@@ -40,6 +49,16 @@ export function AttendanceRecords() {
   const [filterRange, setFilterRange] = useState<string>('all');
   const [filterSupervisor, setFilterSupervisor] = useState<string>('all');
   const [selectedPhoto, setSelectedPhoto] = useState<{ url: string; title: string } | null>(null);
+
+  // Checkbox select states
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  // Edit status states (Dialog)
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [editingAttendanceIds, setEditingAttendanceIds] = useState<string[]>([]);
+  const [newStatusIn, setNewStatusIn] = useState<string>('keep');
+  const [newStatusOut, setNewStatusOut] = useState<string>('keep');
+  const [isSavingStatus, setIsSavingStatus] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -65,7 +84,6 @@ export function AttendanceRecords() {
 
   const filteredRecords = useMemo(() => {
     const today = new Date();
-    // YYYY-MM-DD local string
     const getLocalDateString = (d: Date) => {
       const year = d.getFullYear();
       const month = String(d.getMonth() + 1).padStart(2, '0');
@@ -95,9 +113,9 @@ export function AttendanceRecords() {
           (student.nis || '').toLowerCase().includes(searchQuery.toLowerCase());
         
         // 2. Status filter
-        const ciBase = getDetailedCheckInStatus(record.checkInTime);
+        const ciBase = record.customStatusIn || getDetailedCheckInStatus(record.checkInTime);
         const ciStatus = ['izin', 'sakit', 'pending_izin', 'pending_sakit'].includes(record.status) ? record.status : ciBase;
-        const coStatus = getDetailedCheckOutStatus(record.checkOutTime);
+        const coStatus = record.customStatusOut || getDetailedCheckOutStatus(record.checkOutTime);
         const matchStatus = filterStatus === 'all' || ciStatus === filterStatus || coStatus === filterStatus;
 
         // 3. Range filter
@@ -142,14 +160,14 @@ export function AttendanceRecords() {
       } else if (record.status === 'absent') {
         absent++;
       } else {
-        const ciBase = getDetailedCheckInStatus(record.checkInTime);
+        const ciBase = record.customStatusIn || getDetailedCheckInStatus(record.checkInTime);
         if (ciBase === 'late') {
           late++;
         } else if (ciBase === 'on_time') {
           onTime++;
         }
 
-        const coStatus = getDetailedCheckOutStatus(record.checkOutTime);
+        const coStatus = record.customStatusOut || getDetailedCheckOutStatus(record.checkOutTime);
         if (coStatus === 'no_checkout') {
           noCheckout++;
         }
@@ -185,6 +203,55 @@ export function AttendanceRecords() {
     }
   };
 
+  const handleSaveStatus = async () => {
+    if (editingAttendanceIds.length === 0) return;
+    setIsSavingStatus(true);
+    try {
+      const updates: Partial<Attendance> = {};
+      
+      // Jika keep, jangan update field tersebut.
+      // Jika original, kirim null untuk hapus override status kustom
+      if (newStatusIn !== 'keep') {
+        updates.customStatusIn = newStatusIn === 'original' ? null : newStatusIn;
+      }
+      if (newStatusOut !== 'keep') {
+        updates.customStatusOut = newStatusOut === 'original' ? null : newStatusOut;
+      }
+
+      if (editingAttendanceIds.length === 1) {
+        const targetId = editingAttendanceIds[0];
+        await updateAttendance(targetId, updates);
+        setAllAttendance(prev => prev.map(a => 
+          a.id === targetId 
+            ? { 
+                ...a, 
+                customStatusIn: newStatusIn === 'keep' ? a.customStatusIn : (newStatusIn === 'original' ? null : newStatusIn),
+                customStatusOut: newStatusOut === 'keep' ? a.customStatusOut : (newStatusOut === 'original' ? null : newStatusOut)
+              } 
+            : a
+        ));
+      } else {
+        await updateAttendanceBulk(editingAttendanceIds, updates);
+        setAllAttendance(prev => prev.map(a => 
+          editingAttendanceIds.includes(a.id)
+            ? { 
+                ...a, 
+                customStatusIn: newStatusIn === 'keep' ? a.customStatusIn : (newStatusIn === 'original' ? null : newStatusIn),
+                customStatusOut: newStatusOut === 'keep' ? a.customStatusOut : (newStatusOut === 'original' ? null : newStatusOut)
+              } 
+            : a
+        ));
+      }
+
+      setIsEditDialogOpen(false);
+      setSelectedIds([]);
+      setEditingAttendanceIds([]);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Gagal memperbarui status');
+    } finally {
+      setIsSavingStatus(false);
+    }
+  };
 
   return (
     <Card className="p-6">
@@ -206,7 +273,7 @@ export function AttendanceRecords() {
               </Card>
 
               <Card className="p-4 bg-green-50/50 dark:bg-green-950/20 border-green-100 dark:border-green-900/50 flex items-center gap-3">
-                <div className="p-2 bg-green-100 dark:bg-green-900/50 rounded-lg text-green-600 dark:text-green-400">
+                <div className="p-2 bg-green-100 dark:bg-green-950/50 rounded-lg text-green-600 dark:text-green-400">
                   <CheckCircle2 className="h-5 w-5" />
                 </div>
                 <div>
@@ -309,6 +376,27 @@ export function AttendanceRecords() {
           </div>
         </div>
 
+        {/* Action Bulk Edit (Khusus Super Admin) */}
+        {isSuperAdmin && selectedIds.length > 0 && (
+          <div className="flex items-center justify-between p-3 bg-blue-50/50 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900/50 rounded-lg mb-4 animate-in fade-in">
+            <span className="text-sm text-blue-800 dark:text-blue-300 font-medium">
+              {selectedIds.length} baris absensi terpilih
+            </span>
+            <Button
+              size="sm"
+              onClick={() => {
+                setEditingAttendanceIds(selectedIds);
+                setNewStatusIn('keep');
+                setNewStatusOut('keep');
+                setIsEditDialogOpen(true);
+              }}
+              className="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs h-8 cursor-pointer"
+            >
+              Edit Status Massal
+            </Button>
+          </div>
+        )}
+
         {/* Table */}
         {isLoading ? (
           <div className="flex justify-center p-8"><Spinner /></div>
@@ -319,6 +407,28 @@ export function AttendanceRecords() {
             <table className="w-full text-sm">
               <thead className="border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
                 <tr>
+                  {isSuperAdmin && (
+                    <th className="py-3 px-4 text-left w-10">
+                      <input
+                        type="checkbox"
+                        checked={
+                          filteredRecords.filter(r => r.status !== 'absent' && r.checkInTime).length > 0 &&
+                          filteredRecords.filter(r => r.status !== 'absent' && r.checkInTime).every(r => selectedIds.includes(r.id))
+                        }
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            const validIds = filteredRecords
+                              .filter(r => r.status !== 'absent' && r.checkInTime)
+                              .map(r => r.id);
+                            setSelectedIds(validIds);
+                          } else {
+                            setSelectedIds([]);
+                          }
+                        }}
+                        className="rounded border-gray-300 dark:border-gray-750 text-blue-600 focus:ring-blue-500 h-4 w-4 cursor-pointer"
+                      />
+                    </th>
+                  )}
                   <th className="text-left py-3 px-4 font-medium text-gray-700 dark:text-gray-300">Tanggal</th>
                   <th className="text-left py-3 px-4 font-medium text-gray-700 dark:text-gray-300">Siswa</th>
                   <th className="text-left py-3 px-4 font-medium text-gray-700 dark:text-gray-300">Check-in</th>
@@ -332,8 +442,30 @@ export function AttendanceRecords() {
               <tbody>
                 {filteredRecords.map((record) => {
                   const student = students.find(s => s.id === record.studentId);
+                  const canEdit = record.status !== 'absent' && record.checkInTime;
+
                   return (
                     <tr key={record.id} className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-colors">
+                      {isSuperAdmin && (
+                        <td className="py-3 px-4">
+                          {canEdit ? (
+                            <input
+                              type="checkbox"
+                              checked={selectedIds.includes(record.id)}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  setSelectedIds(prev => [...prev, record.id]);
+                                } else {
+                                  setSelectedIds(prev => prev.filter(id => id !== record.id));
+                                }
+                              }}
+                              className="rounded border-gray-300 dark:border-gray-750 text-blue-600 focus:ring-blue-500 h-4 w-4 cursor-pointer"
+                            />
+                          ) : (
+                            <input type="checkbox" disabled className="opacity-30 cursor-not-allowed h-4 w-4" />
+                          )}
+                        </td>
+                      )}
                       <td className="py-3 px-4 text-gray-700 dark:text-gray-300">{formatDate(record.date)}</td>
                       <td className="py-3 px-4">
                         <div>
@@ -373,7 +505,7 @@ export function AttendanceRecords() {
                       <td className="py-3 px-4">
                         {(() => {
                            const isLeave = ['izin', 'sakit', 'pending_izin', 'pending_sakit'].includes(record.status);
-                           const statusToUse = isLeave ? record.status : getDetailedCheckInStatus(record.checkInTime);
+                           const statusToUse = isLeave ? record.status : (record.customStatusIn || getDetailedCheckInStatus(record.checkInTime));
                            return (
                              <Badge className={STATUS_COLORS[statusToUse as keyof typeof STATUS_COLORS] || 'bg-gray-100 text-gray-800'}>
                                {(CHECK_IN_STATUS_LABEL as any)[statusToUse] || statusToUse}
@@ -385,8 +517,8 @@ export function AttendanceRecords() {
                         {['izin', 'sakit', 'pending_izin', 'pending_sakit'].includes(record.status) ? (
                           <span className="text-gray-400">-</span>
                         ) : (
-                          <Badge className={STATUS_COLORS[getDetailedCheckOutStatus(record.checkOutTime)]}>
-                            {CHECK_OUT_STATUS_LABEL[getDetailedCheckOutStatus(record.checkOutTime)]}
+                          <Badge className={STATUS_COLORS[(record.customStatusOut || getDetailedCheckOutStatus(record.checkOutTime)) as keyof typeof STATUS_COLORS] || 'bg-gray-100 text-gray-800'}>
+                            {(CHECK_OUT_STATUS_LABEL as any)[record.customStatusOut || getDetailedCheckOutStatus(record.checkOutTime)] || 'Belum Out'}
                           </Badge>
                         )}
                       </td>
@@ -396,14 +528,32 @@ export function AttendanceRecords() {
                             "{record.reason}"
                           </p>
                         )}
-                        {record.status === 'pending_izin' || record.status === 'pending_sakit' ? (
-                          <div className="flex items-center gap-2">
-                            <Button size="sm" className="h-7 text-xs bg-green-600 hover:bg-green-700 text-white" onClick={() => handleApprove(record.id, record.status)}>Setuju</Button>
-                            <Button size="sm" variant="destructive" className="h-7 text-xs" onClick={() => handleReject(record.id)}>Tolak</Button>
-                          </div>
-                        ) : record.reason ? (
-                          <span className="text-xs text-gray-400 dark:text-gray-500">Telah Disetujui / Otomatis</span>
-                        ) : null}
+                        <div className="flex flex-wrap gap-2 items-center">
+                          {record.status === 'pending_izin' || record.status === 'pending_sakit' ? (
+                            <div className="flex items-center gap-2">
+                              <Button size="sm" className="h-7 text-xs bg-green-600 hover:bg-green-700 text-white cursor-pointer" onClick={() => handleApprove(record.id, record.status)}>Setuju</Button>
+                              <Button size="sm" variant="destructive" className="h-7 text-xs cursor-pointer" onClick={() => handleReject(record.id)}>Tolak</Button>
+                            </div>
+                          ) : record.reason ? (
+                            <span className="text-xs text-gray-400 dark:text-gray-500">Telah Disetujui / Otomatis</span>
+                          ) : null}
+
+                          {isSuperAdmin && canEdit && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-7 text-xs border-blue-200 text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-400 cursor-pointer"
+                              onClick={() => {
+                                setEditingAttendanceIds([record.id]);
+                                setNewStatusIn(record.customStatusIn || 'keep');
+                                setNewStatusOut(record.customStatusOut || 'keep');
+                                setIsEditDialogOpen(true);
+                              }}
+                            >
+                              Edit Status
+                            </Button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -413,6 +563,64 @@ export function AttendanceRecords() {
           </div>
         )}
 
+        {/* Edit Status Dialog (Khusus Super Admin) */}
+        <Dialog open={isEditDialogOpen} onOpenChange={(open) => !open && setIsEditDialogOpen(false)}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Edit Status Kehadiran</DialogTitle>
+              <DialogDescription>
+                {editingAttendanceIds.length > 1
+                  ? `Mengubah status untuk ${editingAttendanceIds.length} siswa terpilih secara massal`
+                  : 'Ubah manual status absensi terpilih'}
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="status-in">Status Masuk</Label>
+                <Select value={newStatusIn} onValueChange={setNewStatusIn}>
+                  <SelectTrigger id="status-in">
+                    <SelectValue placeholder="Pilih status masuk..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="keep">Pertahankan Status Saat Ini</SelectItem>
+                    <SelectItem value="original">Kembalikan ke Kalkulasi Sistem</SelectItem>
+                    <SelectItem value="on_time">Tepat Waktu</SelectItem>
+                    <SelectItem value="late">Terlambat</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="status-out">Status Keluar</Label>
+                <Select value={newStatusOut} onValueChange={setNewStatusOut}>
+                  <SelectTrigger id="status-out">
+                    <SelectValue placeholder="Pilih status keluar..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="keep">Pertahankan Status Saat Ini</SelectItem>
+                    <SelectItem value="original">Kembalikan ke Kalkulasi Sistem</SelectItem>
+                    <SelectItem value="on_time">Tepat Waktu</SelectItem>
+                    <SelectItem value="late">Terlambat Checkout</SelectItem>
+                    <SelectItem value="early">Pulang Awal</SelectItem>
+                    <SelectItem value="no_checkout">Belum Checkout</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setIsEditDialogOpen(false)} disabled={isSavingStatus} className="cursor-pointer">
+                Batal
+              </Button>
+              <Button onClick={handleSaveStatus} disabled={isSavingStatus} className="bg-blue-600 hover:bg-blue-700 text-white cursor-pointer">
+                {isSavingStatus ? 'Menyimpan...' : 'Simpan Perubahan'}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Photo View Dialog */}
         <Dialog open={!!selectedPhoto} onOpenChange={(open) => !open && setSelectedPhoto(null)}>
           <DialogContent className="max-w-md sm:max-w-lg overflow-hidden p-0 border-none bg-transparent shadow-none">
             <DialogTitle className="sr-only">{selectedPhoto?.title}</DialogTitle>
