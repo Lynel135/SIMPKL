@@ -637,18 +637,27 @@ export async function getActiveTemplateByTeacherAndLocation(teacherId: string, l
     })).sort((a: any, b: any) => a.position - b.position)
   };
 }
-
 export async function getActiveTemplateForStudent(studentId: string): Promise<JournalTemplate | null> {
-  // 1. Ambil semua guru pembimbing siswa dari pkl_assignments (bisa lebih dari satu)
+  // 1. Ambil semua guru pembimbing siswa dari teacher_students dan pkl_assignments
+  const { data: teacherStudents, error: tsError } = await supabase
+    .from('teacher_students')
+    .select('teacher_id')
+    .eq('student_id', studentId);
+
+  if (tsError) throw tsError;
+
   const { data: assignments, error: assError } = await supabase
     .from('pkl_assignments')
     .select('teacher_id')
     .eq('student_id', studentId);
 
   if (assError) throw assError;
-  if (!assignments || assignments.length === 0) return null;
 
-  const teacherIds = assignments.map(a => a.teacher_id);
+  const list1 = teacherStudents ? teacherStudents.map(ts => ts.teacher_id) : [];
+  const list2 = assignments ? assignments.map(a => a.teacher_id) : [];
+  const teacherIds = Array.from(new Set([...list1, ...list2]));
+
+  if (teacherIds.length === 0) return null;
 
   // 2. Ambil user_id dari students
   const { data: student, error: stdError } = await supabase
