@@ -638,31 +638,105 @@ export async function getActiveTemplateByTeacherAndLocation(teacherId: string, l
 }
 
 export async function getActiveTemplateForStudent(studentId: string): Promise<JournalTemplate | null> {
-  // 1. Ambil guru yang mengajar siswa ini dari pkl_assignments
-  const { data: assignment, error: assError } = await supabase
+  // 1. Ambil semua guru pembimbing siswa dari pkl_assignments (bisa lebih dari satu)
+  const { data: assignments, error: assError } = await supabase
     .from('pkl_assignments')
     .select('teacher_id')
-    .eq('student_id', studentId)
-    .maybeSingle();
+    .eq('student_id', studentId);
 
   if (assError) throw assError;
-  if (!assignment) return null;
+  if (!assignments || assignments.length === 0) return null;
 
-  // 2. Ambil location_id siswa dari users
+  const teacherIds = assignments.map(a => a.teacher_id);
+
+  // 2. Ambil user_id dari students
   const { data: student, error: stdError } = await supabase
     .from('students')
-    .select('users(location_id)')
+    .select('user_id')
     .eq('id', studentId)
     .maybeSingle();
 
   if (stdError) throw stdError;
-  const locationId = (student?.users as any)?.location_id;
-  if (!locationId) {
-    // Fallback: jika lokasi siswa tidak ditemukan, coba cari template aktif guru pembimbingnya saja
-    return await getActiveTemplateByTeacher(assignment.teacher_id);
+  if (!student) return null;
+
+  // 3. Ambil location_id secara langsung dari tabel users
+  const { data: userRecord, error: userError } = await supabase
+    .from('users')
+    .select('location_id')
+    .eq('id', student.user_id)
+    .maybeSingle();
+
+  if (userError) throw userError;
+  const locationId = userRecord?.location_id;
+
+  // 3. Cari template aktif di journal_templates yang dimiliki oleh salah satu guru pembimbing untuk lokasi ini
+  if (locationId) {
+    const { data: templates, error: tempError } = await supabase
+      .from('journal_templates')
+      .select('*, journal_template_fields(*)')
+      .in('teacher_id', teacherIds)
+      .eq('location_id', locationId)
+      .eq('is_active', true);
+
+    if (tempError) throw tempError;
+
+    if (templates && templates.length > 0) {
+      const activeTemplate = templates[0];
+      return {
+        id: activeTemplate.id,
+        teacherId: activeTemplate.teacher_id,
+        locationId: activeTemplate.location_id || undefined,
+        title: activeTemplate.title,
+        description: activeTemplate.description || undefined,
+        version: activeTemplate.version,
+        isActive: activeTemplate.is_active,
+        createdAt: activeTemplate.created_at || '',
+        fields: (activeTemplate.journal_template_fields || []).map((f: any) => ({
+          id: f.id,
+          templateId: f.template_id,
+          label: f.label,
+          fieldType: f.field_type as any,
+          required: f.required,
+          position: f.position,
+          timelineTitle: f.timeline_title,
+          options: f.options
+        })).sort((a: any, b: any) => a.position - b.position)
+      };
+    }
   }
-  
-  return await getActiveTemplateByTeacherAndLocation(assignment.teacher_id, locationId);
+
+  // Fallback: Cari template aktif global pertama dari pembimbing-pembimbing tersebut
+  const { data: globalTemplates, error: globalError } = await supabase
+    .from('journal_templates')
+    .select('*, journal_template_fields(*)')
+    .in('teacher_id', teacherIds)
+    .eq('is_active', true);
+
+  if (globalError) throw globalError;
+  if (!globalTemplates || globalTemplates.length === 0) return null;
+
+  // Pilih template pertama yang is_active = true
+  const activeTemplate = globalTemplates[0];
+  return {
+    id: activeTemplate.id,
+    teacherId: activeTemplate.teacher_id,
+    locationId: activeTemplate.location_id || undefined,
+    title: activeTemplate.title,
+    description: activeTemplate.description || undefined,
+    version: activeTemplate.version,
+    isActive: activeTemplate.is_active,
+    createdAt: activeTemplate.created_at || '',
+    fields: (activeTemplate.journal_template_fields || []).map((f: any) => ({
+      id: f.id,
+      templateId: f.template_id,
+      label: f.label,
+      fieldType: f.field_type as any,
+      required: f.required,
+      position: f.position,
+      timelineTitle: f.timeline_title,
+      options: f.options
+    })).sort((a: any, b: any) => a.position - b.position)
+  };
 }
 
 /**

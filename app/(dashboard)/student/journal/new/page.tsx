@@ -309,7 +309,7 @@ export default function NewJournalPage() {
   }
 
   // Bila Guru belum membuat template sama sekali
-  if (!template && attendanceStatus === 'present') {
+  if (!template) {
     return (
       <div className="max-w-xl mx-auto space-y-6 pt-6">
         <Link href="/student">

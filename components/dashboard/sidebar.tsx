@@ -190,7 +190,7 @@ export function Sidebar({ className }: { className?: string }) {
         {filteredItems.map((item) => {
           const isActive = pathname === item.href || (item.href !== '/student' && item.href !== '/admin' && item.href !== '/super-admin' && pathname.startsWith(item.href));
           return (
-            <Link key={item.href} href={item.href}>
+            <Link key={item.label + '-' + item.href} href={item.href}>
               <button
                 className={cn(
                   'w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer text-left',
