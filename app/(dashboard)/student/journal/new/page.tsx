@@ -58,6 +58,21 @@ export default function NewJournalPage() {
 
   const attendanceStatus = todayAttendance?.status;
 
+  // Deteksi reload manual untuk menghapus draft di sessionStorage
+  useEffect(() => {
+    try {
+      const navEntries = performance.getEntriesByType('navigation');
+      if (navEntries.length > 0) {
+        const navType = (navEntries[0] as PerformanceNavigationTiming).type;
+        if (navType === 'reload') {
+          sessionStorage.removeItem('journal_draft_answers');
+        }
+      }
+    } catch (e) {
+      console.warn('Performance navigation check not supported:', e);
+    }
+  }, []);
+
   useEffect(() => {
     async function loadData() {
       if (!user) return;
@@ -90,6 +105,18 @@ export default function NewJournalPage() {
                 initial[f.id] = '';
               }
             });
+
+            // Pulihkan draft jika ada di sessionStorage
+            const savedAnswers = sessionStorage.getItem('journal_draft_answers');
+            if (savedAnswers) {
+              try {
+                const parsed = JSON.parse(savedAnswers);
+                Object.assign(initial, parsed);
+              } catch (e) {
+                console.error('Failed to parse saved journal draft answers:', e);
+              }
+            }
+
             setAnswers(initial);
           }
         }
@@ -102,6 +129,13 @@ export default function NewJournalPage() {
     }
     loadData();
   }, [user]);
+
+  // Sinkronisasikan answers ke sessionStorage setiap kali ada perubahan input
+  useEffect(() => {
+    if (Object.keys(answers).length > 0) {
+      sessionStorage.setItem('journal_draft_answers', JSON.stringify(answers));
+    }
+  }, [answers]);
 
   const todayStr = getCurrentDateString();
 
@@ -254,6 +288,7 @@ export default function NewJournalPage() {
       );
 
       toast.success('Jurnal harian berhasil dikirim!');
+      sessionStorage.removeItem('journal_draft_answers');
       router.push('/student');
     } catch (error: any) {
       console.error('Error submitting journal entry:', error);
