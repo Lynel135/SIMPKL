@@ -182,6 +182,28 @@ export async function getAttendanceByDate(date: string): Promise<Attendance[]> {
   return (data || []).map(mapAttendance);
 }
 
+export async function getAttendanceByDateRange(startDate: string, endDate: string): Promise<Attendance[]> {
+  const { data } = await supabase
+    .from('attendance')
+    .select('*')
+    .gte('date', startDate)
+    .lte('date', endDate)
+    .order('date', { ascending: false });
+  return (data || []).map(mapAttendance);
+}
+
+export async function cleanupPreviousMonthPhotos(cutoffDate: string): Promise<void> {
+  const { error } = await supabase
+    .from('attendance')
+    .update({ check_in_photo: null, check_out_photo: null })
+    .lt('date', cutoffDate);
+    
+  if (error) {
+    console.error("Failed to clean up old photos:", error);
+    throw new Error(error.message);
+  }
+}
+
 export async function addAttendance(attendance: Partial<Attendance>) {
   const { error } = await supabase.from('attendance').insert({
     student_id: attendance.studentId!,

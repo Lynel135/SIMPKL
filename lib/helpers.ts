@@ -65,10 +65,11 @@ export function getUserTimeWindows(
   location?: LocationTimeConfig | null
 ): UserTimeWindows {
   const isFriday = new Date().getDay() === 5;
+  const isSaturday = new Date().getDay() === 6;
   
   // Default values
   let checkInEnd = CHECK_IN_END; // '08:00'
-  let checkOutStart = isFriday ? '12:00' : '14:15';
+  let checkOutStart = isFriday ? '11:00' : isSaturday ? '11:00' : '14:15';
   
   if (user) {
     if (user.customCheckInTime) {
@@ -96,7 +97,7 @@ export function getUserTimeWindows(
     checkInEnd,
     checkOutStart,
     checkOutEnd: '17:00', // Jam 5 sore batas checkout tepat waktu
-    checkOutLateEnd: CHECK_OUT_LATE_END // '22:00'
+    checkOutLateEnd: CHECK_OUT_LATE_END // '23:59'
   };
 }
 

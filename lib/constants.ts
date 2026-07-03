@@ -4,8 +4,8 @@ import { User, Location } from './types';
 export const CHECK_IN_START = '06:30';
 export const CHECK_IN_END = '08:30';
 export const CHECK_OUT_START = '16:00';
-export const CHECK_OUT_END = '16:30';   // jam checkout tepat waktu
-export const CHECK_OUT_LATE_END = '22:00'; // batas akhir checkout (terlambat checkout)
+export const CHECK_OUT_END = '17:00';   // jam checkout tepat waktu
+export const CHECK_OUT_LATE_END = '23:59'; // batas akhir checkout (terlambat checkout)
 
 // Status colors
 export const STATUS_COLORS = {

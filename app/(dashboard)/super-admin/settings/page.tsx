@@ -4,16 +4,18 @@ import { useEffect, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { getSetting, updateSetting } from '@/lib/api';
+import { getSetting, updateSetting, cleanupPreviousMonthPhotos } from '@/lib/api';
 import { Spinner } from '@/components/ui/spinner';
+import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Info, ScanFace, ClipboardCheck } from 'lucide-react';
+import { Info, ScanFace, ClipboardCheck, Trash2 } from 'lucide-react';
 
 export default function SettingsPage() {
   const [requireApproval, setRequireApproval] = useState(false);
   const [requireFaceId, setRequireFaceId] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState<string | null>(null); // key yang sedang disimpan
+  const [isCleaning, setIsCleaning] = useState(false);
 
   useEffect(() => {
     const fetchSettings = async () => {
@@ -41,6 +43,24 @@ export default function SettingsPage() {
     setRequireFaceId(checked);
     await updateSetting('require_face_id', checked ? 'true' : 'false');
     setIsSaving(null);
+  };
+
+  const handleCleanupPhotos = async () => {
+    if (!confirm("Apakah Anda yakin ingin menghapus string foto absensi (base64) untuk bulan sebelumnya? Data teks absensi akan tetap dipertahankan.")) return;
+    
+    setIsCleaning(true);
+    try {
+      const today = new Date();
+      // start of current month
+      const startOfMonthStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-01`;
+      
+      await cleanupPreviousMonthPhotos(startOfMonthStr);
+      alert("Foto bulan sebelumnya berhasil dibersihkan dari database.");
+    } catch (err) {
+      alert("Gagal membersihkan foto: " + (err instanceof Error ? err.message : String(err)));
+    } finally {
+      setIsCleaning(false);
+    }
   };
 
   if (isLoading) {
@@ -115,6 +135,40 @@ export default function SettingsPage() {
               onCheckedChange={handleToggleFaceId}
               disabled={isSaving !== null}
             />
+          </div>
+        </div>
+
+        <div className="border-t border-gray-100 dark:border-gray-800" />
+
+        {/* Setting 3: Garbage Collection */}
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="mt-0.5 p-2 bg-red-100 dark:bg-red-950 rounded-lg">
+              <Trash2 className="h-5 w-5 text-red-600 dark:text-red-400" />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-base font-semibold text-gray-900 dark:text-gray-100">
+                Pembersihan Foto Absensi Lama (Garbage Collection)
+              </Label>
+              <p className="text-sm text-gray-500 dark:text-gray-400">
+                Fitur ini akan menghapus semua foto absensi (base64) yang tercatat sebelum bulan ini 
+                (misal: jika sekarang bulan Juni, maka foto bulan Mei dan sebelumnya akan dihapus) untuk menghemat bandwidth dan penyimpanan. Data riwayat teks kehadiran tidak akan hilang.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 flex-shrink-0">
+            <Button 
+              variant="destructive" 
+              onClick={handleCleanupPhotos} 
+              disabled={isCleaning}
+              className="cursor-pointer"
+            >
+              {isCleaning ? (
+                <><Spinner className="w-4 h-4 mr-2 text-white animate-spin" /> Memproses...</>
+              ) : (
+                'Bersihkan Foto Bulan Lalu'
+              )}
+            </Button>
           </div>
         </div>
       </Card>

@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { 
-  getAllAttendance, getStudents, getAdmins, approveLeave, rejectLeave,
+  getAttendanceByDate, getStudents, getAdmins, approveLeave, rejectLeave,
   updateAttendance, updateAttendanceBulk 
 } from '@/lib/api';
 import { getStudentSupervisorsMapping, StudentSupervisorMap } from '@/lib/api-monitoring';
@@ -33,6 +33,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import Image from 'next/image';
+import { MonthlyRecapDialog } from './monthly-recap-dialog';
 
 export function AttendanceRecords() {
   const { user } = useAuth();
@@ -60,11 +61,23 @@ export function AttendanceRecords() {
   const [newStatusOut, setNewStatusOut] = useState<string>('keep');
   const [isSavingStatus, setIsSavingStatus] = useState(false);
 
+  const [selectedHistoryDate, setSelectedHistoryDate] = useState<string>('');
+  const [isFetchingHistory, setIsFetchingHistory] = useState(false);
+  const [isMonthlyRecapOpen, setIsMonthlyRecapOpen] = useState(false);
+
+  const getLocalDateString = (d: Date) => {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
   useEffect(() => {
     const fetchData = async () => {
       try {
+        const todayStr = getLocalDateString(new Date());
         const [fetchedAttendance, fetchedStudents, fetchedAdmins, fetchedMap] = await Promise.all([
-          getAllAttendance(),
+          getAttendanceByDate(todayStr),
           getStudents(),
           getAdmins(),
           getStudentSupervisorsMapping()
@@ -82,16 +95,21 @@ export function AttendanceRecords() {
     fetchData();
   }, []);
 
-  const filteredRecords = useMemo(() => {
-    const today = new Date();
-    const getLocalDateString = (d: Date) => {
-      const year = d.getFullYear();
-      const month = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      return `${year}-${month}-${day}`;
-    };
+  const handleFetchHistory = async () => {
+    if (!selectedHistoryDate) return;
+    setIsFetchingHistory(true);
+    try {
+      const data = await getAttendanceByDate(selectedHistoryDate);
+      setAllAttendance(data);
+    } catch (err) {
+      alert("Gagal memuat riwayat absensi");
+    } finally {
+      setIsFetchingHistory(false);
+    }
+  };
 
-    const todayStr = getLocalDateString(today);
+  const filteredRecords = useMemo(() => {
+    const todayStr = getLocalDateString(new Date());
 
     const oneWeekAgo = new Date();
     oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
@@ -257,7 +275,32 @@ export function AttendanceRecords() {
     <Card className="p-6">
       <div className="space-y-6">
         <div>
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Catatan Absensi</h2>
+          <div className="flex flex-col md:flex-row md:items-center justify-between mb-4 gap-4">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Catatan Absensi</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2 bg-gray-50 dark:bg-gray-800/50 p-1.5 rounded-lg border border-gray-200 dark:border-gray-700">
+                <Input 
+                  type="date" 
+                  value={selectedHistoryDate}
+                  onChange={(e) => setSelectedHistoryDate(e.target.value)}
+                  className="w-auto h-8 text-xs bg-white dark:bg-gray-900"
+                />
+                <Button 
+                  onClick={handleFetchHistory} 
+                  disabled={!selectedHistoryDate || isFetchingHistory}
+                  variant="outline"
+                  size="sm"
+                  className="h-8 text-xs"
+                >
+                  {isFetchingHistory ? 'Memuat...' : 'Tampilkan Riwayat'}
+                </Button>
+              </div>
+              <Button onClick={() => setIsMonthlyRecapOpen(true)} size="sm" className="bg-purple-600 hover:bg-purple-700 text-white h-8 text-xs cursor-pointer">
+                <FileText className="h-3.5 w-3.5 mr-1.5" />
+                Rekap Bulanan
+              </Button>
+            </div>
+          </div>
 
           {/* Recap Cards */}
           {!isLoading && (
@@ -645,6 +688,12 @@ export function AttendanceRecords() {
             )}
           </DialogContent>
         </Dialog>
+
+        {/* Monthly Recap Dialog */}
+        <MonthlyRecapDialog 
+          isOpen={isMonthlyRecapOpen} 
+          onClose={() => setIsMonthlyRecapOpen(false)} 
+        />
       </div>
     </Card>
   );
