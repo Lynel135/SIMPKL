@@ -17,3 +17,6 @@ fix journal
 fix journal1
 add draft for journal
 fix journal entrys loss
+add fitur rekap bulanan
+fix load slow 
+add one day history attendance 
