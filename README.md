@@ -20,4 +20,3 @@ fix journal entrys loss
 add fitur rekap bulanan
 fix load slow 
 add one day history attendance 
-add maintenance

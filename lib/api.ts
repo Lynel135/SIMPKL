@@ -57,8 +57,11 @@ function mapAttendance(data: any): Attendance {
 }
 
 // User functions
+// Kolom ringan tanpa face_descriptor (hemat ~5-15 KB per siswa)
+const USERS_LIGHT_COLUMNS = 'id, email, full_name, role, nis, class, location_id, supervisor_id, is_flexible, custom_check_in_time, custom_check_out_time, created_at';
+
 export async function getAllUsers(): Promise<User[]> {
-  const { data } = await supabase.from('users').select('*');
+  const { data } = await supabase.from('users').select(USERS_LIGHT_COLUMNS);
   return (data || []).map(mapUser);
 }
 
@@ -68,12 +71,45 @@ export async function getUserById(id: string): Promise<User | null> {
 }
 
 export async function getStudents(): Promise<User[]> {
-  const { data } = await supabase.from('users').select('*').eq('role', 'student');
+  const { data } = await supabase.from('users').select(USERS_LIGHT_COLUMNS).eq('role', 'student');
   return (data || []).map(mapUser);
 }
 
+// HEAD count — hanya mengembalikan angka, 0 bytes payload
+export async function getStudentCount(): Promise<number> {
+  const { count } = await supabase
+    .from('users')
+    .select('*', { count: 'exact', head: true })
+    .eq('role', 'student');
+  return count ?? 0;
+}
+
+// Menghitung statistik absensi per tanggal dengan HEAD count paralel
+export async function getAttendanceCountsByDate(date: string): Promise<{
+  onTime: number; late: number; absent: number; izinSakit: number;
+}> {
+  const [onTimeRes, lateRes, absentRes, izinRes, sakitRes] = await Promise.all([
+    supabase.from('attendance').select('*', { count: 'exact', head: true })
+      .eq('date', date).eq('status', 'on_time'),
+    supabase.from('attendance').select('*', { count: 'exact', head: true })
+      .eq('date', date).eq('status', 'late'),
+    supabase.from('attendance').select('*', { count: 'exact', head: true })
+      .eq('date', date).eq('status', 'absent'),
+    supabase.from('attendance').select('*', { count: 'exact', head: true })
+      .eq('date', date).in('status', ['izin', 'pending_izin']),
+    supabase.from('attendance').select('*', { count: 'exact', head: true })
+      .eq('date', date).in('status', ['sakit', 'pending_sakit']),
+  ]);
+  return {
+    onTime: onTimeRes.count ?? 0,
+    late: lateRes.count ?? 0,
+    absent: absentRes.count ?? 0,
+    izinSakit: (izinRes.count ?? 0) + (sakitRes.count ?? 0),
+  };
+}
+
 export async function getAdmins(): Promise<User[]> {
-  const { data } = await supabase.from('users').select('*').in('role', ['admin', 'super_admin']);
+  const { data } = await supabase.from('users').select(USERS_LIGHT_COLUMNS).in('role', ['admin', 'super_admin']);
   return (data || []).map(mapUser);
 }
 
@@ -149,9 +185,17 @@ export async function deleteLocation(id: string) {
   if (error) throw new Error(error.message);
 }
 
-// Attendance functions
+// ── Attendance functions ────────────────────────────────────────────────────
+// Kolom ringan tanpa foto — hemat egress
+const ATTENDANCE_LIGHT_COLUMNS = 'id, student_id, date, check_in_time, check_out_time, status, custom_status_in, custom_status_out, reason, created_at';
+
 export async function getAllAttendance(): Promise<Attendance[]> {
-  const { data } = await supabase.from('attendance').select('*').order('date', { ascending: false });
+  const { data } = await supabase
+    .from('attendance')
+    .select(ATTENDANCE_LIGHT_COLUMNS)
+    .order('date', { ascending: false })
+    .order('created_at', { ascending: false })
+    .range(0, 19);
   return (data || []).map(mapAttendance);
 }
 
@@ -171,25 +215,45 @@ export async function getAttendanceByStudentAndDate(
 export async function getStudentAttendanceHistory(studentId: string): Promise<Attendance[]> {
   const { data } = await supabase
     .from('attendance')
-    .select('*')
+    .select(ATTENDANCE_LIGHT_COLUMNS)
     .eq('student_id', studentId)
     .order('date', { ascending: false });
   return (data || []).map(mapAttendance);
 }
 
 export async function getAttendanceByDate(date: string): Promise<Attendance[]> {
-  const { data } = await supabase.from('attendance').select('*').eq('date', date);
+  const { data } = await supabase
+    .from('attendance')
+    .select(ATTENDANCE_LIGHT_COLUMNS)
+    .eq('date', date)
+    .order('created_at', { ascending: false });
   return (data || []).map(mapAttendance);
 }
 
 export async function getAttendanceByDateRange(startDate: string, endDate: string): Promise<Attendance[]> {
   const { data } = await supabase
     .from('attendance')
-    .select('*')
+    .select(ATTENDANCE_LIGHT_COLUMNS)
     .gte('date', startDate)
     .lte('date', endDate)
-    .order('date', { ascending: false });
+    .order('date', { ascending: false })
+    .order('created_at', { ascending: false });
   return (data || []).map(mapAttendance);
+}
+
+// Fetch foto on-demand — dipanggil saat user klik tombol "Lihat Foto"
+export async function getAttendancePhotos(attendanceId: string): Promise<{
+  checkInPhoto: string | null; checkOutPhoto: string | null;
+}> {
+  const { data } = await supabase
+    .from('attendance')
+    .select('check_in_photo, check_out_photo')
+    .eq('id', attendanceId)
+    .single();
+  return {
+    checkInPhoto: data?.check_in_photo ?? null,
+    checkOutPhoto: data?.check_out_photo ?? null,
+  };
 }
 
 export async function cleanupPreviousMonthPhotos(cutoffDate: string): Promise<void> {
@@ -321,12 +385,12 @@ export async function processAutoAlpha() {
     // Load dynamic imports to avoid circular dependency
     const { getPKLAssignments, getCalendarEvents, getStudentsMonitoring } = await import('./api-monitoring');
 
-    const [allStudents, monitoringStudents, assignments, calendarEvents, allAttendance] = await Promise.all([
+    const [allStudents, monitoringStudents, assignments, calendarEvents, allAttendanceData] = await Promise.all([
       getStudents(),
       getStudentsMonitoring(),
       getPKLAssignments(),
       getCalendarEvents(),
-      getAllAttendance()
+      supabase.from('attendance').select('student_id, date')
     ]);
 
     if (!allStudents.length) return;
@@ -347,11 +411,11 @@ export async function processAutoAlpha() {
 
     // 3. Buat mapping userId -> Set tanggal yang sudah ada absensi
     const studentAttendanceDatesMap = new Map<string, Set<string>>();
-    allAttendance.forEach(att => {
-      if (!studentAttendanceDatesMap.has(att.studentId)) {
-        studentAttendanceDatesMap.set(att.studentId, new Set());
+    (allAttendanceData.data || []).forEach(att => {
+      if (!studentAttendanceDatesMap.has(att.student_id)) {
+        studentAttendanceDatesMap.set(att.student_id, new Set());
       }
-      studentAttendanceDatesMap.get(att.studentId)!.add(att.date);
+      studentAttendanceDatesMap.get(att.student_id)!.add(att.date);
     });
 
     // 4. Buat Set tanggal libur kalender

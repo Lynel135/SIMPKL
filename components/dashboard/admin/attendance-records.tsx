@@ -1,10 +1,10 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { 
   getAttendanceByDate, getStudents, getAdmins, approveLeave, rejectLeave,
-  updateAttendance, updateAttendanceBulk 
+  updateAttendance, updateAttendanceBulk, getAttendancePhotos 
 } from '@/lib/api';
 import { getStudentSupervisorsMapping, StudentSupervisorMap } from '@/lib/api-monitoring';
 import { Card } from '@/components/ui/card';
@@ -35,6 +35,32 @@ import {
 import Image from 'next/image';
 import { MonthlyRecapDialog } from './monthly-recap-dialog';
 
+// ── Helper localStorage Cache (TTL 24 jam) ────────────────────────────────────
+const PHOTO_CACHE_TTL = 24 * 60 * 60 * 1000; // 24 jam dalam milidetik
+
+function getCachedPhoto(attendanceId: string, type: string): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const key = `photo_${attendanceId}_${type}`;
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (Date.now() - parsed.timestamp > PHOTO_CACHE_TTL) {
+      localStorage.removeItem(key);
+      return null;
+    }
+    return parsed.url;
+  } catch { return null; }
+}
+
+function setCachedPhoto(attendanceId: string, type: string, url: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const key = `photo_${attendanceId}_${type}`;
+    localStorage.setItem(key, JSON.stringify({ url, timestamp: Date.now() }));
+  } catch { /* localStorage penuh — abaikan */ }
+}
+
 export function AttendanceRecords() {
   const { user } = useAuth();
   const isSuperAdmin = user?.role === 'super_admin';
@@ -49,7 +75,12 @@ export function AttendanceRecords() {
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [filterRange, setFilterRange] = useState<string>('all');
   const [filterSupervisor, setFilterSupervisor] = useState<string>('all');
-  const [selectedPhoto, setSelectedPhoto] = useState<{ url: string; title: string } | null>(null);
+
+  // State foto on-demand (lazy load)
+  const [photoModal, setPhotoModal] = useState<{
+    attendanceId: string; type: 'in' | 'out'; title: string;
+    url: string | null; loading: boolean;
+  } | null>(null);
 
   // Checkbox select states
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -270,6 +301,37 @@ export function AttendanceRecords() {
       setIsSavingStatus(false);
     }
   };
+
+  // ── Handler Lihat Foto On-Demand (dengan localStorage Cache) ──────────────
+  const handleViewPhoto = useCallback(async (attendanceId: string, type: 'in' | 'out', title: string) => {
+    // 1. Cek cache lokal dulu
+    const cached = getCachedPhoto(attendanceId, type);
+    if (cached) {
+      setPhotoModal({ attendanceId, type, title, url: cached, loading: false });
+      return;
+    }
+
+    // 2. Jika belum ada di cache, fetch on-demand dari Supabase
+    setPhotoModal({ attendanceId, type, title, url: null, loading: true });
+    try {
+      const photos = await getAttendancePhotos(attendanceId);
+      const rawUrl = type === 'in' ? photos.checkInPhoto : photos.checkOutPhoto;
+      
+      // Tambah transformasi thumbnail ImageKit jika URL dari ImageKit
+      let finalUrl = rawUrl;
+      if (rawUrl && rawUrl.startsWith('https://ik.imagekit.io')) {
+        finalUrl = `${rawUrl}?tr=w-300,h-300,q-70`;
+      }
+
+      // Simpan ke localStorage cache
+      if (finalUrl) setCachedPhoto(attendanceId, type, finalUrl);
+      
+      setPhotoModal({ attendanceId, type, title, url: finalUrl, loading: false });
+    } catch (err) {
+      console.error('Gagal memuat foto:', err);
+      setPhotoModal({ attendanceId, type, title, url: null, loading: false });
+    }
+  }, []);
 
   return (
     <Card className="p-6">
@@ -519,30 +581,25 @@ export function AttendanceRecords() {
                       <td className="py-3 px-4 text-gray-700 dark:text-gray-300">{formatTime(record.checkInTime)}</td>
                       <td className="py-3 px-4 text-gray-700 dark:text-gray-300">{formatTime(record.checkOutTime)}</td>
                       <td className="py-3 px-4">
-                        <div className="flex gap-2">
-                          {record.checkInPhoto && (
-                            <Button 
-                              variant="outline" 
-                              size="sm" 
-                              className="h-7 text-[10px] px-2 border-blue-200 text-blue-700 hover:bg-blue-50 dark:border-blue-900/50 dark:text-blue-400 dark:hover:bg-blue-900/20"
-                              onClick={() => setSelectedPhoto({ url: record.checkInPhoto!, title: `Foto Masuk - ${student?.fullName}` })}
-                            >
-                              Masuk
-                            </Button>
-                          )}
-                          {record.checkOutPhoto && (
-                            <Button 
-                              variant="outline" 
-                              size="sm" 
-                              className="h-7 text-[10px] px-2 border-orange-200 text-orange-700 hover:bg-orange-50 dark:border-orange-900/50 dark:text-orange-400 dark:hover:bg-orange-900/20"
-                              onClick={() => setSelectedPhoto({ url: record.checkOutPhoto!, title: `Foto Pulang - ${student?.fullName}` })}
-                            >
-                              Pulang
-                            </Button>
-                          )}
-                          {!record.checkInPhoto && !record.checkOutPhoto && (
-                            <span className="text-gray-300 dark:text-gray-700">-</span>
-                          )}
+                        <div className="flex gap-1">
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            className="h-7 text-[10px] px-2 border-blue-200 text-blue-700 hover:bg-blue-50 dark:border-blue-900/50 dark:text-blue-400 dark:hover:bg-blue-900/20 cursor-pointer"
+                            onClick={() => handleViewPhoto(record.id, 'in', `Foto Masuk - ${student?.fullName}`)}
+                          >
+                            <Camera className="h-3 w-3 mr-1" />
+                            Masuk
+                          </Button>
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            className="h-7 text-[10px] px-2 border-orange-200 text-orange-700 hover:bg-orange-50 dark:border-orange-900/50 dark:text-orange-400 dark:hover:bg-orange-900/20 cursor-pointer"
+                            onClick={() => handleViewPhoto(record.id, 'out', `Foto Pulang - ${student?.fullName}`)}
+                          >
+                            <Camera className="h-3 w-3 mr-1" />
+                            Pulang
+                          </Button>
                         </div>
                       </td>
                       <td className="py-3 px-4">
@@ -663,29 +720,34 @@ export function AttendanceRecords() {
           </DialogContent>
         </Dialog>
 
-        {/* Photo View Dialog */}
-        <Dialog open={!!selectedPhoto} onOpenChange={(open) => !open && setSelectedPhoto(null)}>
+        {/* Photo View Dialog (On-Demand + localStorage Cache) */}
+        <Dialog open={!!photoModal} onOpenChange={(open) => !open && setPhotoModal(null)}>
           <DialogContent className="max-w-md sm:max-w-lg overflow-hidden p-0 border-none bg-transparent shadow-none">
-            <DialogTitle className="sr-only">{selectedPhoto?.title}</DialogTitle>
-            {selectedPhoto && (
-              <div className="relative flex flex-col items-center">
-                 <div className="bg-white dark:bg-gray-900 rounded-lg overflow-hidden shadow-2xl border dark:border-gray-800">
-                    <div className="p-4 border-b dark:border-gray-800 flex justify-between items-center bg-gray-50 dark:bg-gray-800/50">
-                      <h3 className="font-semibold text-gray-900 dark:text-gray-100">{selectedPhoto.title}</h3>
-                    </div>
-                    <div className="p-2">
-                      <Image 
-                        src={selectedPhoto.url} 
-                        alt="Potret Absensi" 
-                        width={600} 
-                        height={800} 
-                        className="rounded-md w-full h-auto max-h-[70vh] object-contain"
-                        unoptimized
-                      />
-                    </div>
-                 </div>
+            <DialogTitle className="sr-only">{photoModal?.title}</DialogTitle>
+            <div className="bg-white dark:bg-gray-900 rounded-lg overflow-hidden shadow-2xl border dark:border-gray-800">
+              <div className="p-4 border-b dark:border-gray-800 flex justify-between items-center bg-gray-50 dark:bg-gray-800/50">
+                <h3 className="font-semibold text-gray-900 dark:text-gray-100">{photoModal?.title}</h3>
               </div>
-            )}
+              <div className="p-2 min-h-[200px] flex items-center justify-center">
+                {photoModal?.loading ? (
+                  <div className="flex flex-col items-center gap-3 py-12">
+                    <Spinner className="h-8 w-8" />
+                    <p className="text-sm text-gray-500">Memuat foto...</p>
+                  </div>
+                ) : photoModal?.url ? (
+                  <Image 
+                    src={photoModal.url} 
+                    alt="Potret Absensi" 
+                    width={600} 
+                    height={800} 
+                    className="rounded-md w-full h-auto max-h-[70vh] object-contain"
+                    unoptimized
+                  />
+                ) : (
+                  <p className="text-center text-gray-400 dark:text-gray-600 py-12">Foto tidak tersedia</p>
+                )}
+              </div>
+            </div>
           </DialogContent>
         </Dialog>
 

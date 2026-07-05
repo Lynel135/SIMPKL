@@ -54,6 +54,9 @@ export default function StudentDashboard() {
   const [assignment, setAssignment] = useState<PKLAssignment | null>(null);
   const [heatmapData, setHeatmapData] = useState<HeatmapDay[]>([]);
   const [entries, setEntries] = useState<JournalEntry[]>([]);
+  const [pageOffset, setPageOffset] = useState(0);
+  const [hasMoreEntries, setHasMoreEntries] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [supervisors, setSupervisors] = useState<Teacher[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -84,8 +87,14 @@ export default function StudentDashboard() {
             setHeatmapData(hmData);
           }
           
-          const journalEntries = await getJournalEntriesForStudent(studentProfile.id);
+          const journalEntries = await getJournalEntriesForStudent(studentProfile.id, 15, 0);
           setEntries(journalEntries);
+          setPageOffset(0);
+          if (journalEntries.length < 15) {
+            setHasMoreEntries(false);
+          } else {
+            setHasMoreEntries(true);
+          }
         }
       } catch (error) {
         console.error('Error fetching student dashboard data:', error);
@@ -168,6 +177,28 @@ export default function StudentDashboard() {
   const handleCheckOutSuccess = () => {
     setRefreshKey(prev => prev + 1);
     toast.success('Check-out absensi berhasil!');
+  };
+
+  const handleLoadMoreJournals = async () => {
+    if (!student || !hasMoreEntries || isLoadingMore) return;
+    setIsLoadingMore(true);
+    try {
+      const nextOffset = pageOffset + 15;
+      const moreEntries = await getJournalEntriesForStudent(student.id, 15, nextOffset);
+      if (moreEntries.length < 15) {
+        setHasMoreEntries(false);
+      }
+      setEntries(prev => {
+        const existingIds = new Set(prev.map(e => e.id));
+        const newEntries = moreEntries.filter(e => !existingIds.has(e.id));
+        return [...prev, ...newEntries];
+      });
+      setPageOffset(nextOffset);
+    } catch (err) {
+      toast.error('Gagal memuat lebih banyak jurnal.');
+    } finally {
+      setIsLoadingMore(false);
+    }
   };
 
   return (
@@ -481,12 +512,12 @@ export default function StudentDashboard() {
           <Card className="border border-gray-200 dark:border-gray-800 shadow-sm">
             <CardHeader className="pb-3">
               <CardTitle className="text-sm">Timeline Jurnal Terkini</CardTitle>
-              <CardDescription className="text-xs">Menampilkan 10 entri jurnal aktivitas terakhir Anda</CardDescription>
+              <CardDescription className="text-xs">Menampilkan riwayat entri jurnal aktivitas PKL Anda</CardDescription>
             </CardHeader>
             <CardContent>
               {entries.length > 0 ? (
                 <div className="relative pl-6 border-l-2 border-gray-200 dark:border-gray-800 space-y-6">
-                  {entries.slice(0, 10).map((entry) => {
+                  {entries.map((entry) => {
                     let titleText = 'Jurnal Dikirim';
                     let descText = 'Mengisi jurnal harian aktivitas PKL.';
 
@@ -530,6 +561,20 @@ export default function StudentDashboard() {
                       </div>
                     );
                   })}
+                  
+                  {hasMoreEntries && (
+                    <div className="pt-4 pb-2 flex justify-center">
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        onClick={handleLoadMoreJournals}
+                        disabled={isLoadingMore}
+                        className="text-xs px-6 cursor-pointer"
+                      >
+                        {isLoadingMore ? 'Memuat...' : 'Muat Lebih Banyak'}
+                      </Button>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="text-center py-8 text-gray-500 text-xs flex flex-col items-center justify-center space-y-2">

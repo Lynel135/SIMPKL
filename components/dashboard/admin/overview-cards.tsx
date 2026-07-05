@@ -2,7 +2,7 @@
 
 import { Users, CheckCircle, AlertCircle, XCircle, FileText } from 'lucide-react';
 import { Card } from '@/components/ui/card';
-import { getStudents, getAttendanceByDate } from '@/lib/api';
+import { getStudentCount, getAttendanceCountsByDate } from '@/lib/api';
 import { getCurrentDateString } from '@/lib/helpers';
 import { useEffect, useState } from 'react';
 import { Spinner } from '@/components/ui/spinner';
@@ -20,21 +20,14 @@ export function OverviewCards() {
   useEffect(() => {
     const fetchData = async () => {
       const today = getCurrentDateString();
-      const students = await getStudents();
-      const todayAttendance = await getAttendanceByDate(today);
-
-      const leaveStatuses = ['izin', 'sakit', 'pending_izin', 'pending_sakit'];
-      const izinSakitCount = todayAttendance.filter(a => leaveStatuses.includes(a.status)).length;
-      const presentRecords = todayAttendance.filter(a => !leaveStatuses.includes(a.status));
+      const [totalStudents, counts] = await Promise.all([
+        getStudentCount(),
+        getAttendanceCountsByDate(today),
+      ]);
 
       setStats({
-        totalStudents: students.length,
-        onTime: presentRecords.filter(a => a.status === 'on_time').length,
-        late: presentRecords.filter(a => a.status === 'late').length,
-        // Hitung record yang statusnya 'absent' — bukan lagi students.length - todayAttendance.length
-        // yang tidak akurat karena auto-alpha sudah insert record sebelum kita hitung
-        absent: todayAttendance.filter(a => a.status === 'absent').length,
-        izinSakit: izinSakitCount,
+        totalStudents,
+        ...counts,
       });
       setIsLoading(false);
     };

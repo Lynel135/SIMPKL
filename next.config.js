@@ -1,3 +1,3 @@
 module.exports = {
-    allowedDevOrigins: ['192.168.0.107'],
+    allowedDevOrigins: ['wilson-bared-lavina.ngrok-free.dev', '192.168.0.107'],
 }

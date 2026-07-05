@@ -25,6 +25,7 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { cn } from '@/lib/utils';
 import { Location } from '@/lib/types';
+import { compressPhoto } from '@/lib/image-compress';
 import {
   loadFaceModel, detectFace, extractFaceDescriptor,
   compareFaceDescriptors, enhanceLowLightFrame, DESCRIPTOR_LENGTH,
@@ -200,7 +201,7 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
   }, [shouldActiveCamera, selectedDeviceId, stopCamera]);
 
   // ── Ambil foto (Instan Tanpa Lag) ──────────────────────────────────────────
-  const capturePhoto = useCallback(() => {
+  const capturePhoto = useCallback(async () => {
     const video  = videoRef.current;
     const canvas = canvasRef.current;
     if (!video || !canvas) return;
@@ -210,8 +211,10 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
       canvas.height = video.videoHeight || 480;
       const ctx = canvas.getContext('2d')!;
       ctx.drawImage(video, 0, 0);
-      const capturedPhoto = canvas.toDataURL('image/jpeg', 0.9);
-      setPhoto(capturedPhoto);
+      const rawPhoto = canvas.toDataURL('image/jpeg', 0.8);
+      // Kompres otomatis ke max 99 KB
+      const compressed = await compressPhoto(rawPhoto, 99);
+      setPhoto(compressed);
       setError('');
       setMessage('');
     } catch (err: any) {
@@ -433,11 +436,52 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
         }
       }
 
+      // ── Upload ke ImageKit (Jika Ada Foto/Lampiran) ──────────────────────────
+      let finalPhotoUrl = attendanceType === 'hadir' ? photo : attachmentUrl;
+      
+      if (finalPhotoUrl && finalPhotoUrl.startsWith('data:')) {
+        try {
+          // Kompres sebelum upload (untuk lampiran izin/sakit yang belum dikompres)
+          setMessage('Mengompres foto...');
+          finalPhotoUrl = await compressPhoto(finalPhotoUrl, 99);
+
+          setMessage('Mengunggah berkas media...');
+          const authRes = await fetch('/api/imagekit-auth');
+          if (!authRes.ok) throw new Error('Gagal memuat kredensial ImageKit');
+          const authData = await authRes.json();
+          
+          const formData = new FormData();
+          formData.append('file', finalPhotoUrl);
+          formData.append('publicKey', authData.publicKey);
+          formData.append('signature', authData.signature);
+          formData.append('expire', authData.expire.toString());
+          formData.append('token', authData.token);
+          formData.append('fileName', `${user.id}_${today}.jpg`);
+          formData.append('folder', '/absensi/foto_masuk/');
+
+          const uploadRes = await fetch('https://upload.imagekit.io/api/v1/files/upload', {
+            method: 'POST',
+            body: formData,
+          });
+          if (!uploadRes.ok) {
+            const errDetail = await uploadRes.text();
+            console.error('ImageKit upload error:', errDetail);
+            throw new Error('Gagal mengunggah foto ke ImageKit');
+          }
+          const uploadData = await uploadRes.json();
+          finalPhotoUrl = uploadData.url;
+        } catch (uploadErr: any) {
+          setError(uploadErr.message || 'Terjadi kesalahan saat unggah foto');
+          setIsLoading(false);
+          return;
+        }
+      }
+
       await addAttendance({
         studentId: user.id,
         date: today,
         checkInTime:  attendanceType === 'hadir' ? getCurrentTimeString() : undefined,
-        checkInPhoto: attendanceType === 'hadir' ? (photo ?? undefined)  : (attachmentUrl ?? undefined),
+        checkInPhoto: finalPhotoUrl ?? undefined,
         checkInLat:   attendanceType === 'hadir' ? (latitude  ?? undefined) : undefined,
         checkInLng:   attendanceType === 'hadir' ? (longitude ?? undefined) : undefined,
         status: finalStatus as any,

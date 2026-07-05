@@ -13,10 +13,11 @@ import { formatDateIndonesian } from '@/lib/helpers';
 import { cn } from '@/lib/utils';
 import { 
   FileText, ArrowLeft, CheckCircle2, Clock, 
-  HeartPulse, ExternalLink, Image as ImageIcon, Calendar 
+  HeartPulse, ExternalLink, Image as ImageIcon, Calendar, Camera
 } from 'lucide-react';
 import Link from 'next/link';
 import { JournalEntry } from '@/lib/types-monitoring';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 export default function JournalDetailPage() {
   const { user } = useAuth();
@@ -26,6 +27,7 @@ export default function JournalDetailPage() {
 
   const [entry, setEntry] = useState<JournalEntry | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
 
   useEffect(() => {
     async function loadEntry() {
@@ -144,8 +146,15 @@ export default function JournalDetailPage() {
                     </div>
                     {/* Render preview jika gambar */}
                     {(entry.attachmentUrl.match(/\.(jpeg|jpg|gif|png|webp)/i) || entry.attachmentUrl.startsWith('blob:')) && (
-                      <div className="mt-3 overflow-hidden rounded-lg border border-gray-200 dark:border-gray-850 max-h-64 flex items-center justify-center bg-black/5">
-                        <img src={entry.attachmentUrl} alt="Lampiran" className="object-contain max-h-64 w-full" />
+                      <div className="mt-3">
+                        <Button
+                          variant="outline"
+                          className="w-full h-20 border-dashed text-gray-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 cursor-pointer flex flex-col gap-1"
+                          onClick={() => setIsPhotoModalOpen(true)}
+                        >
+                          <Camera className="h-5 w-5" />
+                          <span>Klik untuk memuat & melihat foto</span>
+                        </Button>
                       </div>
                     )}
                   </div>
@@ -214,6 +223,26 @@ export default function JournalDetailPage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Modal Foto (On-Demand Loading) */}
+      <Dialog open={isPhotoModalOpen} onOpenChange={setIsPhotoModalOpen}>
+        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ImageIcon className="h-4 w-4" /> Lampiran Bukti
+            </DialogTitle>
+          </DialogHeader>
+          <div className="rounded-lg overflow-hidden border border-gray-200 min-h-[200px] flex items-center justify-center bg-black/5">
+            {isPhotoModalOpen && entry.attachmentUrl && (
+              <img
+                src={entry.attachmentUrl}
+                alt="Lampiran"
+                className="w-full object-contain max-h-[70vh]"
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

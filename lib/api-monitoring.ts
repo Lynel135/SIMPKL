@@ -80,7 +80,7 @@ export async function deleteDepartment(id: string): Promise<void> {
 export async function getTeachers(): Promise<Teacher[]> {
   const { data, error } = await supabase
     .from('teachers')
-    .select('*, users(*), departments(name)')
+    .select('*, users(id, full_name, email, nis, class), departments(name)')
     .order('created_at', { ascending: false });
   if (error) throw error;
   return (data || []).map(t => ({
@@ -122,7 +122,7 @@ export async function deleteTeacher(id: string): Promise<void> {
 export async function getStudentsMonitoring(): Promise<Student[]> {
   const { data, error } = await supabase
     .from('students')
-    .select('*, users(*), departments(name)')
+    .select('*, users(id, full_name, email, nis, class), departments(name)')
     .order('created_at', { ascending: false });
   if (error) throw error;
   return (data || []).map(s => ({
@@ -310,7 +310,7 @@ export async function assignStudentSupervisorsByUserIds(studentUserId: string, s
 export async function getTeacherByUserId(userId: string): Promise<Teacher | null> {
   const { data, error } = await supabase
     .from('teachers')
-    .select('*, users(*), departments(name)')
+    .select('*, users(id, full_name, email, nis, class), departments(name)')
     .eq('user_id', userId)
     .maybeSingle();
   if (error) throw error;
@@ -330,7 +330,7 @@ export async function getTeacherByUserId(userId: string): Promise<Teacher | null
 export async function getStudentByUserId(userId: string): Promise<Student | null> {
   const { data, error } = await supabase
     .from('students')
-    .select('*, users(*), departments(name)')
+    .select('*, users(id, full_name, email, nis, class), departments(name)')
     .eq('user_id', userId)
     .maybeSingle();
   if (error) throw error;
@@ -353,7 +353,7 @@ export async function getStudentByUserId(userId: string): Promise<Student | null
 export async function getPKLAssignments(): Promise<PKLAssignment[]> {
   const { data, error } = await supabase
     .from('pkl_assignments')
-    .select('*, students(*, users(*)), teachers(*, users(*))')
+    .select('*, students(*, users(id, full_name, nis, class)), teachers(*, users(id, full_name, email))')
     .order('created_at', { ascending: false });
   if (error) throw error;
   return (data || []).map(a => ({
@@ -387,7 +387,7 @@ export async function getPKLAssignmentsByTeacher(teacherId: string): Promise<PKL
   // 2. Ambil penugasan PKL untuk siswa-siswa tersebut
   const { data, error } = await supabase
     .from('pkl_assignments')
-    .select('*, students(*, users(*)), teachers(*, users(*))')
+    .select('*, students(*, users(id, full_name, nis, class)), teachers(*, users(id, full_name, email))')
     .in('student_id', studentIds)
     .order('created_at', { ascending: false });
   if (error) throw error;
@@ -412,7 +412,7 @@ export async function getPKLAssignmentsByTeacher(teacherId: string): Promise<PKL
 export async function getStudentPKLAssignment(studentId: string): Promise<PKLAssignment | null> {
   const { data, error } = await supabase
     .from('pkl_assignments')
-    .select('*, students(*, users(*)), teachers(*, users(*))')
+    .select('*, students(*, users(id, full_name, nis, class)), teachers(*, users(id, full_name, email))')
     .eq('student_id', studentId)
     .limit(1);
   if (error) throw error;
@@ -823,12 +823,13 @@ export async function saveAndActivateTemplate(
 
 // ── STUDENT JOURNAL SUBMISSIONS (SUBMIT JURNAL SISWA) ─────────────────────────
 
-export async function getJournalEntriesForStudent(studentId: string): Promise<JournalEntry[]> {
+export async function getJournalEntriesForStudent(studentId: string, limit: number = 15, offset: number = 0): Promise<JournalEntry[]> {
   const { data, error } = await supabase
     .from('journal_entries')
     .select('*, journal_answers(*), journal_templates(title)')
     .eq('student_id', studentId)
-    .order('entry_date', { ascending: false });
+    .order('entry_date', { ascending: false })
+    .range(offset, offset + limit - 1);
   if (error) throw error;
 
   return (data || []).map(entry => {
@@ -855,7 +856,7 @@ export async function getJournalEntriesForStudent(studentId: string): Promise<Jo
 export async function getJournalEntryById(id: string): Promise<JournalEntry | null> {
   const { data, error } = await supabase
     .from('journal_entries')
-    .select('*, journal_answers(*), students(*, users(*)), journal_templates(*, journal_template_fields(*))')
+    .select('*, journal_answers(*), students(*, users(id, full_name, nis, class)), journal_templates(*, journal_template_fields(*))')
     .eq('id', id)
     .maybeSingle();
   if (error) throw error;
@@ -1050,7 +1051,7 @@ export async function getStudentHeatmapData(
   // Ambil semua jurnal siswa dalam range
   const { data: entries, error: entErr } = await supabase
     .from('journal_entries')
-    .select('*, journal_answers(*), journal_templates(journal_template_fields(*))')
+    .select('id, student_id, entry_date, status, notes, created_at')
     .eq('student_id', studentId)
     .gte('entry_date', startDateStr)
     .lte('entry_date', endDateStr);
@@ -1065,15 +1066,7 @@ export async function getStudentHeatmapData(
   (entries || []).forEach(entry => {
     // Tentukan timelineText
     let timelineText = '';
-    const fields = (entry.journal_templates as any)?.journal_template_fields || [];
-    const fieldsMap = new Map<string, any>(fields.map((f: any) => [f.id, f]));
-    
-    (entry.journal_answers || []).forEach((ans: any) => {
-      const field = fieldsMap.get(ans.field_id);
-      if (field?.timeline_title && ans.value) {
-        timelineText = ans.value;
-      }
-    });
+
 
     const parsedNotes = parseJournalNotes(entry.notes);
     if (entry.status === 'leave') timelineText = 'Izin: ' + parsedNotes.notes;
@@ -1251,7 +1244,7 @@ export async function getTeacherStudentsRecentJournals(teacherId: string): Promi
 
   const { data, error } = await supabase
     .from('journal_entries')
-    .select('*, students(*, users(*)), journal_templates(journal_template_fields(*)), journal_answers(*)')
+    .select('*, students(*, users(id, full_name, nis, class)), journal_templates(journal_template_fields(*)), journal_answers(*)')
     .in('student_id', studentIds)
     .order('entry_date', { ascending: false })
     .limit(20);

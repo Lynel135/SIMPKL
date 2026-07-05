@@ -14,3 +14,7 @@ next.user-config.*
 node_modules
 .next/
 .DS_Store
+seed_superadmin.js
+AGENT.md
+next.config.js
+prompt.md

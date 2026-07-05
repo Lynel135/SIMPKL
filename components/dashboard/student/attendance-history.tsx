@@ -1,71 +1,44 @@
 'use client';
 
 import { useAuth } from '@/hooks/useAuth';
-import { getStudentAttendanceHistory } from '@/lib/api';
+import { getStudentAttendanceHistory, getAttendancePhotos } from '@/lib/api';
 import { formatDate, formatTime, getDetailedCheckInStatus, getDetailedCheckOutStatus } from '@/lib/helpers';
 import { STATUS_COLORS, CHECK_IN_STATUS_LABEL, CHECK_OUT_STATUS_LABEL } from '@/lib/constants';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Attendance } from '@/lib/types';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Spinner } from '@/components/ui/spinner';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
-import { Camera, X } from 'lucide-react';
+import { Camera } from 'lucide-react';
 
-// ── Komponen Thumbnail Foto ────────────────────────────────────────────────────
-function PhotoThumbnail({ src, label }: { src: string | null | undefined; label: string }) {
-  const [open, setOpen] = useState(false);
+// ── Helper localStorage Cache (TTL 30 hari untuk riwayat siswa) ───────────────
+const PHOTO_CACHE_TTL = 30 * 24 * 60 * 60 * 1000;
 
-  if (!src) {
-    return <span className="text-gray-300 text-xs">—</span>;
-  }
+function getCachedPhoto(attendanceId: string, type: string): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const key = `photo_${attendanceId}_${type}`;
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (Date.now() - parsed.timestamp > PHOTO_CACHE_TTL) {
+      localStorage.removeItem(key);
+      return null;
+    }
+    return parsed.url;
+  } catch { return null; }
+}
 
-  // Pastikan format data URL sudah benar
-  const imgSrc = src.startsWith('data:') ? src : `data:image/jpeg;base64,${src}`;
-
-  return (
-    <>
-      {/* Thumbnail kecil yang bisa diklik */}
-      <button
-        onClick={() => setOpen(true)}
-        className="relative group rounded-md overflow-hidden border border-gray-200 hover:border-blue-400 transition-all w-10 h-10 flex-shrink-0"
-        title={`Lihat foto ${label}`}
-      >
-        <img
-          src={imgSrc}
-          alt={label}
-          className="w-full h-full object-cover group-hover:scale-110 transition-transform"
-          onError={(e) => {
-            // Jika gagal load, tampilkan ikon kamera
-            (e.target as HTMLImageElement).style.display = 'none';
-          }}
-        />
-        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all flex items-center justify-center">
-          <Camera className="h-3 w-3 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
-        </div>
-      </button>
-
-      {/* Lightbox modal */}
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Camera className="h-4 w-4" /> Foto {label}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="rounded-lg overflow-hidden border border-gray-200">
-            <img
-              src={imgSrc}
-              alt={label}
-              className="w-full object-contain max-h-[70vh]"
-            />
-          </div>
-        </DialogContent>
-      </Dialog>
-    </>
-  );
+function setCachedPhoto(attendanceId: string, type: string, url: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const key = `photo_${attendanceId}_${type}`;
+    localStorage.setItem(key, JSON.stringify({ url, timestamp: Date.now() }));
+  } catch { /* localStorage penuh — abaikan */ }
 }
 
 // ── Komponen Utama ─────────────────────────────────────────────────────────────
@@ -74,6 +47,12 @@ export function AttendanceHistory() {
   const [history, setHistory] = useState<Attendance[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
+  // State foto on-demand (lazy load)
+  const [photoModal, setPhotoModal] = useState<{
+    attendanceId: string; type: 'in' | 'out'; title: string;
+    url: string | null; loading: boolean;
+  } | null>(null);
+
   useEffect(() => {
     if (user) {
       getStudentAttendanceHistory(user.id)
@@ -81,6 +60,37 @@ export function AttendanceHistory() {
         .finally(() => setIsLoading(false));
     }
   }, [user]);
+
+  // ── Handler Lihat Foto On-Demand (dengan localStorage Cache) ──────────────
+  const handleViewPhoto = useCallback(async (attendanceId: string, type: 'in' | 'out', title: string) => {
+    // 1. Cek cache lokal dulu
+    const cached = getCachedPhoto(attendanceId, type);
+    if (cached) {
+      setPhotoModal({ attendanceId, type, title, url: cached, loading: false });
+      return;
+    }
+
+    // 2. Jika belum ada di cache, fetch on-demand dari Supabase
+    setPhotoModal({ attendanceId, type, title, url: null, loading: true });
+    try {
+      const photos = await getAttendancePhotos(attendanceId);
+      const rawUrl = type === 'in' ? photos.checkInPhoto : photos.checkOutPhoto;
+
+      // Tambah transformasi thumbnail ImageKit jika URL dari ImageKit
+      let finalUrl = rawUrl;
+      if (rawUrl && rawUrl.startsWith('https://ik.imagekit.io')) {
+        finalUrl = `${rawUrl}?tr=w-300,h-300,q-70`;
+      }
+
+      // Simpan ke localStorage cache
+      if (finalUrl) setCachedPhoto(attendanceId, type, finalUrl);
+
+      setPhotoModal({ attendanceId, type, title, url: finalUrl, loading: false });
+    } catch (err) {
+      console.error('Gagal memuat foto:', err);
+      setPhotoModal({ attendanceId, type, title, url: null, loading: false });
+    }
+  }, []);
 
   if (!user) return null;
 
@@ -115,13 +125,29 @@ export function AttendanceHistory() {
                       <td className="py-3 px-4">{isLeave ? '---' : formatTime(record.checkInTime)}</td>
                       <td className="py-3 px-4">
                         {isLeave ? <span className="text-gray-300 text-xs">—</span> : (
-                          <PhotoThumbnail src={record.checkInPhoto} label="Check-in" />
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-7 text-[10px] px-2 border-blue-200 text-blue-700 hover:bg-blue-50 cursor-pointer"
+                            onClick={() => handleViewPhoto(record.id, 'in', `Foto Check-in - ${formatDate(record.date)}`)}
+                          >
+                            <Camera className="h-3 w-3 mr-1" />
+                            Lihat
+                          </Button>
                         )}
                       </td>
                       <td className="py-3 px-4">{isLeave ? '---' : formatTime(record.checkOutTime)}</td>
                       <td className="py-3 px-4">
                         {isLeave ? <span className="text-gray-300 text-xs">—</span> : (
-                          <PhotoThumbnail src={record.checkOutPhoto} label="Check-out" />
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-7 text-[10px] px-2 border-orange-200 text-orange-700 hover:bg-orange-50 cursor-pointer"
+                            onClick={() => handleViewPhoto(record.id, 'out', `Foto Check-out - ${formatDate(record.date)}`)}
+                          >
+                            <Camera className="h-3 w-3 mr-1" />
+                            Lihat
+                          </Button>
                         )}
                       </td>
                       <td className="py-3 px-4">
@@ -156,6 +182,33 @@ export function AttendanceHistory() {
             </table>
           </div>
         )}
+
+        {/* Photo View Dialog (On-Demand + localStorage Cache) */}
+        <Dialog open={!!photoModal} onOpenChange={(open) => !open && setPhotoModal(null)}>
+          <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Camera className="h-4 w-4" /> {photoModal?.title}
+              </DialogTitle>
+            </DialogHeader>
+            <div className="rounded-lg overflow-hidden border border-gray-200 min-h-[200px] flex items-center justify-center">
+              {photoModal?.loading ? (
+                <div className="flex flex-col items-center gap-3 py-12">
+                  <Spinner className="h-8 w-8" />
+                  <p className="text-sm text-gray-500">Memuat foto...</p>
+                </div>
+              ) : photoModal?.url ? (
+                <img
+                  src={photoModal.url}
+                  alt={photoModal.title}
+                  className="w-full object-contain max-h-[70vh]"
+                />
+              ) : (
+                <p className="text-center text-gray-400 py-12">Foto tidak tersedia</p>
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     </Card>
   );
