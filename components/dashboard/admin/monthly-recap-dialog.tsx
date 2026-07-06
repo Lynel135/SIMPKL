@@ -61,7 +61,8 @@ export function MonthlyRecapDialog({ isOpen, onClose }: MonthlyRecapDialogProps)
       if (!stats[r.studentId]) return;
       const s = stats[r.studentId];
       
-      const isLeave = ['izin', 'sakit', 'pending_izin', 'pending_sakit', 'libur'].includes(r.status);
+      const isLibur = r.status === 'libur' || (r.status === 'absent' && r.reason?.toLowerCase().includes('libur'));
+      const isLeave = ['izin', 'sakit', 'pending_izin', 'pending_sakit'].includes(r.status) || isLibur;
       if (isLeave) {
         s.leave++;
       } else if (r.status === 'absent') {

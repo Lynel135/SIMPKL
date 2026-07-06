@@ -205,13 +205,14 @@ export function AttendanceRecords() {
     let libur = 0;
 
     filteredRecords.forEach((record) => {
-      const isLeave = ['izin', 'sakit', 'pending_izin', 'pending_sakit', 'libur'].includes(record.status);
+      const isLibur = record.status === 'libur' || (record.status === 'absent' && record.reason?.toLowerCase().includes('libur'));
+      const isLeave = ['izin', 'sakit', 'pending_izin', 'pending_sakit'].includes(record.status) || isLibur;
       
-      if (record.status === 'libur') {
+      if (isLibur) {
         libur++;
       } else if (isLeave) {
         leave++;
-      } else if (record.status === 'absent') {
+      } else if (record.status === 'absent' && !isLibur) {
         absent++;
       } else {
         const ciBase = record.customStatusIn || getDetailedCheckInStatus(record.checkInTime);
@@ -622,7 +623,8 @@ export function AttendanceRecords() {
                       </td>
                       <td className="py-3 px-4">
                         {(() => {
-                           const isLeave = ['izin', 'sakit', 'pending_izin', 'pending_sakit', 'libur'].includes(record.status);
+                           const isLibur = record.status === 'libur' || (record.status === 'absent' && record.reason?.toLowerCase().includes('libur'));
+                           const isLeave = ['izin', 'sakit', 'pending_izin', 'pending_sakit'].includes(record.status) || isLibur;
                            const statusToUse = isLeave ? record.status : (record.customStatusIn || getDetailedCheckInStatus(record.checkInTime));
                            return (
                              <Badge className={STATUS_COLORS[statusToUse as keyof typeof STATUS_COLORS] || 'bg-gray-100 text-gray-800'}>
@@ -633,7 +635,8 @@ export function AttendanceRecords() {
                       </td>
                       <td className="py-3 px-4">
                         {(() => {
-                           const isLeaveOut = ['izin', 'sakit', 'pending_izin', 'pending_sakit', 'libur'].includes(record.status);
+                           const isLiburOut = record.status === 'libur' || (record.status === 'absent' && record.reason?.toLowerCase().includes('libur'));
+                           const isLeaveOut = ['izin', 'sakit', 'pending_izin', 'pending_sakit'].includes(record.status) || isLiburOut;
                            const statusOutToUse = isLeaveOut ? record.status : (record.customStatusOut || getDetailedCheckOutStatus(record.checkOutTime));
                            return (
                              <Badge className={STATUS_COLORS[statusOutToUse as keyof typeof STATUS_COLORS] || 'bg-gray-100 text-gray-800'}>

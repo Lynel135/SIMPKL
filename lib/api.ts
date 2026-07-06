@@ -96,7 +96,7 @@ export async function getAttendanceCountsByDate(date: string): Promise<{
     supabase.from('attendance').select('*', { count: 'exact', head: true })
       .eq('date', date).eq('status', 'absent'),
     supabase.from('attendance').select('*', { count: 'exact', head: true })
-      .eq('date', date).in('status', ['izin', 'pending_izin']),
+      .eq('date', date).in('status', ['izin', 'pending_izin', 'libur']),
     supabase.from('attendance').select('*', { count: 'exact', head: true })
       .eq('date', date).in('status', ['sakit', 'pending_sakit']),
   ]);
