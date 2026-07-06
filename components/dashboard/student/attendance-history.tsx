@@ -118,7 +118,7 @@ export function AttendanceHistory() {
               </thead>
               <tbody>
                 {history.map((record) => {
-                  const isLeave = ['izin', 'sakit', 'pending_izin', 'pending_sakit'].includes(record.status);
+                  const isLeave = ['izin', 'sakit', 'pending_izin', 'pending_sakit', 'libur'].includes(record.status);
                   return (
                     <tr key={record.id} className="border-b border-gray-100 hover:bg-gray-50">
                       <td className="py-3 px-4">{formatDate(record.date)}</td>
@@ -163,7 +163,9 @@ export function AttendanceHistory() {
                       </td>
                       <td className="py-3 px-4">
                         {isLeave ? (
-                          <span className="text-gray-400">-</span>
+                          <Badge className={STATUS_COLORS[record.status as keyof typeof STATUS_COLORS] || 'bg-gray-100 text-gray-800'}>
+                            {(CHECK_OUT_STATUS_LABEL as any)[record.status] || record.status}
+                          </Badge>
                         ) : (
                           <Badge className={
                             STATUS_COLORS[getDetailedCheckOutStatus(record.checkOutTime)] ||

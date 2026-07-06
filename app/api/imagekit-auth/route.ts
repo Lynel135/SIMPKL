@@ -11,7 +11,7 @@ export async function GET() {
     });
 
     const authenticationParameters = imagekit.getAuthenticationParameters();
-    
+
     return NextResponse.json({
       ...authenticationParameters,
       publicKey

@@ -57,7 +57,7 @@ export function AttendanceTable() {
                   <p className="text-sm text-gray-600">Status Check-in</p>
                   {(() => {
                     if (!attendance) return <p className="text-sm text-gray-500 mt-2">Belum check-in</p>;
-                    const isLeave = ['izin', 'sakit', 'pending_izin', 'pending_sakit'].includes(attendance.status);
+                    const isLeave = ['izin', 'sakit', 'pending_izin', 'pending_sakit', 'libur'].includes(attendance.status);
                     if (isLeave) {
                       return (
                         <Badge className={`mt-2 ${STATUS_COLORS[attendance.status as keyof typeof STATUS_COLORS] || ''}`}>
@@ -79,9 +79,13 @@ export function AttendanceTable() {
                   <p className="text-sm text-gray-600">Status Check-out</p>
                   {(() => {
                     if (!attendance) return <p className="text-sm text-gray-500 mt-2">Belum check-out</p>;
-                    const isLeave = ['izin', 'sakit', 'pending_izin', 'pending_sakit'].includes(attendance.status);
+                    const isLeave = ['izin', 'sakit', 'pending_izin', 'pending_sakit', 'libur'].includes(attendance.status);
                     if (isLeave) {
-                      return <span className="text-sm text-gray-400 mt-2">-</span>;
+                      return (
+                        <Badge className={`mt-2 ${STATUS_COLORS[attendance.status as keyof typeof STATUS_COLORS] || ''}`}>
+                          {(CHECK_OUT_STATUS_LABEL as any)[attendance.status] || attendance.status}
+                        </Badge>
+                      );
                     }
                     if (attendance.checkOutTime) {
                       return (

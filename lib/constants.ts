@@ -19,6 +19,7 @@ export const STATUS_COLORS = {
   sakit: 'bg-purple-100 text-purple-800 border-purple-300',
   pending_izin: 'bg-gray-100 text-gray-800 border-gray-300',
   pending_sakit: 'bg-gray-100 text-gray-800 border-gray-300',
+  libur: 'bg-slate-100 text-slate-800 border-slate-300',
 };
 
 export const CHECK_IN_STATUS_LABEL = {
@@ -29,6 +30,7 @@ export const CHECK_IN_STATUS_LABEL = {
   sakit: 'Sakit',
   pending_izin: 'Pending Izin',
   pending_sakit: 'Pending Sakit',
+  libur: 'Libur',
 };
 
 export const CHECK_OUT_STATUS_LABEL = {
@@ -41,6 +43,7 @@ export const CHECK_OUT_STATUS_LABEL = {
   sakit: 'Sakit',
   pending_izin: 'Pending Izin',
   pending_sakit: 'Pending Sakit',
+  libur: 'Libur',
 };
 
 // Seed data

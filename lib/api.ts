@@ -268,6 +268,43 @@ export async function cleanupPreviousMonthPhotos(cutoffDate: string): Promise<vo
   }
 }
 
+export async function addManualHoliday(studentIds: string[], date: string, reason: string) {
+  // Untuk setiap siswa, update SEMUA record yang ada pada tanggal tersebut menjadi libur
+  // atau insert baru jika belum ada.
+  const { data: existing } = await supabase.from('attendance')
+    .select('id, student_id')
+    .in('student_id', studentIds)
+    .eq('date', date);
+    
+  // Group by student_id untuk deteksi siapa yang sudah punya record
+  const existingStudentIds = new Set((existing || []).map(e => e.student_id));
+  const existingRecordIds = (existing || []).map(e => e.id);
+  
+  // 1. Update SEMUA record yang sudah ada (termasuk duplikat) menjadi libur
+  if (existingRecordIds.length > 0) {
+    const { error: err2 } = await supabase.from('attendance')
+      .update({ status: 'libur', reason })
+      .in('id', existingRecordIds);
+    if (err2) throw new Error(err2.message);
+  }
+  
+  // 2. Insert record baru untuk siswa yang BELUM punya record pada tanggal tersebut
+  const toInsert = studentIds
+    .filter(id => !existingStudentIds.has(id))
+    .map(id => ({
+      student_id: id,
+      date,
+      status: 'libur',
+      reason
+    }));
+  
+  if (toInsert.length > 0) {
+    const { error: err1 } = await supabase.from('attendance').insert(toInsert);
+    if (err1) throw new Error(err1.message);
+  }
+}
+
+
 export async function addAttendance(attendance: Partial<Attendance>) {
   const { error } = await supabase.from('attendance').insert({
     student_id: attendance.studentId!,
@@ -409,7 +446,8 @@ export async function processAutoAlpha() {
       }
     });
 
-    // 3. Buat mapping userId -> Set tanggal yang sudah ada absensi
+    // 3. Buat mapping userId -> Set tanggal yang sudah ada absensi (termasuk libur)
+    // Termasuk SEMUA status agar auto-alpha tidak menimpa record libur
     const studentAttendanceDatesMap = new Map<string, Set<string>>();
     (allAttendanceData.data || []).forEach(att => {
       if (!studentAttendanceDatesMap.has(att.student_id)) {
@@ -481,6 +519,7 @@ export async function processAutoAlpha() {
     }
 
     // Insert records ke Supabase
+    // Tidak ada duplikat karena sudah di-filter oleh hasAttendance check di atas
     const { error } = await supabase
       .from('attendance')
       .insert(recordsToInsert);

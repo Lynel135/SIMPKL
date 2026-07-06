@@ -18,7 +18,7 @@ export interface User {
 }
 
 // Attendance types
-export type AttendanceStatus = 'on_time' | 'late' | 'absent' | 'no_checkout' | 'izin' | 'sakit' | 'pending_izin' | 'pending_sakit';
+export type AttendanceStatus = 'on_time' | 'late' | 'absent' | 'no_checkout' | 'izin' | 'sakit' | 'pending_izin' | 'pending_sakit' | 'libur';
 
 export interface Attendance {
   id: string;

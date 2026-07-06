@@ -18,13 +18,6 @@ export default function DashboardLayout({
     if (!isLoading && !user) {
       router.replace('/login');
     }
-
-    if (user) {
-      // Trigger pengecekan auto alpha (absent) jika lewat jam 16:00
-      import('@/lib/api').then(({ processAutoAlpha }) => {
-        processAutoAlpha().catch(console.error);
-      });
-    }
   }, [user, isLoading, router]);
 
   // Tampilkan loading HANYA saat isLoading benar-benar true (menunggu Supabase).

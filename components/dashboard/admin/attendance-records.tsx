@@ -34,6 +34,7 @@ import {
 } from '@/components/ui/dialog';
 import Image from 'next/image';
 import { MonthlyRecapDialog } from './monthly-recap-dialog';
+import { ManualHolidayDialog } from './manual-holiday-dialog';
 
 // ── Helper localStorage Cache (TTL 24 jam) ────────────────────────────────────
 const PHOTO_CACHE_TTL = 24 * 60 * 60 * 1000; // 24 jam dalam milidetik
@@ -95,6 +96,7 @@ export function AttendanceRecords() {
   const [selectedHistoryDate, setSelectedHistoryDate] = useState<string>('');
   const [isFetchingHistory, setIsFetchingHistory] = useState(false);
   const [isMonthlyRecapOpen, setIsMonthlyRecapOpen] = useState(false);
+  const [isManualHolidayOpen, setIsManualHolidayOpen] = useState(false);
 
   const getLocalDateString = (d: Date) => {
     const year = d.getFullYear();
@@ -163,7 +165,7 @@ export function AttendanceRecords() {
         
         // 2. Status filter
         const ciBase = record.customStatusIn || getDetailedCheckInStatus(record.checkInTime);
-        const ciStatus = ['izin', 'sakit', 'pending_izin', 'pending_sakit'].includes(record.status) ? record.status : ciBase;
+        const ciStatus = ['izin', 'sakit', 'pending_izin', 'pending_sakit', 'libur'].includes(record.status) ? record.status : ciBase;
         const coStatus = record.customStatusOut || getDetailedCheckOutStatus(record.checkOutTime);
         const matchStatus = filterStatus === 'all' || ciStatus === filterStatus || coStatus === filterStatus;
 
@@ -200,11 +202,14 @@ export function AttendanceRecords() {
     let leave = 0;
     let absent = 0;
     let noCheckout = 0;
+    let libur = 0;
 
     filteredRecords.forEach((record) => {
-      const isLeave = ['izin', 'sakit', 'pending_izin', 'pending_sakit'].includes(record.status);
+      const isLeave = ['izin', 'sakit', 'pending_izin', 'pending_sakit', 'libur'].includes(record.status);
       
-      if (isLeave) {
+      if (record.status === 'libur') {
+        libur++;
+      } else if (isLeave) {
         leave++;
       } else if (record.status === 'absent') {
         absent++;
@@ -230,6 +235,7 @@ export function AttendanceRecords() {
       leave,
       absent,
       noCheckout,
+      libur,
     };
   }, [filteredRecords]);
 
@@ -357,10 +363,21 @@ export function AttendanceRecords() {
                   {isFetchingHistory ? 'Memuat...' : 'Tampilkan Riwayat'}
                 </Button>
               </div>
-              <Button onClick={() => setIsMonthlyRecapOpen(true)} size="sm" className="bg-purple-600 hover:bg-purple-700 text-white h-8 text-xs cursor-pointer">
-                <FileText className="h-3.5 w-3.5 mr-1.5" />
-                Rekap Bulanan
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button 
+                  onClick={() => setIsManualHolidayOpen(true)} 
+                  size="sm" 
+                  variant="outline"
+                  className="h-8 text-xs cursor-pointer border-slate-200 hover:bg-slate-50"
+                >
+                  <Users className="h-3.5 w-3.5 mr-1.5 text-slate-500" />
+                  Tandai Libur
+                </Button>
+                <Button onClick={() => setIsMonthlyRecapOpen(true)} size="sm" className="bg-purple-600 hover:bg-purple-700 text-white h-8 text-xs cursor-pointer">
+                  <FileText className="h-3.5 w-3.5 mr-1.5" />
+                  Rekap Bulanan
+                </Button>
+              </div>
             </div>
           </div>
 
@@ -420,7 +437,7 @@ export function AttendanceRecords() {
           )}
 
           {/* Search and Filter */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
             <div className="relative">
               <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
               <Input
@@ -445,6 +462,7 @@ export function AttendanceRecords() {
                 <SelectItem value="no_checkout">Belum Checkout</SelectItem>
                 <SelectItem value="izin">Izin</SelectItem>
                 <SelectItem value="sakit">Sakit</SelectItem>
+                <SelectItem value="libur">Libur</SelectItem>
                 <SelectItem value="pending_izin">Pending Izin</SelectItem>
                 <SelectItem value="pending_sakit">Pending Sakit</SelectItem>
               </SelectContent>
@@ -604,7 +622,7 @@ export function AttendanceRecords() {
                       </td>
                       <td className="py-3 px-4">
                         {(() => {
-                           const isLeave = ['izin', 'sakit', 'pending_izin', 'pending_sakit'].includes(record.status);
+                           const isLeave = ['izin', 'sakit', 'pending_izin', 'pending_sakit', 'libur'].includes(record.status);
                            const statusToUse = isLeave ? record.status : (record.customStatusIn || getDetailedCheckInStatus(record.checkInTime));
                            return (
                              <Badge className={STATUS_COLORS[statusToUse as keyof typeof STATUS_COLORS] || 'bg-gray-100 text-gray-800'}>
@@ -614,13 +632,15 @@ export function AttendanceRecords() {
                         })()}
                       </td>
                       <td className="py-3 px-4">
-                        {['izin', 'sakit', 'pending_izin', 'pending_sakit'].includes(record.status) ? (
-                          <span className="text-gray-400">-</span>
-                        ) : (
-                          <Badge className={STATUS_COLORS[(record.customStatusOut || getDetailedCheckOutStatus(record.checkOutTime)) as keyof typeof STATUS_COLORS] || 'bg-gray-100 text-gray-800'}>
-                            {(CHECK_OUT_STATUS_LABEL as any)[record.customStatusOut || getDetailedCheckOutStatus(record.checkOutTime)] || 'Belum Out'}
-                          </Badge>
-                        )}
+                        {(() => {
+                           const isLeaveOut = ['izin', 'sakit', 'pending_izin', 'pending_sakit', 'libur'].includes(record.status);
+                           const statusOutToUse = isLeaveOut ? record.status : (record.customStatusOut || getDetailedCheckOutStatus(record.checkOutTime));
+                           return (
+                             <Badge className={STATUS_COLORS[statusOutToUse as keyof typeof STATUS_COLORS] || 'bg-gray-100 text-gray-800'}>
+                               {(CHECK_OUT_STATUS_LABEL as any)[statusOutToUse] || 'Belum Out'}
+                             </Badge>
+                           );
+                        })()}
                       </td>
                       <td className="py-3 px-4">
                         {record.reason && (
@@ -755,6 +775,21 @@ export function AttendanceRecords() {
         <MonthlyRecapDialog 
           isOpen={isMonthlyRecapOpen} 
           onClose={() => setIsMonthlyRecapOpen(false)} 
+        />
+
+        {/* Manual Holiday Dialog */}
+        <ManualHolidayDialog
+          isOpen={isManualHolidayOpen}
+          onClose={() => setIsManualHolidayOpen(false)}
+          onSuccess={() => {
+            // Refresh data on success
+            const todayStr = getLocalDateString(new Date());
+            getAttendanceByDate(selectedHistoryDate || todayStr).then(setAllAttendance);
+          }}
+          students={students}
+          isSuperAdmin={isSuperAdmin}
+          adminId={user?.id}
+          supervisorsMap={supervisorsMap}
         />
       </div>
     </Card>

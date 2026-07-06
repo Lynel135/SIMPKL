@@ -1057,6 +1057,18 @@ export async function getStudentHeatmapData(
     .lte('entry_date', endDateStr);
   if (entErr) throw entErr;
 
+  // Ambil data absensi libur manual
+  const { data: holidays, error: holErr } = await supabase
+    .from('attendance')
+    .select('date, reason')
+    .eq('student_id', studentId)
+    .eq('status', 'libur')
+    .gte('date', startDateStr)
+    .lte('date', endDateStr);
+  if (holErr) throw holErr;
+  
+  const manualHolidaysMap = new Map(holidays?.map(h => [h.date, h]) || []);
+
   // Ambil semua kalender hari libur
   const calendarEvents = await getCalendarEvents();
   const eventsMap = new Map(calendarEvents.map(e => [e.date, e]));
@@ -1097,6 +1109,7 @@ export async function getStudentHeatmapData(
 
     const entry = entriesMap.get(dateKey);
     const event = eventsMap.get(dateKey);
+    const manualHoliday = manualHolidaysMap.get(dateKey);
     const dayOfWeek = curr.getDay(); // 0 = Sunday, 6 = Saturday
     const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
     const isFuture = curr > today;
@@ -1110,8 +1123,8 @@ export async function getStudentHeatmapData(
     } else {
       if (isFuture) {
         status = 'GRAY';
-      } else if (event) {
-        status = 'GRAY'; // Hari libur global
+      } else if (event || manualHoliday) {
+        status = 'GRAY'; // Hari libur global atau libur manual
       } else if (isWeekend) {
         status = 'GRAY'; // Akhir pekan opsional
       } else {
