@@ -22,3 +22,4 @@ fix load slow
 add one day history attendance 
 rombak efficiency bandwith. 
 add fitur libur
+fix libur
