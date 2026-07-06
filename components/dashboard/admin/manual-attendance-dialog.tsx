@@ -206,6 +206,7 @@ export function ManualAttendanceDialog({
                   <SelectItem value="late">Hadir (Terlambat)</SelectItem>
                   <SelectItem value="izin">Izin</SelectItem>
                   <SelectItem value="sakit">Sakit</SelectItem>
+                  <SelectItem value="libur">Libur</SelectItem>
                   <SelectItem value="absent">Alpa / Tidak Hadir</SelectItem>
                 </SelectContent>
               </Select>
