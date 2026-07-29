@@ -2,7 +2,7 @@
 
 import { supabaseAdmin } from '@/lib/supabase/admin';
 
-export async function addManualHolidayAction(studentIds: string[], date: string, reason: string) {
+export async function addMassAttendanceAction(studentIds: string[], date: string, status: string, reason: string) {
   try {
     // 1. Ambil record yang sudah ada
     const { data: existing, error: errSelect } = await supabaseAdmin.from('attendance')
@@ -16,10 +16,10 @@ export async function addManualHolidayAction(studentIds: string[], date: string,
     const existingStudentIds = new Set((existing || []).map(e => e.student_id));
     const existingRecordIds = (existing || []).map(e => e.id);
     
-    // 2. Update SEMUA record yang sudah ada (termasuk duplikat) menjadi libur
+    // 2. Update SEMUA record yang sudah ada (termasuk duplikat) menjadi status baru
     if (existingRecordIds.length > 0) {
       const { error: errUpdate } = await supabaseAdmin.from('attendance')
-        .update({ status: 'libur', reason })
+        .update({ status, reason })
         .in('id', existingRecordIds);
       if (errUpdate) throw new Error(errUpdate.message);
     }
@@ -30,7 +30,7 @@ export async function addManualHolidayAction(studentIds: string[], date: string,
       .map(id => ({
         student_id: id,
         date,
-        status: 'libur',
+        status,
         reason
       }));
     
@@ -41,7 +41,7 @@ export async function addManualHolidayAction(studentIds: string[], date: string,
 
     return { success: true };
   } catch (error: any) {
-    console.error('Error in addManualHolidayAction:', error);
-    return { success: false, error: error.message || 'Gagal menandai hari libur' };
+    console.error('Error in addMassAttendanceAction:', error);
+    return { success: false, error: error.message || 'Gagal menandai absensi massal' };
   }
 }

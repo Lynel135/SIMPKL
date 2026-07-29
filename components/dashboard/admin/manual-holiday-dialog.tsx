@@ -16,9 +16,16 @@ import { toast } from 'sonner';
 import { User } from '@/lib/types';
 import { Search } from 'lucide-react';
 import { StudentSupervisorMap } from '@/lib/api-monitoring';
-import { addManualHolidayAction } from '@/app/actions/holiday';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { addMassAttendanceAction } from '@/app/actions/holiday';
 
-interface ManualHolidayDialogProps {
+interface MassAttendanceDialogProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
@@ -28,7 +35,7 @@ interface ManualHolidayDialogProps {
   supervisorsMap: StudentSupervisorMap[];
 }
 
-export function ManualHolidayDialog({ 
+export function MassAttendanceDialog({ 
   isOpen, 
   onClose, 
   onSuccess, 
@@ -36,8 +43,9 @@ export function ManualHolidayDialog({
   isSuperAdmin, 
   adminId,
   supervisorsMap
-}: ManualHolidayDialogProps) {
+}: MassAttendanceDialogProps) {
   const [date, setDate] = useState<string>('');
+  const [status, setStatus] = useState<string>('libur');
   const [reason, setReason] = useState<string>('Libur bersama');
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -76,16 +84,17 @@ export function ManualHolidayDialog({
 
     setIsSubmitting(true);
     try {
-      const result = await addManualHolidayAction(selectedStudentIds, date, reason);
+      const result = await addMassAttendanceAction(selectedStudentIds, date, status, reason);
       if (!result.success) {
         throw new Error(result.error);
       }
-      toast.success('Berhasil menandai hari libur');
+      toast.success('Berhasil menandai absensi massal');
       onSuccess();
       onClose();
       // Reset form
       setDate('');
       setSelectedStudentIds([]);
+      setStatus('libur');
       setReason('Libur bersama');
       setSearchQuery('');
     } catch (error: any) {
@@ -107,9 +116,9 @@ export function ManualHolidayDialog({
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-lg max-h-[90vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle>Tandai Libur Siswa</DialogTitle>
+          <DialogTitle>Tandai Absensi Massal</DialogTitle>
           <DialogDescription>
-            Pilih tanggal dan siswa yang diliburkan. Catatan ini tidak akan dihitung sebagai alpa.
+            Pilih tanggal, status (Izin/Sakit/Libur), dan siswa yang bersangkutan. Status ini akan langsung disetujui.
           </DialogDescription>
         </DialogHeader>
 
@@ -125,9 +134,22 @@ export function ManualHolidayDialog({
               />
             </div>
             <div className="space-y-2">
+              <Label>Status</Label>
+              <Select value={status} onValueChange={setStatus}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Pilih status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="izin">Izin</SelectItem>
+                  <SelectItem value="sakit">Sakit</SelectItem>
+                  <SelectItem value="libur">Libur</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2 col-span-2">
               <Label>Keterangan / Alasan</Label>
               <Input
-                placeholder="Contoh: Libur Perusahaan"
+                placeholder={status === 'libur' ? 'Contoh: Libur Perusahaan' : 'Contoh: Sakit tipes / Izin keluarga'}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 required

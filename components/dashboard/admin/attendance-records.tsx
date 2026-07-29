@@ -34,7 +34,7 @@ import {
 } from '@/components/ui/dialog';
 import Image from 'next/image';
 import { MonthlyRecapDialog } from './monthly-recap-dialog';
-import { ManualHolidayDialog } from './manual-holiday-dialog';
+import { MassAttendanceDialog } from './manual-holiday-dialog';
 
 // ── Helper localStorage Cache (TTL 24 jam) ────────────────────────────────────
 const PHOTO_CACHE_TTL = 24 * 60 * 60 * 1000; // 24 jam dalam milidetik
@@ -96,7 +96,7 @@ export function AttendanceRecords() {
   const [selectedHistoryDate, setSelectedHistoryDate] = useState<string>('');
   const [isFetchingHistory, setIsFetchingHistory] = useState(false);
   const [isMonthlyRecapOpen, setIsMonthlyRecapOpen] = useState(false);
-  const [isManualHolidayOpen, setIsManualHolidayOpen] = useState(false);
+  const [isMassAttendanceOpen, setIsMassAttendanceOpen] = useState(false);
 
   const getLocalDateString = (d: Date) => {
     const year = d.getFullYear();
@@ -366,13 +366,13 @@ export function AttendanceRecords() {
               </div>
               <div className="flex items-center gap-2">
                 <Button 
-                  onClick={() => setIsManualHolidayOpen(true)} 
+                  onClick={() => setIsMassAttendanceOpen(true)} 
                   size="sm" 
                   variant="outline"
                   className="h-8 text-xs cursor-pointer border-slate-200 hover:bg-slate-50"
                 >
                   <Users className="h-3.5 w-3.5 mr-1.5 text-slate-500" />
-                  Tandai Libur
+                  Absensi Massal
                 </Button>
                 <Button onClick={() => setIsMonthlyRecapOpen(true)} size="sm" className="bg-purple-600 hover:bg-purple-700 text-white h-8 text-xs cursor-pointer">
                   <FileText className="h-3.5 w-3.5 mr-1.5" />
@@ -780,10 +780,10 @@ export function AttendanceRecords() {
           onClose={() => setIsMonthlyRecapOpen(false)} 
         />
 
-        {/* Manual Holiday Dialog */}
-        <ManualHolidayDialog
-          isOpen={isManualHolidayOpen}
-          onClose={() => setIsManualHolidayOpen(false)}
+        {/* Mass Attendance Dialog */}
+        <MassAttendanceDialog
+          isOpen={isMassAttendanceOpen}
+          onClose={() => setIsMassAttendanceOpen(false)}
           onSuccess={() => {
             // Refresh data on success
             const todayStr = getLocalDateString(new Date());
