@@ -23,3 +23,4 @@ add one day history attendance
 rombak efficiency bandwith. 
 add fitur libur
 fix libur
+add izin masal dan isues cron job
