@@ -6,22 +6,13 @@ import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
-import { DEMO_CREDENTIALS } from '@/lib/constants';
 
 export function LoginForm() {
   const router = useRouter();
   const { login, user, isLoading: authLoading } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [selectedRole, setSelectedRole] = useState<'student' | 'admin' | 'super_admin'>('student');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -36,14 +27,6 @@ export function LoginForm() {
     }
   }, [user, authLoading, router, isLoading]);
 
-  const handleSelectRole = (role: string) => {
-    setSelectedRole(role as 'student' | 'admin' | 'super_admin');
-    const cred = DEMO_CREDENTIALS[role as keyof typeof DEMO_CREDENTIALS];
-    if (cred) {
-      setEmail(cred.email);
-      setPassword(cred.password);
-    }
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,7 +41,7 @@ export function LoginForm() {
       // Redirect berdasarkan role dari database.
       // Gunakan router.push (bukan window.location) agar tidak terjadi hard reload
       // — profil sudah tersimpan di localStorage oleh AuthProvider.
-      const userRole = result.role || selectedRole;
+      const userRole = result.role;
       console.log("[LoginForm] Login successful, redirecting for role:", userRole);
       const destination = userRole === 'student' ? '/student' : userRole === 'admin' ? '/admin' : '/super-admin';
       router.push(destination);
@@ -79,19 +62,6 @@ export function LoginForm() {
           </Alert>
         )}
 
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Peran</label>
-          <Select value={selectedRole} onValueChange={handleSelectRole}>
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="student">Siswa</SelectItem>
-              <SelectItem value="admin">Admin</SelectItem>
-              <SelectItem value="super_admin">Super Admin</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
 
         <div className="space-y-2">
           <label htmlFor="email" className="text-sm font-medium text-gray-700 dark:text-gray-300">

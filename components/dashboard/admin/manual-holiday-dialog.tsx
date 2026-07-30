@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -44,12 +44,22 @@ export function MassAttendanceDialog({
   adminId,
   supervisorsMap
 }: MassAttendanceDialogProps) {
-  const [date, setDate] = useState<string>('');
+  const [startDate, setStartDate] = useState<string>('');
+  const [endDate, setEndDate] = useState<string>('');
   const [status, setStatus] = useState<string>('libur');
   const [reason, setReason] = useState<string>('Libur bersama');
+  const [checkInTime, setCheckInTime] = useState<string>('07:00');
+  const [checkOutTime, setCheckOutTime] = useState<string>('16:00');
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Auto-update reason based on status
+  useEffect(() => {
+    if (status === 'libur') setReason('Libur bersama');
+    else if (status === 'on_time') setReason('Hadir PKL');
+    else setReason('');
+  }, [status]);
 
   // Filter students: if admin, only show students supervised by this admin
   const availableStudents = useMemo(() => {
@@ -73,8 +83,12 @@ export function MassAttendanceDialog({
   }, [availableStudents, searchQuery]);
 
   const handleSubmit = async () => {
-    if (!date) {
-      toast.error('Pilih tanggal libur terlebih dahulu');
+    if (!startDate || !endDate) {
+      toast.error('Pilih rentang tanggal terlebih dahulu');
+      return;
+    }
+    if (new Date(startDate) > new Date(endDate)) {
+      toast.error('Tanggal mulai tidak boleh lebih dari tanggal akhir');
       return;
     }
     if (selectedStudentIds.length === 0) {
@@ -84,7 +98,15 @@ export function MassAttendanceDialog({
 
     setIsSubmitting(true);
     try {
-      const result = await addMassAttendanceAction(selectedStudentIds, date, status, reason);
+      const result = await addMassAttendanceAction(
+        selectedStudentIds, 
+        startDate, 
+        endDate, 
+        status, 
+        reason,
+        status === 'on_time' ? checkInTime : undefined,
+        status === 'on_time' ? checkOutTime : undefined
+      );
       if (!result.success) {
         throw new Error(result.error);
       }
@@ -92,10 +114,13 @@ export function MassAttendanceDialog({
       onSuccess();
       onClose();
       // Reset form
-      setDate('');
+      setStartDate('');
+      setEndDate('');
       setSelectedStudentIds([]);
       setStatus('libur');
       setReason('Libur bersama');
+      setCheckInTime('07:00');
+      setCheckOutTime('16:00');
       setSearchQuery('');
     } catch (error: any) {
       toast.error(error.message || 'Gagal menyimpan data libur');
@@ -124,32 +149,66 @@ export function MassAttendanceDialog({
 
         <div className="space-y-4 py-2 flex-1 overflow-y-auto pr-2">
           <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Tanggal Libur</Label>
+            <div className="space-y-2 col-span-2 sm:col-span-1">
+              <Label>Dari Tanggal</Label>
               <Input
                 type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
                 required
               />
             </div>
-            <div className="space-y-2">
+            <div className="space-y-2 col-span-2 sm:col-span-1">
+              <Label>Sampai Tanggal</Label>
+              <Input
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-2 col-span-2">
               <Label>Status</Label>
               <Select value={status} onValueChange={setStatus}>
                 <SelectTrigger>
                   <SelectValue placeholder="Pilih status" />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="on_time">Hadir</SelectItem>
                   <SelectItem value="izin">Izin</SelectItem>
                   <SelectItem value="sakit">Sakit</SelectItem>
                   <SelectItem value="libur">Libur</SelectItem>
                 </SelectContent>
               </Select>
             </div>
+
+            {status === 'on_time' && (
+              <>
+                <div className="space-y-2 col-span-2 sm:col-span-1">
+                  <Label>Jam Masuk</Label>
+                  <Input
+                    type="time"
+                    value={checkInTime}
+                    onChange={(e) => setCheckInTime(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-2 col-span-2 sm:col-span-1">
+                  <Label>Jam Berangkat (Pulang)</Label>
+                  <Input
+                    type="time"
+                    value={checkOutTime}
+                    onChange={(e) => setCheckOutTime(e.target.value)}
+                    required
+                  />
+                </div>
+              </>
+            )}
+
             <div className="space-y-2 col-span-2">
               <Label>Keterangan / Alasan</Label>
               <Input
-                placeholder={status === 'libur' ? 'Contoh: Libur Perusahaan' : 'Contoh: Sakit tipes / Izin keluarga'}
+                placeholder={status === 'libur' ? 'Contoh: Libur Perusahaan' : status === 'on_time' ? 'Contoh: Hadir PKL' : 'Contoh: Sakit tipes / Izin keluarga'}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 required
@@ -226,7 +285,7 @@ export function MassAttendanceDialog({
           </Button>
           <Button 
             onClick={handleSubmit} 
-            disabled={isSubmitting || !date || selectedStudentIds.length === 0}
+            disabled={isSubmitting || !startDate || !endDate || selectedStudentIds.length === 0}
             className="bg-blue-600 hover:bg-blue-700 text-white"
           >
             {isSubmitting ? 'Menyimpan...' : 'Simpan Libur'}

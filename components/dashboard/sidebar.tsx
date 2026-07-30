@@ -118,6 +118,12 @@ const navItems: NavItem[] = [
     roles: ['super_admin'],
   },
   {
+    label: 'Entry Jurnal Massal',
+    href: '/super-admin/mass-journal',
+    icon: <FileText className="h-5 w-5" />,
+    roles: ['super_admin'],
+  },
+  {
     label: 'Kelola Lokasi',
     href: '/super-admin/locations',
     icon: <Map className="h-5 w-5" />,

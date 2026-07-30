@@ -831,8 +831,34 @@ export async function getJournalEntriesForStudent(studentId: string, limit: numb
     .order('entry_date', { ascending: false })
     .range(offset, offset + limit - 1);
   if (error) throw error;
+  
+  // Ambil user_id dari students untuk query tabel attendance
+  const { data: stuMap } = await supabase.from('students').select('user_id').eq('id', studentId).single();
+  let fallbackEntries: JournalEntry[] = [];
 
-  return (data || []).map(entry => {
+  if (stuMap?.user_id) {
+    const { data: attData } = await supabase
+      .from('attendance')
+      .select('date, status, reason, created_at')
+      .eq('student_id', stuMap.user_id)
+      .in('status', ['izin', 'sakit', 'libur', 'pending_izin', 'pending_sakit']);
+      
+    if (attData) {
+      fallbackEntries = attData.map(a => ({
+        id: 'fallback-' + a.date,
+        studentId: studentId,
+        templateId: '',
+        entryDate: a.date,
+        status: ['izin', 'pending_izin'].includes(a.status ?? '') ? 'leave' : ['sakit', 'pending_sakit'].includes(a.status ?? '') ? 'sick' : 'leave',
+        notes: a.reason || undefined,
+        createdAt: a.created_at || '',
+        answers: [],
+        timelineText: (['izin', 'pending_izin'].includes(a.status ?? '') ? 'Izin (Absensi)' : ['sakit', 'pending_sakit'].includes(a.status ?? '') ? 'Sakit (Absensi)' : 'Libur') + (a.reason ? ': ' + a.reason : '')
+      }));
+    }
+  }
+
+  const dbEntries = (data || []).map(entry => {
     const parsedNotes = parseJournalNotes(entry.notes);
     return {
       id: entry.id,
@@ -851,9 +877,38 @@ export async function getJournalEntriesForStudent(studentId: string, limit: numb
       }))
     };
   });
+  
+  // Gabungkan dan filter duplikat (jika sudah ada jurnal, jangan pakai fallback)
+  const existingDates = new Set(dbEntries.map(e => e.entryDate));
+  const filteredFallbacks = fallbackEntries.filter(f => !existingDates.has(f.entryDate));
+  
+  const combined = [...dbEntries, ...filteredFallbacks];
+  combined.sort((a, b) => new Date(b.entryDate).getTime() - new Date(a.entryDate).getTime());
+  
+  // Paginasi di-handle di sini karena kita mencampur dua tabel
+  // Namun untuk memastikan sesuai limit, kita potong array-nya
+  // (Idealnya paginasi kompleks butuh pendekatan lain, tapi ini cukup untuk UI sekarang)
+  return combined.slice(0, limit);
 }
 
 export async function getJournalEntryById(id: string): Promise<JournalEntry | null> {
+  // Handle fallback IDs
+  if (id.startsWith('fallback-')) {
+    const dateStr = id.replace('fallback-', '');
+    return {
+      id: id,
+      studentId: '',
+      templateId: '',
+      entryDate: dateStr,
+      status: 'leave',
+      notes: 'Detail tidak tersedia karena ini adalah entri otomatis dari absensi.',
+      createdAt: new Date().toISOString(),
+      studentName: 'Siswa',
+      timelineText: 'Data Izin/Sakit dari Absensi',
+      answers: []
+    };
+  }
+
   const { data, error } = await supabase
     .from('journal_entries')
     .select('*, journal_answers(*), students(*, users(id, full_name, nis, class)), journal_templates(*, journal_template_fields(*))')
@@ -1057,17 +1112,17 @@ export async function getStudentHeatmapData(
     .lte('entry_date', endDateStr);
   if (entErr) throw entErr;
 
-  // Ambil data absensi libur manual
-  const { data: holidays, error: holErr } = await supabase
+  // Ambil data absensi manual (libur, izin, sakit) sebagai fallback jika jurnal tidak ada
+  const { data: attendanceRecords, error: attErr } = await supabase
     .from('attendance')
-    .select('date, reason')
+    .select('date, status, reason')
     .eq('student_id', studentId)
-    .eq('status', 'libur')
     .gte('date', startDateStr)
-    .lte('date', endDateStr);
-  if (holErr) throw holErr;
+    .lte('date', endDateStr)
+    .in('status', ['libur', 'izin', 'sakit', 'pending_izin', 'pending_sakit']);
+  if (attErr) throw attErr;
   
-  const manualHolidaysMap = new Map(holidays?.map(h => [h.date, h]) || []);
+  const attendanceFallbackMap = new Map(attendanceRecords?.map(a => [a.date, a]) || []);
 
   // Ambil semua kalender hari libur
   const calendarEvents = await getCalendarEvents();
@@ -1109,21 +1164,28 @@ export async function getStudentHeatmapData(
 
     const entry = entriesMap.get(dateKey);
     const event = eventsMap.get(dateKey);
-    const manualHoliday = manualHolidaysMap.get(dateKey);
+    const attFallback = attendanceFallbackMap.get(dateKey);
     const dayOfWeek = curr.getDay(); // 0 = Sunday, 6 = Saturday
     const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
     const isFuture = curr > today;
 
     let status: HeatmapStatus = 'GRAY';
+    let timelineTextOverride = undefined;
     
     if (entry) {
       if (entry.status === 'present') status = 'GREEN';
       else if (entry.status === 'leave') status = 'YELLOW';
       else if (entry.status === 'sick') status = 'BLUE';
+    } else if (attFallback && ['izin', 'pending_izin'].includes(attFallback.status ?? '')) {
+      status = 'YELLOW';
+      timelineTextOverride = 'Izin (Absensi): ' + (attFallback.reason || '');
+    } else if (attFallback && ['sakit', 'pending_sakit'].includes(attFallback.status ?? '')) {
+      status = 'BLUE';
+      timelineTextOverride = 'Sakit (Absensi): ' + (attFallback.reason || '');
     } else {
       if (isFuture) {
         status = 'GRAY';
-      } else if (event || manualHoliday) {
+      } else if (event || (attFallback && attFallback.status === 'libur')) {
         status = 'GRAY'; // Hari libur global atau libur manual
       } else if (isWeekend) {
         status = 'GRAY'; // Akhir pekan opsional
@@ -1145,7 +1207,16 @@ export async function getStudentHeatmapData(
         attachmentUrl: entry.attachmentUrl,
         createdAt: entry.created_at || '',
         timelineText: entry.timelineText
-      } : undefined,
+      } : (timelineTextOverride ? {
+        id: 'fallback-' + dateKey,
+        studentId,
+        templateId: '',
+        entryDate: dateKey,
+        status: status === 'YELLOW' ? 'leave' : 'sick',
+        notes: attFallback?.reason ?? undefined,
+        createdAt: new Date().toISOString(),
+        timelineText: timelineTextOverride
+      } : undefined),
       event: event,
       isOptionalWeekend: isWeekend
     });
