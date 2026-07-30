@@ -24,3 +24,4 @@ rombak efficiency bandwith.
 add fitur libur
 fix libur
 add izin masal dan isues cron job
+add fitur absen masal
