@@ -25,3 +25,4 @@ add fitur libur
 fix libur
 add izin masal dan isues cron job
 add fitur absen masal
+isues pnpm
