@@ -30,6 +30,7 @@ export interface TeacherStudent {
   id: string;
   teacherId: string;
   studentId: string;
+  userId?: string;
   createdAt: string;
   studentName?: string;
   studentClass?: string;

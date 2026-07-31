@@ -1,7 +1,7 @@
 'use client';
 
 import { useAuth } from '@/hooks/useAuth';
-import { LayoutGrid, Users, Settings, LogOut, Loader2, FileText, BookOpen, Calendar, CalendarDays, GraduationCap, Map, User, Key } from 'lucide-react';
+import { LayoutGrid, Users, Settings, LogOut, Loader2, FileText, BookOpen, Calendar, CalendarDays, GraduationCap, Map, User, Key, CheckSquare } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -121,6 +121,12 @@ const navItems: NavItem[] = [
     label: 'Entry Jurnal Massal',
     href: '/super-admin/mass-journal',
     icon: <FileText className="h-5 w-5" />,
+    roles: ['super_admin'],
+  },
+  {
+    label: 'Absen Massal',
+    href: '/super-admin/mass-attendance',
+    icon: <CheckSquare className="h-5 w-5" />,
     roles: ['super_admin'],
   },
   {

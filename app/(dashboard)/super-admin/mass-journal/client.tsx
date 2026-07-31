@@ -38,13 +38,13 @@ export function MassJournalClient({ locations, students, assignments }: MassJour
   const availableStudents = useMemo(() => {
     if (!selectedLocation) return [];
     
-    // Find all student ids assigned to this location
-    const assignedStudentIds = assignments
-      .filter(a => a.location_id === selectedLocation)
-      .map(a => a.student_id);
-
-    // Filter students where student.id is in assignedStudentIds
-    return students.filter(s => assignedStudentIds.includes(s.id));
+    // Filter students where student.location_id matches selectedLocation
+    // And ensure they actually have an assignment (so they can receive journals)
+    return students.filter(s => {
+      if (s.location_id !== selectedLocation) return false;
+      const hasAssignment = assignments.some(a => a.student_id === s.id);
+      return hasAssignment;
+    });
   }, [selectedLocation, students, assignments]);
 
   const filteredStudents = useMemo(() => {

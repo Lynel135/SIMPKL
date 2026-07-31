@@ -161,6 +161,7 @@ export async function getTeacherStudents(teacherId: string): Promise<TeacherStud
       id: ts.id,
       teacherId: ts.teacher_id,
       studentId: ts.student_id,
+      userId: (ts.students as any)?.user_id,
       createdAt: ts.created_at || '',
       studentName: studentUser?.full_name || 'Siswa',
       studentClass: studentUser?.class || '',
@@ -1100,6 +1101,7 @@ export async function deleteCalendarEvent(id: string): Promise<void> {
  */
 export async function getStudentHeatmapData(
   studentId: string,
+  userId: string,
   startDateStr: string,
   endDateStr: string
 ): Promise<HeatmapDay[]> {
@@ -1116,7 +1118,7 @@ export async function getStudentHeatmapData(
   const { data: attendanceRecords, error: attErr } = await supabase
     .from('attendance')
     .select('date, status, reason')
-    .eq('student_id', studentId)
+    .eq('student_id', userId)
     .gte('date', startDateStr)
     .lte('date', endDateStr)
     .in('status', ['libur', 'izin', 'sakit', 'pending_izin', 'pending_sakit']);
@@ -1261,7 +1263,7 @@ export async function getTeacherMonitoringSummary(teacherId: string): Promise<St
     const assign = assignmentsMap.get(ts.studentId);
     if (!assign) continue; // Jika belum ada penugasan PKL, skip
 
-    const heatmap = await getStudentHeatmapData(ts.studentId, assign.startDate, assign.endDate);
+    const heatmap = await getStudentHeatmapData(ts.studentId, ts.userId || ts.studentId, assign.startDate, assign.endDate);
     
     let completed = 0;
     let missing = 0;
@@ -1325,16 +1327,26 @@ export async function getTeacherStudentsRecentJournals(teacherId: string): Promi
   if (tsList.length === 0) return [];
   
   const studentIds = tsList.map(ts => ts.studentId);
+  const userIds = tsList.map(ts => ts.userId).filter(Boolean) as string[];
 
-  const { data, error } = await supabase
+  const { data: journalData, error: jErr } = await supabase
     .from('journal_entries')
     .select('*, students(*, users(id, full_name, nis, class)), journal_templates(journal_template_fields(*)), journal_answers(*)')
     .in('student_id', studentIds)
     .order('entry_date', { ascending: false })
-    .limit(20);
-  if (error) throw error;
+    .limit(30);
+  if (jErr) throw jErr;
 
-  return (data || []).map(entry => {
+  const { data: attData, error: aErr } = await supabase
+    .from('attendance')
+    .select('id, student_id, date, status, reason, created_at, users!inner(id, full_name, students(id))')
+    .in('student_id', userIds)
+    .in('status', ['izin', 'sakit'])
+    .order('date', { ascending: false })
+    .limit(30);
+  if (aErr) throw aErr;
+
+  const journals: JournalEntry[] = (journalData || []).map(entry => {
     let timelineText = '';
     const fields = (entry.journal_templates as any)?.journal_template_fields || [];
     const fieldsMap = new Map<string, any>(fields.map((f: any) => [f.id, f]));
@@ -1364,6 +1376,38 @@ export async function getTeacherStudentsRecentJournals(teacherId: string): Promi
       timelineText
     };
   });
+
+  const attendanceFallbacks: JournalEntry[] = (attData || []).map(att => {
+    const studentId = (att.users as any)?.students?.id || '';
+    const studentName = (att.users as any)?.full_name || 'Siswa';
+    const status = att.status === 'izin' ? 'leave' : 'sick';
+    const timelineText = (status === 'leave' ? 'Izin (Absensi): ' : 'Sakit (Absensi): ') + (att.reason || '-');
+    
+    return {
+      id: att.id,
+      studentId,
+      templateId: '' as any,
+      entryDate: att.date,
+      status,
+      notes: att.reason || undefined,
+      createdAt: att.created_at || '',
+      studentName,
+      timelineText
+    };
+  });
+
+  const combined = [...journals];
+  const existingJournalKeys = new Set(journals.map(j => `${j.studentId}_${j.entryDate}`));
+
+  attendanceFallbacks.forEach(att => {
+    if (!existingJournalKeys.has(`${att.studentId}_${att.entryDate}`)) {
+      combined.push(att);
+    }
+  });
+
+  combined.sort((a, b) => new Date(b.entryDate).getTime() - new Date(a.entryDate).getTime());
+
+  return combined.slice(0, 20);
 }
 
 // ── SUPER ADMIN DASHBOARD CALCULATOR ────────────────────────────────────────

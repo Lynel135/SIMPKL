@@ -83,7 +83,7 @@ export default function StudentDashboard() {
           if (pklAssign) {
             setAssignment(pklAssign);
             
-            const hmData = await getStudentHeatmapData(studentProfile.id, pklAssign.startDate, pklAssign.endDate);
+            const hmData = await getStudentHeatmapData(studentProfile.id, user.id, pklAssign.startDate, pklAssign.endDate);
             setHeatmapData(hmData);
           }
           
