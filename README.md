@@ -27,3 +27,4 @@ add izin masal dan isues cron job
 add fitur absen masal
 isues pnpm
 fix isues jurnal
+fix peta
