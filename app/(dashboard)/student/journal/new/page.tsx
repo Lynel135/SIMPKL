@@ -164,10 +164,15 @@ export default function NewJournalPage() {
     // 3. Hari libur nasional / sekolah
     const holiday = calendarEvents.find(e => e.date === todayStr);
     if (holiday) {
-      return { 
-        valid: false, 
-        reason: `Hari ini dinonaktifkan untuk pengisian jurnal karena hari libur: ${holiday.title} (${holiday.type === 'National Holiday' ? 'Libur Nasional' : 'Libur Sekolah'}).` 
-      };
+      const isSuperadmin = user?.role === 'superadmin';
+      const isNationalHoliday = holiday.type === 'National Holiday';
+      
+      if (!isSuperadmin && !isNationalHoliday) {
+        return { 
+          valid: false, 
+          reason: `Hari ini dinonaktifkan untuk pengisian jurnal karena hari libur: ${holiday.title} (${holiday.type === 'National Holiday' ? 'Libur Nasional' : 'Libur Sekolah'}).` 
+        };
+      }
     }
 
     // 4. Sudah isi hari ini

@@ -16,7 +16,7 @@ import {
 import { MapPin, Users, Calendar, Shield } from 'lucide-react';
 import { Attendance, User, Location } from '@/lib/types';
 import { Spinner } from '@/components/ui/spinner';
-import { MapMarkerData } from './leaflet-map';
+import type { MapMarkerData } from './leaflet-map';
 import { formatTime } from '@/lib/helpers';
 
 // Memuat komponen LeafletMap secara dinamis (sisi klien saja)
