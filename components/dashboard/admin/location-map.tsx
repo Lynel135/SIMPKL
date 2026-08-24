@@ -138,16 +138,34 @@ export function LocationMap() {
     });
   }, [attendanceRecords, filteredStudentIds, timeFilter]);
 
+// Helper validasi koordinat geografis
+function isValidCoordinate(lat: any, lng: any): boolean {
+  if (lat === null || lat === undefined || lng === null || lng === undefined) return false;
+  if (typeof lat === 'string' && lat.trim() === '') return false;
+  if (typeof lng === 'string' && lng.trim() === '') return false;
+  const numLat = Number(lat);
+  const numLng = Number(lng);
+  if (isNaN(numLat) || isNaN(numLng) || !isFinite(numLat) || !isFinite(numLng)) return false;
+  if (numLat < -90 || numLat > 90 || numLng < -180 || numLng > 180) return false;
+  if (numLat === 0 && numLng === 0) return false;
+  return true;
+}
+
   // 4. Petakan data onsite dan remote ke dalam format marker peta
   const mapMarkers = useMemo((): MapMarkerData[] => {
     // A. Marker Lokasi Onsite PKL (Sesuai database, 1 marker per lokasi)
-    const onsiteMarkers: MapMarkerData[] = filteredLocations.map((loc) => ({
-      id: `onsite_${loc.id}`,
-      type: 'onsite',
-      latitude: Number(loc.latitude),
-      longitude: Number(loc.longitude),
-      name: loc.name,
-    }));
+    const onsiteMarkers: MapMarkerData[] = [];
+    filteredLocations.forEach((loc) => {
+      if (isValidCoordinate(loc.latitude, loc.longitude)) {
+        onsiteMarkers.push({
+          id: `onsite_${loc.id}`,
+          type: 'onsite',
+          latitude: Number(loc.latitude),
+          longitude: Number(loc.longitude),
+          name: loc.name,
+        });
+      }
+    });
 
     // B. Marker Absen Remote (Sesuai titik koordinat check-in & check-out murid)
     const remoteMarkers: MapMarkerData[] = [];
@@ -163,7 +181,7 @@ export function LocationMap() {
       if (!isRemote) return;
 
       // Marker Check-in (Masuk)
-      if (record.checkInLat !== null && record.checkInLng !== null) {
+      if (isValidCoordinate(record.checkInLat, record.checkInLng)) {
         remoteMarkers.push({
           id: `remote_in_${record.id}`,
           type: 'remote_check_in',
@@ -180,7 +198,7 @@ export function LocationMap() {
       }
 
       // Marker Check-out (Pulang)
-      if (record.checkOutLat !== null && record.checkOutLng !== null) {
+      if (isValidCoordinate(record.checkOutLat, record.checkOutLng)) {
         remoteMarkers.push({
           id: `remote_out_${record.id}`,
           type: 'remote_check_out',
