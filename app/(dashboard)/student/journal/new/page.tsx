@@ -164,7 +164,7 @@ export default function NewJournalPage() {
     // 3. Hari libur nasional / sekolah
     const holiday = calendarEvents.find(e => e.date === todayStr);
     if (holiday) {
-      const isSuperadmin = user?.role === 'superadmin';
+      const isSuperadmin = user?.role === 'super_admin';
       const isNationalHoliday = holiday.type === 'National Holiday';
       
       if (!isSuperadmin && !isNationalHoliday) {
