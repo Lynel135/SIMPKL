@@ -28,4 +28,4 @@ add fitur absen masal
 isues pnpm
 fix isues jurnal
 fix peta
-fix isues peta
+fix isues peta. 
