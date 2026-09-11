@@ -125,4 +125,4 @@ Buka [http://localhost:3000](http://localhost:3000) pada browser Anda.
 
 ## 📄 Lisensi & Kontribusi
 
-Pengembangan aplikasi SIMPKL berfokus pada efisiensi tinggi, keamanan data RLS, dan pengalaman pengguna (*user experience*) yang cepat dan modern. Silakan merujuk ke [`PRD.md`](file:///d:/simpkl/PRD.md) untuk rincian kebutuhan produk dan [`AGENTS.md`](file:///d:/simpkl/AGENTS.md) untuk aturan arsitektur kode.
+Pengembangan aplikasi SIMPKL berfokus pada efisiensi tinggi, keamanan data RLS, dan pengalaman pengguna (*user experience*) yang cepat dan modern. Silakan merujuk ke [`PRD.md`](file:///d:/simpkl/PRD.md) untuk rincian kebutuhan produk dan [`AGENTS.md`](file:///d:/simpkl/AGENTS.md) untuk aturan arsitektur kode..
