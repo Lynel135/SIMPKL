@@ -1,11 +1,14 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { Search } from 'lucide-react';
+import { Search, Info, BookOpen } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
+import { Badge } from '@/components/ui/badge';
+import { Spinner } from '@/components/ui/spinner';
 import {
   Select,
   SelectContent,
@@ -13,7 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { addMassJournalAction } from '@/app/actions/journal-actions';
+import { addMassJournalAction, getLocationTemplatesAction, LocationTemplateInfo } from '@/app/actions/journal-actions';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 
@@ -34,10 +37,15 @@ export function MassJournalClient({ locations, students, assignments }: MassJour
   const [searchQuery, setSearchQuery] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // State untuk template sesuai tempat PKL
+  const [locationTemplates, setLocationTemplates] = useState<LocationTemplateInfo[]>([]);
+  const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
+  const [isLoadingTemplates, setIsLoadingTemplates] = useState(false);
+
   // Filter students based on selected location
   const availableStudents = useMemo(() => {
     if (!selectedLocation) return [];
-    
+
     // Filter students where student.location_id matches selectedLocation
     // And ensure they actually have an assignment (so they can receive journals)
     return students.filter(s => {
@@ -51,10 +59,56 @@ export function MassJournalClient({ locations, students, assignments }: MassJour
     if (!searchQuery) return availableStudents;
     const lowerQuery = searchQuery.toLowerCase();
     return availableStudents.filter(
-      s => s.full_name?.toLowerCase().includes(lowerQuery) || 
+      s => s.full_name?.toLowerCase().includes(lowerQuery) ||
            (s.nis && s.nis.toLowerCase().includes(lowerQuery))
     );
   }, [availableStudents, searchQuery]);
+
+  // Muat template aktif sesuai tempat PKL setiap kali lokasi berganti
+  useEffect(() => {
+    if (!selectedLocation) {
+      setLocationTemplates([]);
+      setFieldValues({});
+      return;
+    }
+
+    let cancelled = false;
+    setIsLoadingTemplates(true);
+
+    getLocationTemplatesAction(selectedLocation)
+      .then((result) => {
+        if (cancelled) return;
+        if (!result.success || !result.templates) {
+          setLocationTemplates([]);
+          toast.error(result.error || 'Gagal memuat template tempat PKL.');
+          return;
+        }
+        setLocationTemplates(result.templates);
+        // Prefill setiap field dengan nilai default
+        const prefills: Record<string, string> = {};
+        result.templates.forEach(t => {
+          t.fields.forEach(f => {
+            prefills[f.id] = defaultText || '-';
+          });
+        });
+        setFieldValues(prefills);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          console.error(err);
+          setLocationTemplates([]);
+          toast.error('Gagal memuat template tempat PKL.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingTemplates(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedLocation]);
 
   const handleSelectAll = () => {
     if (selectedStudentIds.length === filteredStudents.length) {
@@ -65,10 +119,17 @@ export function MassJournalClient({ locations, students, assignments }: MassJour
   };
 
   const toggleStudent = (id: string) => {
-    setSelectedStudentIds(prev => 
+    setSelectedStudentIds(prev =>
       prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
     );
   };
+
+  const handleFieldValueChange = (fieldId: string, value: string) => {
+    setFieldValues(prev => ({ ...prev, [fieldId]: value }));
+  };
+
+  // Menampilkan template hanya bila tipe entry adalah "value template" dan status hadir
+  const showTemplatePreview = entryType === 'template_default' && status === 'present';
 
   const handleSubmit = async () => {
     if (!selectedLocation) {
@@ -87,9 +148,27 @@ export function MassJournalClient({ locations, students, assignments }: MassJour
       toast.error('Pilih minimal satu siswa');
       return;
     }
-    if (entryType === 'template_default' && !defaultText.trim()) {
-      toast.error('Nilai template (default text) tidak boleh kosong jika memilih tipe ini');
-      return;
+    if (showTemplatePreview) {
+      if (locationTemplates.length === 0) {
+        toast.error('Belum ada template jurnal aktif untuk tempat PKL ini. Gunakan tipe "Hanya Entry Saja" atau buat template terlebih dahulu.');
+        return;
+      }
+      // Validasi field wajib (required) harus terisi
+      const missingLabels: string[] = [];
+      locationTemplates.forEach(t => {
+        t.fields.forEach(f => {
+          if (f.required && f.field_type !== 'File Upload') {
+            const v = fieldValues[f.id];
+            if (!v || v.trim() === '') {
+              missingLabels.push(f.label);
+            }
+          }
+        });
+      });
+      if (missingLabels.length > 0) {
+        toast.error(`Pertanyaan wajib belum terisi: ${missingLabels.join(', ')}`);
+        return;
+      }
     }
 
     setIsSubmitting(true);
@@ -101,14 +180,15 @@ export function MassJournalClient({ locations, students, assignments }: MassJour
         endDate,
         status,
         entryType,
-        defaultText
+        defaultText,
+        showTemplatePreview ? fieldValues : {}
       );
 
       if (!result.success) {
         throw new Error(result.error);
       }
       toast.success('Berhasil menyimpan jurnal massal');
-      
+
       // Reset
       setStartDate('');
       setEndDate('');
@@ -189,13 +269,128 @@ export function MassJournalClient({ locations, students, assignments }: MassJour
             )}
           </CardContent>
         </Card>
+
+        {/* Pratinjau Template Sesuai Tempat PKL */}
+        {selectedLocation && showTemplatePreview && (
+          <Card>
+            <CardContent className="pt-6 space-y-4">
+              <div className="flex items-center gap-2">
+                <BookOpen className="h-5 w-5 text-blue-600" />
+                <h3 className="font-semibold">Template Jurnal Tempat PKL Ini</h3>
+              </div>
+
+              {isLoadingTemplates ? (
+                <div className="flex items-center justify-center py-8 gap-2">
+                  <Spinner className="h-5 w-5 animate-spin" />
+                  <span className="text-sm text-gray-500">Memuat template...</span>
+                </div>
+              ) : locationTemplates.length === 0 ? (
+                <div className="flex items-start gap-2 p-3 rounded-md bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800">
+                  <Info className="h-4 w-4 text-amber-600 mt-0.5 shrink-0" />
+                  <p className="text-xs text-amber-800 dark:text-amber-300">
+                    Belum ada template jurnal aktif untuk tempat PKL ini. Gunakan tipe "Hanya Entry
+                    Saja (Tanpa Value)" atau minta guru pembimbing membuat template untuk lokasi ini.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-6">
+                  {locationTemplates.map(template => (
+                    <div key={template.id} className="space-y-3">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <div className="flex items-center gap-2">
+                          <Badge className="bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border border-blue-200 dark:border-blue-800" variant="outline">
+                            {template.teacher_name || 'Guru Pembimbing'}
+                          </Badge>
+                          <span className="text-sm font-semibold">{template.title}</span>
+                        </div>
+                        <Badge variant="outline" className="text-xs">v{template.version}</Badge>
+                      </div>
+
+                      {template.fields.length === 0 ? (
+                        <p className="text-xs text-gray-500 italic">Template ini belum memiliki pertanyaan.</p>
+                      ) : (
+                        <div className="space-y-4 pl-1">
+                          {template.fields.map(field => (
+                            <div key={field.id} className="space-y-1.5">
+                              <Label className="text-xs font-semibold flex items-center gap-1.5 flex-wrap">
+                                {field.label}
+                                <span className="text-[10px] font-normal text-gray-400 uppercase">({field.field_type})</span>
+                                {field.required && (
+                                  <span className="text-rose-600 text-[10px] font-normal">*wajib</span>
+                                )}
+                                {field.timeline_title && (
+                                  <span className="text-[10px] font-normal text-indigo-600">(judul timeline)</span>
+                                )}
+                              </Label>
+
+                              {field.field_type === 'File Upload' ? (
+                                <p className="text-xs text-gray-400 italic">
+                                  Field unggahan berkas dilewati pada jurnal massal.
+                                </p>
+                              ) : field.field_type === 'Textarea' ? (
+                                <Textarea
+                                  value={fieldValues[field.id] || ''}
+                                  onChange={(e) => handleFieldValueChange(field.id, e.target.value)}
+                                  rows={2}
+                                  placeholder={`Nilai untuk "${field.label}"`}
+                                />
+                              ) : field.field_type === 'Number' ? (
+                                <Input
+                                  type="number"
+                                  value={fieldValues[field.id] || ''}
+                                  onChange={(e) => handleFieldValueChange(field.id, e.target.value)}
+                                  placeholder={`Nilai untuk "${field.label}"`}
+                                />
+                              ) : field.field_type === 'Date' ? (
+                                <Input
+                                  type="date"
+                                  value={fieldValues[field.id] || ''}
+                                  onChange={(e) => handleFieldValueChange(field.id, e.target.value)}
+                                />
+                              ) : field.options && field.options.length > 0 ? (
+                                <Select
+                                  value={fieldValues[field.id] || ''}
+                                  onValueChange={(val) => handleFieldValueChange(field.id, val)}
+                                >
+                                  <SelectTrigger>
+                                    <SelectValue placeholder={`Pilih nilai untuk "${field.label}"`} />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {field.options.map((opt, idx) => (
+                                      <SelectItem key={idx} value={opt}>{opt}</SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              ) : (
+                                <Input
+                                  type="text"
+                                  value={fieldValues[field.id] || ''}
+                                  onChange={(e) => handleFieldValueChange(field.id, e.target.value)}
+                                  placeholder={`Nilai untuk "${field.label}"`}
+                                />
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                  <p className="text-xs text-gray-500">
+                    Nilai di atas hanya akan diisikan ke siswa yang gurunya memiliki template tersebut.
+                    Siswa dengan guru lain tetap memakai template gurunya masing-masing.
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
       </div>
 
       <div className="space-y-6">
         <Card>
           <CardContent className="pt-6 space-y-4">
             <h3 className="font-semibold mb-4">Pengaturan Jurnal</h3>
-            
+
             <div className="space-y-2">
               <Label>Dari Tanggal</Label>
               <Input
@@ -236,26 +431,31 @@ export function MassJournalClient({ locations, students, assignments }: MassJour
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="empty">Hanya Entry Saja (Tanpa Value)</SelectItem>
-                  <SelectItem value="template_default">Entry dengan Value Template</SelectItem>
+                  <SelectItem value="template_default" disabled={selectedLocation ? isLoadingTemplates : false}>
+                    Entry dengan Value Template
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             {entryType === 'template_default' && (
               <div className="space-y-2">
-                <Label>Nilai (Value) Teks Template</Label>
+                <Label>Nilai (Value) Default</Label>
                 <Input
                   type="text"
                   placeholder="Misal: Hadir PKL, Kegiatan Harian"
                   value={defaultText}
                   onChange={(e) => setDefaultText(e.target.value)}
                 />
-                <p className="text-xs text-gray-500">Nilai ini akan diisikan ke semua form pertanyaan di template jurnal aktif.</p>
+                <p className="text-xs text-gray-500">
+                  Nilai ini dipakai untuk pertanyaan yang dibiarkan kosong. Isi nilai spesifik pada
+                  form template di samping untuk mengisi per pertanyaan.
+                </p>
               </div>
             )}
 
-            <Button 
-              className="w-full mt-4" 
+            <Button
+              className="w-full mt-4"
               onClick={handleSubmit}
               disabled={isSubmitting || !selectedLocation || selectedStudentIds.length === 0}
             >

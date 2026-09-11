@@ -24,7 +24,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
-import { getCalendarEvents, addCalendarEvent, updateCalendarEvent, deleteCalendarEvent } from '@/lib/api-monitoring';
+import { getCalendarEvents, addCalendarEvent, addCalendarEventRange, updateCalendarEvent, deleteCalendarEvent } from '@/lib/api-monitoring';
 import { formatDateIndonesian, formatDate } from '@/lib/helpers';
 import { cn } from '@/lib/utils';
 import { CalendarDays, Plus, Edit2, Trash2 } from 'lucide-react';
@@ -39,6 +39,7 @@ export default function CalendarEventsPage() {
   const [editId, setEditId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [date, setDate] = useState('');
+  const [endDate, setEndDate] = useState('');
   const [type, setType] = useState<CalendarEvent['type']>('National Holiday');
   const [description, setDescription] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -62,6 +63,7 @@ export default function CalendarEventsPage() {
     setEditId(null);
     setTitle('');
     setDate('');
+    setEndDate('');
     setType('National Holiday');
     setDescription('');
   };
@@ -75,6 +77,7 @@ export default function CalendarEventsPage() {
     setEditId(event.id);
     setTitle(event.title);
     setDate(event.date);
+    setEndDate('');
     setType(event.type);
     setDescription(event.description || '');
     setIsOpen(true);
@@ -84,6 +87,11 @@ export default function CalendarEventsPage() {
     e.preventDefault();
     if (!title.trim() || !date) {
       toast.error('Judul dan Tanggal wajib diisi.');
+      return;
+    }
+
+    if (!editId && endDate && new Date(endDate) < new Date(date)) {
+      toast.error('Tanggal akhir tidak boleh lebih awal dari tanggal mulai.');
       return;
     }
 
@@ -97,6 +105,21 @@ export default function CalendarEventsPage() {
           description: description.trim() || null
         });
         toast.success('Acara kalender berhasil diperbarui!');
+      } else if (endDate && endDate !== date) {
+        const result = await addCalendarEventRange(
+          title.trim(),
+          date,
+          endDate,
+          type,
+          description.trim() || null
+        );
+        if (result.inserted === 0) {
+          toast.warning('Semua tanggal dalam rentang tersebut sudah terdaftar sebagai hari libur.');
+        } else if (result.skipped > 0) {
+          toast.success(`Berhasil menambah ${result.inserted} hari libur. ${result.skipped} tanggal dilewati karena sudah terdaftar.`);
+        } else {
+          toast.success(`Berhasil menambah ${result.inserted} hari libur (${formatDate(date)} – ${formatDate(endDate)}).`);
+        }
       } else {
         await addCalendarEvent(
           title.trim(),
@@ -151,7 +174,7 @@ export default function CalendarEventsPage() {
             <CalendarDays className="h-5 w-5 text-blue-600" />
             Kalender Hari Libur Global
           </h2>
-          <p className="text-xs text-gray-500 mt-0.5">Kelola hari libur nasional, libur sekolah, atau kegiatan sekolah untuk mengecualikan pengisian jurnal siswa</p>
+          <p className="text-xs text-gray-500 mt-0.5">Kelola hari libur nasional, libur sekolah, atau kegiatan sekolah. Hari libur bersifat opsional — siswa tetap boleh presensi dan mengisi jurnal, dan tidak dihitung alpa</p>
         </div>
         <Button onClick={handleOpenAdd} className="bg-blue-600 hover:bg-blue-700 cursor-pointer text-xs h-9">
           <Plus className="h-4 w-4 mr-1.5" /> Tambah Hari Libur
@@ -256,7 +279,9 @@ export default function CalendarEventsPage() {
 
             {/* Date */}
             <div className="space-y-1.5">
-              <Label htmlFor="evt-date" className="text-xs font-semibold">Tanggal Libur</Label>
+              <Label htmlFor="evt-date" className="text-xs font-semibold">
+                {editId ? 'Tanggal Libur' : 'Dari Tanggal (Mulai Libur)'}
+              </Label>
               <Input
                 id="evt-date"
                 type="date"
@@ -265,6 +290,33 @@ export default function CalendarEventsPage() {
                 required
               />
             </div>
+
+            {/* End Date (hanya saat tambah baru — mode rentang) */}
+            {!editId && (
+              <div className="space-y-1.5">
+                <Label htmlFor="evt-end-date" className="text-xs font-semibold">
+                  Sampai Tanggal (Opsional — untuk libur beberapa hari)
+                </Label>
+                <Input
+                  id="evt-end-date"
+                  type="date"
+                  value={endDate}
+                  min={date || undefined}
+                  onChange={(e) => setEndDate(e.target.value)}
+                />
+                {endDate && endDate !== date && (
+                  <p className="text-xs text-gray-500">
+                    Libur akan dibuat untuk {(() => {
+                      const start = new Date(date);
+                      const end = new Date(endDate);
+                      const diffDays = Math.floor((end.getTime() - start.getTime()) / 86400000) + 1;
+                      return diffDays;
+                    })()} hari: {formatDate(date)} – {formatDate(endDate)}.
+                    Tanggal yang sudah terdaftar akan dilewati.
+                  </p>
+                )}
+              </div>
+            )}
 
             {/* Event Type Select */}
             <div className="space-y-1.5">

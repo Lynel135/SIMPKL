@@ -56,7 +56,7 @@ export async function GET(request: Request) {
       supabaseAdmin.from('users').select('id, role').eq('role', 'student'),
       supabaseAdmin.from('students').select('id, user_id'),
       supabaseAdmin.from('pkl_assignments').select('student_id, status, start_date, end_date').eq('status', 'Active'),
-      supabaseAdmin.from('calendar').select('date'),
+      supabaseAdmin.from('calendar_events').select('date'),
       supabaseAdmin.from('attendance').select('student_id, date')
     ]);
 

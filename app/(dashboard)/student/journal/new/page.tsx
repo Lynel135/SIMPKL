@@ -140,7 +140,15 @@ export default function NewJournalPage() {
   const todayStr = getCurrentDateString();
 
   // VALIDASI HARI PKL & LIBUR
-  const validation = React.useMemo(() => {
+  // Hari libur global dan akhir pekan bersifat OPSIONAL (fleksibel):
+  // siswa tetap boleh presensi masuk/pulang dan mengisi jurnal.
+  const validation: {
+    valid: boolean;
+    reason: string;
+    isWeekend?: boolean;
+    isHoliday?: boolean;
+    alreadySubmitted?: boolean;
+  } = React.useMemo(() => {
     if (isLoading) return { valid: true, reason: '' };
     if (!student || !assignment) return { valid: false, reason: 'Anda belum memiliki periode PKL yang aktif.' };
 
@@ -150,9 +158,9 @@ export default function NewJournalPage() {
 
     // 1. Di luar periode PKL
     if (todayDate < startDate || todayDate > endDate) {
-      return { 
-        valid: false, 
-        reason: `Hari ini berada di luar periode PKL Anda (${formatDateIndonesian(assignment.startDate)} s/d ${formatDateIndonesian(assignment.endDate)}).` 
+      return {
+        valid: false,
+        reason: `Hari ini berada di luar periode PKL Anda (${formatDateIndonesian(assignment.startDate)} s/d ${formatDateIndonesian(assignment.endDate)}).`
       };
     }
 
@@ -161,14 +169,8 @@ export default function NewJournalPage() {
       return { valid: false, reason: 'Periode PKL Anda sedang ditangguhkan (Suspended).' };
     }
 
-    // 3. Hari libur nasional / sekolah
+    // 3. Hari libur global (kalender) — dicatat dulu, diperlakukan opsional di langkah 6
     const holiday = calendarEvents.find(e => e.date === todayStr);
-    if (holiday) {
-      return { 
-        valid: false, 
-        reason: `Hari ini dinonaktifkan untuk pengisian jurnal karena hari libur: ${holiday.title} (${holiday.type === 'National Holiday' ? 'Libur Nasional' : 'Libur Sekolah'}).` 
-      };
-    }
 
     // 4. Sudah isi hari ini
     const alreadySubmitted = existingEntries.some(e => e.entryDate === todayStr);
@@ -191,20 +193,29 @@ export default function NewJournalPage() {
       if (todayAttendance.status === 'absent') statusText = 'Alpa (Absent)';
       if (todayAttendance.status === 'izin' || todayAttendance.status === 'pending_izin') statusText = 'Izin (Leave)';
       if (todayAttendance.status === 'sakit' || todayAttendance.status === 'pending_sakit') statusText = 'Sakit (Sick)';
-      
+
       return {
         valid: false,
         reason: `Pengisian jurnal ditutup karena status absensi Anda hari ini adalah "${statusText}". Anda hanya dapat mengisi jurnal jika hadir.`
       };
     }
 
-    // 6. Akhir pekan (Sabtu & Minggu) -> Opsional
+    // 6. Hari libur global -> Opsional (sama seperti akhir pekan)
+    if (holiday) {
+      return {
+        valid: true,
+        isHoliday: true,
+        reason: `Hari ini adalah hari libur: ${holiday.title}. Presensi dan pengisian jurnal bersifat opsional.`
+      };
+    }
+
+    // 7. Akhir pekan (Sabtu & Minggu) -> Opsional
     const dayOfWeek = todayDate.getDay(); // 0 = Sunday, 6 = Saturday
     if (dayOfWeek === 0 || dayOfWeek === 6) {
-      return { 
-        valid: true, 
+      return {
+        valid: true,
         isWeekend: true,
-        reason: 'Hari ini adalah akhir pekan. Pengisian jurnal bersifat opsional untuk instansi yang mewajibkan.' 
+        reason: 'Hari ini adalah akhir pekan. Pengisian jurnal bersifat opsional untuk instansi yang mewajibkan.'
       };
     }
 
@@ -392,8 +403,8 @@ export default function NewJournalPage() {
         </Badge>
       </div>
 
-      {/* Weekend Banner Warning */}
-      {validation.isWeekend && (
+      {/* Banner info: akhir pekan / hari libur bersifat opsional */}
+      {(validation.isWeekend || validation.isHoliday) && (
         <div className="flex items-center gap-3 p-4 bg-amber-50 dark:bg-amber-950/20 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-900 rounded-xl text-sm">
           <AlertTriangle className="h-5 w-5 text-amber-500 flex-shrink-0" />
           <span>{validation.reason}</span>

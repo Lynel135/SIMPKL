@@ -1069,6 +1069,69 @@ export async function addCalendarEvent(
   if (error) throw error;
 }
 
+export interface CalendarEventRangeResult {
+  inserted: number;
+  skipped: number;
+  total: number;
+}
+
+/**
+ * Menambah hari libur global untuk rentang tanggal (inklusif).
+ * Setiap tanggal disimpan sebagai satu baris `calendar_events`
+ * karena kolom `date` bersifat UNIQUE. Tanggal yang sudah terdaftar
+ * dilewati agar tidak memicu unique violation.
+ */
+export async function addCalendarEventRange(
+  title: string,
+  startDate: string,
+  endDate: string,
+  type: CalendarEvent['type'],
+  description: string | null
+): Promise<CalendarEventRangeResult> {
+  const start = new Date(startDate);
+  const end = new Date(endDate);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    throw new Error('Rentang tanggal tidak valid.');
+  }
+  if (start > end) {
+    throw new Error('Tanggal mulai tidak boleh lebih dari tanggal akhir.');
+  }
+
+  const dateList: string[] = [];
+  const cursor = new Date(start);
+  while (cursor <= end) {
+    const year = cursor.getFullYear();
+    const month = String(cursor.getMonth() + 1).padStart(2, '0');
+    const day = String(cursor.getDate()).padStart(2, '0');
+    dateList.push(`${year}-${month}-${day}`);
+    cursor.setDate(cursor.getDate() + 1);
+  }
+
+  const { data: existing, error: checkErr } = await supabase
+    .from('calendar_events')
+    .select('date')
+    .in('date', dateList);
+  if (checkErr) throw checkErr;
+
+  const existingDates = new Set((existing || []).map((e: any) => e.date));
+  const newDates = dateList.filter((d) => !existingDates.has(d));
+
+  if (newDates.length > 0) {
+    const { error: insertErr } = await supabase
+      .from('calendar_events')
+      .insert(
+        newDates.map((date) => ({ title, date, type, description }))
+      );
+    if (insertErr) throw insertErr;
+  }
+
+  return {
+    inserted: newDates.length,
+    skipped: dateList.length - newDates.length,
+    total: dateList.length,
+  };
+}
+
 export async function updateCalendarEvent(
   id: string,
   updates: Partial<Omit<CalendarEvent, 'id' | 'createdAt'>>
