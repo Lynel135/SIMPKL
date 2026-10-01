@@ -216,14 +216,14 @@ export function MassAttendanceDialog({
             </div>
           </div>
 
-          <div className="space-y-2 pt-2 border-t border-gray-100 dark:border-gray-800">
+          <div className="space-y-2 pt-2 border-t border-border">
             <div className="flex justify-between items-center">
               <Label>Pilih Siswa ({selectedStudentIds.length} terpilih)</Label>
               <Button 
                 variant="ghost" 
                 size="sm" 
                 onClick={handleSelectAll}
-                className="h-7 text-xs text-blue-600 hover:text-blue-700"
+                className="h-7 text-xs text-primary hover:text-primary/80"
               >
                 {selectedStudentIds.length === filteredStudents.length && filteredStudents.length > 0 
                   ? 'Batal Pilih Semua' 
@@ -232,7 +232,7 @@ export function MassAttendanceDialog({
             </div>
             
             <div className="relative">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Cari siswa..."
                 value={searchQuery}
@@ -241,9 +241,9 @@ export function MassAttendanceDialog({
               />
             </div>
 
-            <div className="border rounded-md max-h-[250px] overflow-y-auto mt-2 bg-gray-50/50 dark:bg-gray-900/50">
+            <div className="border rounded-md max-h-[250px] overflow-y-auto mt-2 bg-muted/40/50 dark:bg-card/50">
               {filteredStudents.length === 0 ? (
-                <p className="text-sm text-center text-gray-500 py-6">
+                <p className="text-sm text-center text-muted-foreground py-6">
                   {searchQuery ? 'Siswa tidak ditemukan' : 'Tidak ada siswa yang tersedia'}
                 </p>
               ) : (
@@ -251,7 +251,7 @@ export function MassAttendanceDialog({
                   {filteredStudents.map(student => (
                     <label 
                       key={student.id} 
-                      className="flex items-center gap-3 p-3 hover:bg-white dark:hover:bg-gray-800 cursor-pointer transition-colors"
+                      className="flex items-center gap-3 p-3 hover:bg-white dark:hover:bg-muted cursor-pointer transition-colors"
                     >
                       <input
                         type="checkbox"
@@ -263,13 +263,13 @@ export function MassAttendanceDialog({
                             setSelectedStudentIds(prev => prev.filter(id => id !== student.id));
                           }
                         }}
-                        className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 h-4 w-4 cursor-pointer"
+                        className="rounded border-border text-primary focus:ring-primary h-4 w-4 cursor-pointer"
                       />
                       <div>
-                        <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                        <p className="text-sm font-medium text-foreground">
                           {student.fullName}
                         </p>
-                        <p className="text-xs text-gray-500">{student.nis}</p>
+                        <p className="text-xs text-muted-foreground">{student.nis}</p>
                       </div>
                     </label>
                   ))}
@@ -279,14 +279,14 @@ export function MassAttendanceDialog({
           </div>
         </div>
 
-        <DialogFooter className="mt-4 pt-4 border-t border-gray-100 dark:border-gray-800">
+        <DialogFooter className="mt-4 pt-4 border-t border-border">
           <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
             Batal
           </Button>
           <Button 
             onClick={handleSubmit} 
             disabled={isSubmitting || !startDate || !endDate || selectedStudentIds.length === 0}
-            className="bg-blue-600 hover:bg-blue-700 text-white"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground text-white"
           >
             {isSubmitting ? 'Menyimpan...' : 'Simpan Libur'}
           </Button>

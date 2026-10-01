@@ -3,6 +3,7 @@
 import { useAuth } from '@/hooks/useAuth';
 import { Sidebar } from '@/components/dashboard/sidebar';
 import { Header } from '@/components/dashboard/header';
+import { PageTransition } from '@/components/motion/page-transition';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
@@ -25,7 +26,7 @@ export default function DashboardLayout({
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-screen">
-        <div className="text-gray-600">Memuat...</div>
+        <div className="text-muted-foreground">Memuat...</div>
       </div>
     );
   }
@@ -35,7 +36,7 @@ export default function DashboardLayout({
   }
 
   return (
-    <div className="flex h-screen bg-gray-50 dark:bg-gray-950 overflow-hidden">
+    <div className="flex h-screen bg-background overflow-hidden">
       {/* Sidebar - Desktop */}
       <div className="hidden md:flex h-full">
         <Sidebar />
@@ -48,8 +49,10 @@ export default function DashboardLayout({
 
         {/* Page Content */}
         <div className="flex-1 overflow-y-auto">
-          <div className="p-4 md:p-8">
-            {children}
+          <div className="mx-auto w-full max-w-7xl p-4 md:p-6 lg:p-8">
+            <PageTransition>
+              {children}
+            </PageTransition>
           </div>
         </div>
       </div>

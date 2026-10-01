@@ -80,17 +80,17 @@ export function AdminForm({ isOpen, onClose, onSuccess }: AdminFormProps) {
           {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">Nama Lengkap</label>
+            <label className="text-sm font-medium text-foreground/90">Nama Lengkap</label>
             <Input value={fullName} onChange={(e) => setFullName(e.target.value)} required disabled={isLoading} />
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">Email Login</label>
+            <label className="text-sm font-medium text-foreground/90">Email Login</label>
             <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required disabled={isLoading} />
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">Peran</label>
+            <label className="text-sm font-medium text-foreground/90">Peran</label>
             <Select value={role} onValueChange={(v: 'admin'|'super_admin') => setRole(v)} required>
               <SelectTrigger disabled={isLoading}>
                 <SelectValue placeholder="Pilih Peran" />
@@ -104,7 +104,7 @@ export function AdminForm({ isOpen, onClose, onSuccess }: AdminFormProps) {
 
           <div className="flex gap-2 pt-4">
             <Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>Batal</Button>
-            <Button type="submit" disabled={isLoading} className="flex-1 bg-blue-600 hover:bg-blue-700">
+            <Button type="submit" disabled={isLoading} className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground">
               {isLoading ? <><Spinner className="mr-2 h-4 w-4" /> Menyimpan...</> : 'Tambah Pengguna'}
             </Button>
           </div>

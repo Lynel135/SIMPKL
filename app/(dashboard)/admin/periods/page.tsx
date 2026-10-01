@@ -206,8 +206,8 @@ export default function PKLPeriodsPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <Spinner className="h-8 w-8 text-blue-600 animate-spin" />
-        <span className="ml-3 text-gray-500 text-sm">Memuat kelola periode...</span>
+        <Spinner className="h-8 w-8 text-primary animate-spin" />
+        <span className="ml-3 text-muted-foreground text-sm">Memuat kelola periode...</span>
       </div>
     );
   }
@@ -219,23 +219,23 @@ export default function PKLPeriodsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold tracking-tight text-gray-900 dark:text-gray-100 flex items-center gap-2">
-            <Calendar className="h-5 w-5 text-blue-600" />
+          <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
+            <Calendar className="h-5 w-5 text-primary" />
             Kelola Periode PKL Siswa
           </h2>
-          <p className="text-xs text-gray-500 mt-0.5">Tugaskan siswa bimbingan Anda ke instansi magang beserta rentang tanggalnya</p>
+          <p className="text-xs text-muted-foreground mt-0.5">Tugaskan siswa bimbingan Anda ke instansi magang beserta rentang tanggalnya</p>
         </div>
-        <Button onClick={handleOpenAddModal} className="bg-blue-600 hover:bg-blue-700 cursor-pointer text-xs h-9">
+        <Button onClick={handleOpenAddModal} className="bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer text-xs h-9">
           <Plus className="h-4 w-4 mr-1.5" /> Tambah Penugasan
         </Button>
       </div>
 
       {/* Table Card */}
-      <Card className="border border-gray-200 dark:border-gray-800 shadow-md">
+      <Card className="border border-border shadow-md">
         <CardContent className="p-0">
           {assignments.length > 0 ? (
             <Table>
-              <TableHeader className="bg-gray-50 dark:bg-gray-900/50">
+              <TableHeader className="bg-muted/40/50">
                 <TableRow>
                   <TableHead className="font-semibold text-xs py-3.5 pl-6">Nama Siswa</TableHead>
                   <TableHead className="font-semibold text-xs py-3.5">NIS & Kelas</TableHead>
@@ -250,23 +250,23 @@ export default function PKLPeriodsPage() {
                   <TableRow key={assign.id}>
                     <TableCell className="font-bold text-sm py-4 pl-6">{assign.studentName}</TableCell>
                     <TableCell className="text-sm py-4">
-                      <p className="text-gray-900 dark:text-gray-200 font-semibold">{assign.nis || '---'}</p>
-                      <p className="text-xs text-gray-400 mt-0.5">{assign.class || '---'}</p>
+                      <p className="text-foreground dark:text-foreground font-semibold">{assign.nis || '---'}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">{assign.class || '---'}</p>
                     </TableCell>
-                    <TableCell className="text-sm py-4 font-semibold text-gray-750 dark:text-gray-300">
+                    <TableCell className="text-sm py-4 font-semibold text-muted-foreground dark:text-muted-foreground/70">
                       <div className="flex items-center gap-1.5">
-                        <Building2 className="h-4 w-4 text-gray-400" />
+                        <Building2 className="h-4 w-4 text-muted-foreground" />
                         <span>{assign.companyName}</span>
                       </div>
                     </TableCell>
-                    <TableCell className="text-sm py-4 font-medium text-gray-500">
+                    <TableCell className="text-sm py-4 font-medium text-muted-foreground">
                       {formatDate(assign.startDate)} - {formatDate(assign.endDate)}
                     </TableCell>
                     <TableCell className="py-4">
                       <Badge className={cn(
                         "capitalize text-[10px] font-semibold px-2 py-0.5 rounded-full",
                         assign.status === 'Active' && "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900",
-                        assign.status === 'Completed' && "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-400 border border-blue-200 dark:border-blue-900",
+                        assign.status === 'Completed' && "bg-primary/10 text-blue-800 dark:bg-primary/15 dark:text-primary border border-primary/25 dark:border-blue-900",
                         assign.status === 'Suspended' && "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-400 border border-rose-200 dark:border-rose-900"
                       )}>
                         {assign.status === 'Active' && 'Aktif'}
@@ -280,7 +280,7 @@ export default function PKLPeriodsPage() {
                           variant="ghost" 
                           size="icon" 
                           onClick={() => handleOpenEditModal(assign)}
-                          className="h-8 w-8 hover:text-blue-600 text-gray-400 cursor-pointer"
+                          className="h-8 w-8 hover:text-primary text-muted-foreground cursor-pointer"
                         >
                           <Edit2 className="h-4 w-4" />
                         </Button>
@@ -288,7 +288,7 @@ export default function PKLPeriodsPage() {
                           variant="ghost" 
                           size="icon" 
                           onClick={() => handleDelete(assign.id)}
-                          className="h-8 w-8 hover:text-rose-600 text-gray-400 cursor-pointer"
+                          className="h-8 w-8 hover:text-rose-600 text-muted-foreground cursor-pointer"
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -299,10 +299,10 @@ export default function PKLPeriodsPage() {
               </TableBody>
             </Table>
           ) : (
-            <div className="text-center py-16 text-gray-450 text-sm flex flex-col items-center justify-center gap-2">
-              <Calendar className="h-10 w-10 text-gray-300" />
+            <div className="text-center py-16 text-muted-foreground text-sm flex flex-col items-center justify-center gap-2">
+              <Calendar className="h-10 w-10 text-muted-foreground/70" />
               <p className="font-bold">Belum ada periode PKL dikonfigurasi.</p>
-              <p className="text-xs text-gray-400">Klik "Tambah Penugasan" untuk mulai mengkonfigurasi.</p>
+              <p className="text-xs text-muted-foreground">Klik "Tambah Penugasan" untuk mulai mengkonfigurasi.</p>
             </div>
           )}
         </CardContent>
@@ -328,7 +328,7 @@ export default function PKLPeriodsPage() {
                 <Input 
                   value={assignments.find(a => a.id === editId)?.studentName || ''} 
                   disabled 
-                  className="bg-gray-100 dark:bg-gray-900" 
+                  className="bg-muted/60 dark:bg-card" 
                 />
               ) : (
                 <UISelect value={studentId} onValueChange={setStudentId}>
@@ -358,7 +358,7 @@ export default function PKLPeriodsPage() {
                 disabled={!!(studentId && teacherStudents.find(ts => ts.studentId === studentId)?.locationName)}
                 className={cn(
                   studentId && teacherStudents.find(ts => ts.studentId === studentId)?.locationName 
-                    ? "bg-gray-150 dark:bg-gray-900 cursor-not-allowed font-medium text-gray-700 dark:text-gray-300" 
+                    ? "bg-border-border dark:bg-card cursor-not-allowed font-medium text-foreground/90" 
                     : ""
                 )}
               />
@@ -414,11 +414,11 @@ export default function PKLPeriodsPage() {
             </div>
 
             {/* Action Buttons */}
-            <div className="pt-4 border-t border-gray-100 dark:border-gray-800 flex justify-end gap-2">
+            <div className="pt-4 border-t border-border flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setIsOpen(false)} className="cursor-pointer">
                 Batal
               </Button>
-              <Button type="submit" className="bg-blue-600 hover:bg-blue-700 cursor-pointer" disabled={isSaving}>
+              <Button type="submit" className="bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer" disabled={isSaving}>
                 {isSaving ? (
                   <>
                     <Spinner className="mr-1.5 h-4 w-4 animate-spin" />

@@ -133,9 +133,9 @@ export default function LeafletMap({ markers = [], zoom = 12 }: LeafletMapProps)
         label = 'ON';
         popupHtml = `
           <div class="p-2 space-y-1 font-sans">
-            <h4 class="font-bold text-sm text-gray-900 border-b pb-1">${m.name}</h4>
-            <p class="text-xs text-gray-600"><strong>Tipe:</strong> Onsite (PKL Lapangan)</p>
-            <p class="text-xs text-gray-500"><strong>Koordinat:</strong> ${lat.toFixed(5)}, ${lng.toFixed(5)}</p>
+            <h4 class="font-bold text-sm text-foreground border-b pb-1">${m.name}</h4>
+            <p class="text-xs text-muted-foreground"><strong>Tipe:</strong> Onsite (PKL Lapangan)</p>
+            <p class="text-xs text-muted-foreground"><strong>Koordinat:</strong> ${lat.toFixed(5)}, ${lng.toFixed(5)}</p>
           </div>
         `;
       } else if (m.type === 'remote_check_in') {
@@ -143,12 +143,12 @@ export default function LeafletMap({ markers = [], zoom = 12 }: LeafletMapProps)
         label = 'IN';
         popupHtml = `
           <div class="p-2 space-y-1 font-sans">
-            <h4 class="font-bold text-sm text-gray-900 border-b pb-1">${m.name}</h4>
-            <p class="text-xs text-gray-600"><strong>Tipe Absen:</strong> Remote (Check-in)</p>
-            <p class="text-xs text-gray-600"><strong>Waktu:</strong> ${m.details?.time || '-'}</p>
-            <p class="text-xs text-gray-600"><strong>Tanggal:</strong> ${m.details?.date || '-'}</p>
-            <p class="text-xs text-blue-600 font-medium"><strong>Lokasi:</strong> Unknown</p>
-            <p class="text-xs text-gray-500"><strong>Koordinat:</strong> ${lat.toFixed(5)}, ${lng.toFixed(5)}</p>
+            <h4 class="font-bold text-sm text-foreground border-b pb-1">${m.name}</h4>
+            <p class="text-xs text-muted-foreground"><strong>Tipe Absen:</strong> Remote (Check-in)</p>
+            <p class="text-xs text-muted-foreground"><strong>Waktu:</strong> ${m.details?.time || '-'}</p>
+            <p class="text-xs text-muted-foreground"><strong>Tanggal:</strong> ${m.details?.date || '-'}</p>
+            <p class="text-xs text-primary font-medium"><strong>Lokasi:</strong> Unknown</p>
+            <p class="text-xs text-muted-foreground"><strong>Koordinat:</strong> ${lat.toFixed(5)}, ${lng.toFixed(5)}</p>
           </div>
         `;
 
@@ -161,12 +161,12 @@ export default function LeafletMap({ markers = [], zoom = 12 }: LeafletMapProps)
         label = 'OUT';
         popupHtml = `
           <div class="p-2 space-y-1 font-sans">
-            <h4 class="font-bold text-sm text-gray-900 border-b pb-1">${m.name}</h4>
-            <p class="text-xs text-gray-600"><strong>Tipe Absen:</strong> Remote (Check-out/Pulang)</p>
-            <p class="text-xs text-gray-600"><strong>Waktu:</strong> ${m.details?.time || '-'}</p>
-            <p class="text-xs text-gray-600"><strong>Tanggal:</strong> ${m.details?.date || '-'}</p>
-            <p class="text-xs text-blue-600 font-medium"><strong>Lokasi:</strong> Unknown</p>
-            <p class="text-xs text-gray-500"><strong>Koordinat:</strong> ${lat.toFixed(5)}, ${lng.toFixed(5)}</p>
+            <h4 class="font-bold text-sm text-foreground border-b pb-1">${m.name}</h4>
+            <p class="text-xs text-muted-foreground"><strong>Tipe Absen:</strong> Remote (Check-out/Pulang)</p>
+            <p class="text-xs text-muted-foreground"><strong>Waktu:</strong> ${m.details?.time || '-'}</p>
+            <p class="text-xs text-muted-foreground"><strong>Tanggal:</strong> ${m.details?.date || '-'}</p>
+            <p class="text-xs text-primary font-medium"><strong>Lokasi:</strong> Unknown</p>
+            <p class="text-xs text-muted-foreground"><strong>Koordinat:</strong> ${lat.toFixed(5)}, ${lng.toFixed(5)}</p>
           </div>
         `;
 
@@ -207,8 +207,8 @@ export default function LeafletMap({ markers = [], zoom = 12 }: LeafletMapProps)
                 opacity: 0.8,
               }).bindPopup(`
                 <div class="p-2 space-y-1 font-sans text-xs">
-                  <p class="font-bold text-gray-700">Jalur Absen Remote</p>
-                  <p class="text-gray-600">Jarak pergeseran check-in ke check-out siswa: <strong>${distance.toFixed(0)} meter</strong></p>
+                  <p class="font-bold text-foreground/90">Jalur Absen Remote</p>
+                  <p class="text-muted-foreground">Jarak pergeseran check-in ke check-out siswa: <strong>${distance.toFixed(0)} meter</strong></p>
                 </div>
               `);
               
@@ -257,7 +257,7 @@ export default function LeafletMap({ markers = [], zoom = 12 }: LeafletMapProps)
   return (
     <div 
       ref={mapRef} 
-      className="w-full h-96 md:h-[480px] rounded-2xl border border-gray-200/80 shadow-inner overflow-hidden bg-gray-50 relative z-10"
+      className="w-full h-96 md:h-[480px] rounded-2xl border border-border/80 shadow-inner overflow-hidden bg-muted/40 relative z-10"
     />
   );
 }

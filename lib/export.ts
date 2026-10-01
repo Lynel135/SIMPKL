@@ -84,12 +84,21 @@ export async function exportStudentToExcel(studentSummary: StudentProgressSummar
   document.body.removeChild(link);
 }
 
+export interface ExportPDFOptions {
+  /** Ganti kop monitoring dengan judul sederhana "Jurnal Harian PKL" (varian siswa) */
+  simpleTitle?: boolean;
+  /** Sembunyikan blok tanda tangan di bagian bawah laporan */
+  includeSignature?: boolean;
+  /** Jumlah maksimum entri jurnal yang diambil (default 15) */
+  entriesLimit?: number;
+}
+
 /**
  * Ekspor data jurnal siswa ke format Cetak PDF menggunakan jendela cetak browser (Window Print)
  */
-export async function exportStudentToPDF(studentSummary: StudentProgressSummary): Promise<void> {
+export async function exportStudentToPDF(studentSummary: StudentProgressSummary, options?: ExportPDFOptions): Promise<void> {
   const [entries, template] = await Promise.all([
-    getJournalEntriesForStudent(studentSummary.id),
+    getJournalEntriesForStudent(studentSummary.id, options?.entriesLimit ?? 15),
     getActiveTemplateForStudent(studentSummary.id)
   ]);
 
@@ -250,8 +259,12 @@ export async function exportStudentToPDF(studentSummary: StudentProgressSummary)
     </head>
     <body>
       <div class="header">
+        ${options?.simpleTitle
+          ? '<h1>Jurnal Harian PKL</h1>'
+          : `
         <h1>Laporan Monitoring Jurnal Harian PKL</h1>
         <p>Sistem Monitoring PKL Sekolah (SIMPKL)</p>
+        `}
       </div>
 
       <table class="meta-table">
@@ -286,6 +299,7 @@ export async function exportStudentToPDF(studentSummary: StudentProgressSummary)
         </tbody>
       </table>
 
+      ${options?.includeSignature === false ? '' : `
       <div class="footer-sign">
         <div class="sign-box">
           <p>Siswa Magang</p>
@@ -298,6 +312,7 @@ export async function exportStudentToPDF(studentSummary: StudentProgressSummary)
           <p style="text-decoration: underline; font-weight: bold;">${studentSummary.teacherName || '...............................'}</p>
         </div>
       </div>
+      `}
 
       <script>
         window.onload = function() {

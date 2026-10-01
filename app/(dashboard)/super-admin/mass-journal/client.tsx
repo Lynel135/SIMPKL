@@ -228,7 +228,7 @@ export function MassJournalClient({ locations, students, assignments }: MassJour
                 <div className="flex items-center justify-between">
                   <Label>Pilih Siswa ({selectedStudentIds.length} dipilih)</Label>
                   <div className="relative w-64">
-                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500" />
+                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input
                       placeholder="Cari siswa..."
                       className="pl-9 h-9"
@@ -239,7 +239,7 @@ export function MassJournalClient({ locations, students, assignments }: MassJour
                 </div>
 
                 <div className="border rounded-md">
-                  <div className="p-3 border-b bg-gray-50 dark:bg-gray-800 flex items-center gap-3">
+                  <div className="p-3 border-b bg-muted/40 dark:bg-muted flex items-center gap-3">
                     <Checkbox
                       checked={selectedStudentIds.length === filteredStudents.length && filteredStudents.length > 0}
                       onCheckedChange={handleSelectAll}
@@ -248,17 +248,17 @@ export function MassJournalClient({ locations, students, assignments }: MassJour
                   </div>
                   <div className="max-h-64 overflow-y-auto p-2">
                     {filteredStudents.length === 0 ? (
-                      <p className="text-sm text-gray-500 text-center py-4">Tidak ada siswa ditemukan</p>
+                      <p className="text-sm text-muted-foreground text-center py-4">Tidak ada siswa ditemukan</p>
                     ) : (
                       filteredStudents.map(student => (
-                        <div key={student.id} className="flex items-center gap-3 p-2 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-md">
+                        <div key={student.id} className="flex items-center gap-3 p-2 hover:bg-muted/60 rounded-md">
                           <Checkbox
                             checked={selectedStudentIds.includes(student.id)}
                             onCheckedChange={() => toggleStudent(student.id)}
                           />
                           <div>
                             <p className="text-sm font-medium">{student.full_name}</p>
-                            <p className="text-xs text-gray-500">{student.nis} - {student.class}</p>
+                            <p className="text-xs text-muted-foreground">{student.nis} - {student.class}</p>
                           </div>
                         </div>
                       ))
@@ -275,14 +275,14 @@ export function MassJournalClient({ locations, students, assignments }: MassJour
           <Card>
             <CardContent className="pt-6 space-y-4">
               <div className="flex items-center gap-2">
-                <BookOpen className="h-5 w-5 text-blue-600" />
+                <BookOpen className="h-5 w-5 text-primary" />
                 <h3 className="font-semibold">Template Jurnal Tempat PKL Ini</h3>
               </div>
 
               {isLoadingTemplates ? (
                 <div className="flex items-center justify-center py-8 gap-2">
                   <Spinner className="h-5 w-5 animate-spin" />
-                  <span className="text-sm text-gray-500">Memuat template...</span>
+                  <span className="text-sm text-muted-foreground">Memuat template...</span>
                 </div>
               ) : locationTemplates.length === 0 ? (
                 <div className="flex items-start gap-2 p-3 rounded-md bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800">
@@ -298,7 +298,7 @@ export function MassJournalClient({ locations, students, assignments }: MassJour
                     <div key={template.id} className="space-y-3">
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <div className="flex items-center gap-2">
-                          <Badge className="bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border border-blue-200 dark:border-blue-800" variant="outline">
+                          <Badge className="bg-primary/10 text-blue-800 dark:bg-primary/15 dark:text-blue-300 border border-primary/25 dark:border-blue-800" variant="outline">
                             {template.teacher_name || 'Guru Pembimbing'}
                           </Badge>
                           <span className="text-sm font-semibold">{template.title}</span>
@@ -307,24 +307,24 @@ export function MassJournalClient({ locations, students, assignments }: MassJour
                       </div>
 
                       {template.fields.length === 0 ? (
-                        <p className="text-xs text-gray-500 italic">Template ini belum memiliki pertanyaan.</p>
+                        <p className="text-xs text-muted-foreground italic">Template ini belum memiliki pertanyaan.</p>
                       ) : (
                         <div className="space-y-4 pl-1">
                           {template.fields.map(field => (
                             <div key={field.id} className="space-y-1.5">
                               <Label className="text-xs font-semibold flex items-center gap-1.5 flex-wrap">
                                 {field.label}
-                                <span className="text-[10px] font-normal text-gray-400 uppercase">({field.field_type})</span>
+                                <span className="text-[10px] font-normal text-muted-foreground uppercase">({field.field_type})</span>
                                 {field.required && (
                                   <span className="text-rose-600 text-[10px] font-normal">*wajib</span>
                                 )}
                                 {field.timeline_title && (
-                                  <span className="text-[10px] font-normal text-indigo-600">(judul timeline)</span>
+                                  <span className="text-[10px] font-normal text-primary">(judul timeline)</span>
                                 )}
                               </Label>
 
                               {field.field_type === 'File Upload' ? (
-                                <p className="text-xs text-gray-400 italic">
+                                <p className="text-xs text-muted-foreground italic">
                                   Field unggahan berkas dilewati pada jurnal massal.
                                 </p>
                               ) : field.field_type === 'Textarea' ? (
@@ -375,7 +375,7 @@ export function MassJournalClient({ locations, students, assignments }: MassJour
                       )}
                     </div>
                   ))}
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-muted-foreground">
                     Nilai di atas hanya akan diisikan ke siswa yang gurunya memiliki template tersebut.
                     Siswa dengan guru lain tetap memakai template gurunya masing-masing.
                   </p>
@@ -447,7 +447,7 @@ export function MassJournalClient({ locations, students, assignments }: MassJour
                   value={defaultText}
                   onChange={(e) => setDefaultText(e.target.value)}
                 />
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-muted-foreground">
                   Nilai ini dipakai untuk pertanyaan yang dibiarkan kosong. Isi nilai spesifik pada
                   form template di samping untuk mengisi per pertanyaan.
                 </p>

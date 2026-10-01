@@ -480,7 +480,7 @@ export function CheckOutModal({ isOpen, onClose, onSuccess, checkInTime }: Check
           )}
 
           {/* Status model AI */}
-          <div className="flex items-center gap-2 text-xs text-gray-500">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
             {isModelLoading
               ? <><Spinner className="h-3 w-3" /><span>Memuat model AI...</span></>
               : isModelReady
@@ -491,14 +491,14 @@ export function CheckOutModal({ isOpen, onClose, onSuccess, checkInTime }: Check
 
           {/* Waktu check-in */}
           {checkInTime && (
-            <div className="p-3 bg-blue-50 rounded-lg border border-blue-200">
-              <p className="text-sm text-blue-700">Check-in: {checkInTime.slice(0, 5)}</p>
+            <div className="p-3 bg-primary/5 rounded-lg border border-primary/25">
+              <p className="text-sm text-primary">Check-in: {checkInTime.slice(0, 5)}</p>
             </div>
           )}
 
           {/* Waktu sekarang + status jendela */}
-          <div className="p-3 bg-gray-50 rounded-lg">
-            <p className="text-sm text-gray-600">Waktu: {currentTime}</p>
+          <div className="p-3 bg-muted/40 rounded-lg">
+            <p className="text-sm text-muted-foreground">Waktu: {currentTime}</p>
             {user?.isFlexible && (
               <p className="text-sm font-semibold text-green-600">✓ Jam Kerja Fleksibel</p>
             )}
@@ -512,16 +512,16 @@ export function CheckOutModal({ isOpen, onClose, onSuccess, checkInTime }: Check
           </div>
 
           {/* Lokasi */}
-          <div className="p-3 bg-gray-50 rounded-lg flex items-start gap-2">
+          <div className="p-3 bg-muted/40 rounded-lg flex items-start gap-2">
             <MapPin className={`h-5 w-5 mt-0.5 flex-shrink-0 ${
               locationStatus === 'within' ? 'text-green-600' :
-              locationStatus === 'outside' ? 'text-red-600' : 'text-gray-400'
+              locationStatus === 'outside' ? 'text-red-600' : 'text-muted-foreground'
             }`} />
             <div>
-              <p className="text-sm text-gray-600">Lokasi</p>
+              <p className="text-sm text-muted-foreground">Lokasi</p>
               <p className={`text-sm font-medium ${
                 locationStatus === 'within'  ? 'text-green-600' :
-                locationStatus === 'outside' ? 'text-red-600'   : 'text-gray-600'
+                locationStatus === 'outside' ? 'text-red-600'   : 'text-muted-foreground'
               }`}>
                 {locationStatus === 'checking' && 'Memeriksa lokasi...'}
                 {locationStatus === 'within'   && '✓ Lokasi Valid'}
@@ -533,7 +533,7 @@ export function CheckOutModal({ isOpen, onClose, onSuccess, checkInTime }: Check
           <div className={`space-y-3 ${photo ? "hidden" : "block"}`}>
             {devices.length > 1 && (
               <div className="space-y-1">
-                <Label className="text-xs text-gray-500">Pilih Kamera</Label>
+                <Label className="text-xs text-muted-foreground">Pilih Kamera</Label>
                 <Select value={selectedDeviceId} onValueChange={setSelectedDeviceId}>
                   <SelectTrigger className="w-full text-xs h-8 bg-white">
                     <SelectValue placeholder="Pilih kamera..." />
@@ -575,7 +575,7 @@ export function CheckOutModal({ isOpen, onClose, onSuccess, checkInTime }: Check
                   setError('');
                 }} 
                 variant="outline" 
-                className="w-full cursor-pointer hover:bg-gray-100"
+                className="w-full cursor-pointer hover:bg-muted/60"
               >
                 Foto Ulang
               </Button>
@@ -590,7 +590,7 @@ export function CheckOutModal({ isOpen, onClose, onSuccess, checkInTime }: Check
               isLoading ||
               !photo || locationStatus === 'outside' || (!user?.isFlexible && !isCheckOutAllowed(user, userLocation))
             }
-            className="w-full bg-blue-600 hover:bg-blue-700 font-bold cursor-pointer"
+            className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold cursor-pointer"
           >
             {isLoading ? <><Spinner className="mr-2 h-4 w-4 animate-spin" />Memproses...</> : 'Konfirmasi Check Out'}
           </Button>

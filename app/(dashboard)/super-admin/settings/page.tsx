@@ -74,29 +74,29 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Pengaturan Sistem</h1>
-        <p className="text-gray-500 dark:text-gray-400">Kelola pengaturan global untuk aplikasi absen PKL.</p>
+        <h1 className="text-2xl font-bold text-foreground">Pengaturan Sistem</h1>
+        <p className="text-muted-foreground">Kelola pengaturan global untuk aplikasi absen PKL.</p>
       </div>
 
       <Card className="p-6 space-y-8">
         {/* Setting 1: Persetujuan Izin/Sakit */}
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="mt-0.5 p-2 bg-indigo-100 dark:bg-indigo-950 rounded-lg">
-              <ClipboardCheck className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+            <div className="mt-0.5 p-2 bg-primary/10 dark:bg-primary/15 rounded-lg">
+              <ClipboardCheck className="h-5 w-5 text-primary dark:text-primary" />
             </div>
             <div className="space-y-1">
-              <Label className="text-base font-semibold text-gray-900 dark:text-gray-100">
+              <Label className="text-base font-semibold text-foreground">
                 Persetujuan Admin untuk Izin / Sakit
               </Label>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
+              <p className="text-sm text-muted-foreground">
                 Jika diaktifkan, kehadiran berstatus Izin atau Sakit perlu disetujui oleh Admin
                 sebelum resmi disahkan. Sebaliknya, status diatur otomatis.
               </p>
             </div>
           </div>
           <div className="flex items-center gap-3 flex-shrink-0">
-            {isSaving === 'approval' && <Spinner className="w-4 h-4 text-blue-600" />}
+            {isSaving === 'approval' && <Spinner className="w-4 h-4 text-primary" />}
             <Switch
               checked={requireApproval}
               onCheckedChange={handleToggleApproval}
@@ -105,7 +105,7 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <div className="border-t border-gray-100 dark:border-gray-800" />
+        <div className="border-t border-border" />
 
         {/* Setting 2: Wajib Face ID */}
         <div className="flex items-center justify-between gap-4">
@@ -114,15 +114,15 @@ export default function SettingsPage() {
               <ScanFace className="h-5 w-5 text-violet-600 dark:text-violet-400" />
             </div>
             <div className="space-y-1">
-              <Label className="text-base font-semibold text-gray-900 dark:text-gray-100">
+              <Label className="text-base font-semibold text-foreground">
                 Wajib Verifikasi Face ID Terdaftar
               </Label>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
+              <p className="text-sm text-muted-foreground">
                 Jika <span className="font-semibold text-violet-600 dark:text-violet-400">diaktifkan</span>:{' '}
                 siswa wajib check-in & check-out menggunakan wajah yang sudah terdaftar di sistem (Face ID harus cocok).
               </p>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
-                Jika <span className="font-semibold text-gray-600 dark:text-gray-400">dinonaktifkan</span>:{' '}
+              <p className="text-sm text-muted-foreground">
+                Jika <span className="font-semibold text-muted-foreground">dinonaktifkan</span>:{' '}
                 sistem hanya mendeteksi bahwa objek di kamera adalah wajah manusia (bukan objek lain), 
                 tanpa mencocokkan dengan database Face ID. Confidence minimal tetap 70%.
               </p>
@@ -138,7 +138,7 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <div className="border-t border-gray-100 dark:border-gray-800" />
+        <div className="border-t border-border" />
 
         {/* Setting 3: Garbage Collection */}
         <div className="flex items-center justify-between gap-4">
@@ -147,10 +147,10 @@ export default function SettingsPage() {
               <Trash2 className="h-5 w-5 text-red-600 dark:text-red-400" />
             </div>
             <div className="space-y-1">
-              <Label className="text-base font-semibold text-gray-900 dark:text-gray-100">
+              <Label className="text-base font-semibold text-foreground">
                 Pembersihan Foto Absensi Lama (Garbage Collection)
               </Label>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
+              <p className="text-sm text-muted-foreground">
                 Fitur ini akan menghapus semua foto absensi (base64) yang tercatat sebelum bulan ini 
                 (misal: jika sekarang bulan Juni, maka foto bulan Mei dan sebelumnya akan dihapus) untuk menghemat bandwidth dan penyimpanan. Data riwayat teks kehadiran tidak akan hilang.
               </p>

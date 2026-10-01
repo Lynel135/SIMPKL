@@ -134,8 +134,8 @@ export default function TeachersCRUDPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <Spinner className="h-8 w-8 text-blue-600 animate-spin" />
-        <span className="ml-3 text-gray-500 text-sm">Memuat kelola guru...</span>
+        <Spinner className="h-8 w-8 text-primary animate-spin" />
+        <span className="ml-3 text-muted-foreground text-sm">Memuat kelola guru...</span>
       </div>
     );
   }
@@ -144,22 +144,22 @@ export default function TeachersCRUDPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold tracking-tight text-gray-900 dark:text-gray-100 flex items-center gap-2">
-            <Users className="h-5 w-5 text-blue-600" />
+          <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
+            <Users className="h-5 w-5 text-primary" />
             Kelola Guru Pembimbing
           </h2>
-          <p className="text-xs text-gray-500 mt-0.5">Daftarkan Guru Pembimbing PKL dan tautkan ke jurusan masing-masing</p>
+          <p className="text-xs text-muted-foreground mt-0.5">Daftarkan Guru Pembimbing PKL dan tautkan ke jurusan masing-masing</p>
         </div>
-        <Button onClick={handleOpenAdd} className="bg-blue-600 hover:bg-blue-700 cursor-pointer text-xs h-9">
+        <Button onClick={handleOpenAdd} className="bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer text-xs h-9">
           <Plus className="h-4 w-4 mr-1.5" /> Tambah Guru
         </Button>
       </div>
 
-      <Card className="border border-gray-200 dark:border-gray-800 shadow-md">
+      <Card className="border border-border shadow-md">
         <CardContent className="p-0">
           {teachers.length > 0 ? (
             <Table>
-              <TableHeader className="bg-gray-50 dark:bg-gray-900/50">
+              <TableHeader className="bg-muted/40/50">
                 <TableRow>
                   <TableHead className="font-semibold text-xs py-3.5 pl-6">Nama Guru</TableHead>
                   <TableHead className="font-semibold text-xs py-3.5">Email</TableHead>
@@ -171,13 +171,13 @@ export default function TeachersCRUDPage() {
                 {teachers.map((t) => (
                   <TableRow key={t.id}>
                     <TableCell className="font-bold text-sm py-4 pl-6 flex items-center gap-2">
-                      <Users className="h-4.5 w-4.5 text-gray-400" />
+                      <Users className="h-4.5 w-4.5 text-muted-foreground" />
                       <span>{t.fullName}</span>
                     </TableCell>
-                    <TableCell className="text-sm py-4 text-gray-500">{t.email}</TableCell>
-                    <TableCell className="text-sm py-4 font-semibold text-gray-700 dark:text-gray-300">
+                    <TableCell className="text-sm py-4 text-muted-foreground">{t.email}</TableCell>
+                    <TableCell className="text-sm py-4 font-semibold text-foreground/90">
                       <div className="flex items-center gap-1.5">
-                        <GraduationCap className="h-4 w-4 text-gray-400" />
+                        <GraduationCap className="h-4 w-4 text-muted-foreground" />
                         <span>{t.departmentName}</span>
                       </div>
                     </TableCell>
@@ -187,7 +187,7 @@ export default function TeachersCRUDPage() {
                           variant="ghost" 
                           size="icon" 
                           onClick={() => handleOpenEdit(t)}
-                          className="h-8 w-8 hover:text-blue-600 text-gray-400 cursor-pointer"
+                          className="h-8 w-8 hover:text-primary text-muted-foreground cursor-pointer"
                         >
                           <Edit2 className="h-4 w-4" />
                         </Button>
@@ -195,7 +195,7 @@ export default function TeachersCRUDPage() {
                           variant="ghost" 
                           size="icon" 
                           onClick={() => handleDelete(t.id)}
-                          className="h-8 w-8 hover:text-rose-600 text-gray-400 cursor-pointer"
+                          className="h-8 w-8 hover:text-rose-600 text-muted-foreground cursor-pointer"
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -206,10 +206,10 @@ export default function TeachersCRUDPage() {
               </TableBody>
             </Table>
           ) : (
-            <div className="text-center py-16 text-gray-450 text-sm flex flex-col items-center justify-center gap-2">
-              <Users className="h-10 w-10 text-gray-300" />
+            <div className="text-center py-16 text-muted-foreground text-sm flex flex-col items-center justify-center gap-2">
+              <Users className="h-10 w-10 text-muted-foreground/70" />
               <p className="font-bold">Belum ada guru pembimbing terdaftar.</p>
-              <p className="text-xs text-gray-400">Klik "Tambah Guru" untuk menautkan akun guru.</p>
+              <p className="text-xs text-muted-foreground">Klik "Tambah Guru" untuk menautkan akun guru.</p>
             </div>
           )}
         </CardContent>
@@ -230,7 +230,7 @@ export default function TeachersCRUDPage() {
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold">Pilih Akun Guru</Label>
               {editId ? (
-                <Input value={teachers.find(t => t.id === editId)?.fullName || ''} disabled className="bg-gray-100 dark:bg-gray-900" />
+                <Input value={teachers.find(t => t.id === editId)?.fullName || ''} disabled className="bg-muted/60 dark:bg-card" />
               ) : (
                 <UISelect value={selectedUserId} onValueChange={setSelectedUserId}>
                   <SelectTrigger className="w-full">
@@ -265,11 +265,11 @@ export default function TeachersCRUDPage() {
               </UISelect>
             </div>
 
-            <div className="pt-4 border-t border-gray-100 dark:border-gray-800 flex justify-end gap-2">
+            <div className="pt-4 border-t border-border flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setIsOpen(false)} className="cursor-pointer">
                 Batal
               </Button>
-              <Button type="submit" className="bg-blue-600 hover:bg-blue-700 cursor-pointer" disabled={isSaving}>
+              <Button type="submit" className="bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer" disabled={isSaving}>
                 {isSaving ? (
                   <>
                     <Spinner className="mr-1.5 h-4 w-4 animate-spin" />

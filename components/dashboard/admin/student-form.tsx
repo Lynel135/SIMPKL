@@ -186,28 +186,28 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
           {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">Nama Lengkap</label>
+            <label className="text-sm font-medium text-foreground/90">Nama Lengkap</label>
             <Input value={fullName} onChange={(e) => setFullName(e.target.value)} required disabled={isLoading} />
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">Email Login</label>
+            <label className="text-sm font-medium text-foreground/90">Email Login</label>
             <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required disabled={isLoading || !!student} />
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">NIS</label>
+            <label className="text-sm font-medium text-foreground/90">NIS</label>
             <Input value={nis} onChange={(e) => setNis(e.target.value)} required disabled={isLoading} />
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">Kelas</label>
+            <label className="text-sm font-medium text-foreground/90">Kelas</label>
             <Input placeholder="Mis. XII RPL 1" value={studentClass} onChange={(e) => setStudentClass(e.target.value)} required disabled={isLoading} />
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">
-              Jurusan <span className="text-gray-400 font-normal">(opsional)</span>
+            <label className="text-sm font-medium text-foreground/90">
+              Jurusan <span className="text-muted-foreground font-normal">(opsional)</span>
             </label>
             <Select value={departmentId || 'none'} onValueChange={(val) => setDepartmentId(val === 'none' ? '' : val)}>
               <SelectTrigger disabled={isLoading}>
@@ -223,7 +223,7 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">Lokasi PKL</label>
+            <label className="text-sm font-medium text-foreground/90">Lokasi PKL</label>
             <Select value={locationId} onValueChange={setLocationId} required>
               <SelectTrigger disabled={isLoading}>
                 <SelectValue placeholder="Pilih Lokasi" />
@@ -250,16 +250,16 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
                 }
               }}
               disabled={isLoading}
-              className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 h-4 w-4 cursor-pointer mt-0.5"
+              className="rounded border-border text-primary focus:ring-primary h-4 w-4 cursor-pointer mt-0.5"
             />
             <div className="grid gap-1 leading-none">
               <label
                 htmlFor="is-flexible-checkbox"
-                className="text-sm font-semibold text-gray-700 dark:text-gray-300 cursor-pointer select-none"
+                className="text-sm font-semibold text-foreground/90 cursor-pointer select-none"
               >
                 Jam Kerja Fleksibel
               </label>
-              <p className="text-xs text-gray-400">
+              <p className="text-xs text-muted-foreground">
                 Siswa dibebaskan dari batasan jam masuk/pulang absensi dan status keterlambatan.
               </p>
             </div>
@@ -267,44 +267,44 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
 
           {/* Custom Working Hours */}
           {!isFlexible && (
-            <div className="grid grid-cols-2 gap-3 border border-gray-150 dark:border-gray-800 rounded-lg p-3 bg-gray-50/50 dark:bg-gray-900/25">
+            <div className="grid grid-cols-2 gap-3 border border-border dark:border-border rounded-lg p-3 bg-muted/40/50 dark:bg-card/25">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-gray-600 dark:text-gray-400">Jam Masuk Kustom</label>
+                <label className="text-xs font-semibold text-muted-foreground">Jam Masuk Kustom</label>
                 <Input
                   type="time"
                   value={customCheckInTime}
                   onChange={(e) => setCustomCheckInTime(e.target.value)}
                   disabled={isLoading}
-                  className="h-8 text-xs bg-white dark:bg-gray-950"
+                  className="h-8 text-xs bg-white dark:bg-background"
                 />
-                <p className="text-[10px] text-gray-400">Kosongkan untuk default (08:00)</p>
+                <p className="text-[10px] text-muted-foreground">Kosongkan untuk default (08:00)</p>
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-gray-600 dark:text-gray-400">Jam Pulang Kustom</label>
+                <label className="text-xs font-semibold text-muted-foreground">Jam Pulang Kustom</label>
                 <Input
                   type="time"
                   value={customCheckOutTime}
                   onChange={(e) => setCustomCheckOutTime(e.target.value)}
                   disabled={isLoading}
-                  className="h-8 text-xs bg-white dark:bg-gray-950"
+                  className="h-8 text-xs bg-white dark:bg-background"
                 />
-                <p className="text-[10px] text-gray-400">Kosongkan untuk default (14:15)</p>
+                <p className="text-[10px] text-muted-foreground">Kosongkan untuk default (14:15)</p>
               </div>
             </div>
           )}
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">Guru Pembimbing (Bisa pilih lebih dari 1)</label>
-            <div className="border border-gray-200 dark:border-gray-800 rounded-lg p-3 max-h-40 overflow-y-auto space-y-2 bg-white dark:bg-gray-950">
+            <label className="text-sm font-medium text-foreground/90">Guru Pembimbing (Bisa pilih lebih dari 1)</label>
+            <div className="border border-border rounded-lg p-3 max-h-40 overflow-y-auto space-y-2 bg-white dark:bg-background">
               {supervisors.length === 0 ? (
-                <p className="text-xs text-gray-400">Tidak ada guru pembimbing tersedia</p>
+                <p className="text-xs text-muted-foreground">Tidak ada guru pembimbing tersedia</p>
               ) : (
                 supervisors.map((sup) => {
                   const isChecked = supervisorIds.includes(sup.id);
                   return (
                     <label
                       key={sup.id}
-                      className="flex items-center gap-2.5 text-sm font-medium text-gray-700 dark:text-gray-350 hover:bg-gray-50 dark:hover:bg-gray-900 p-1 rounded cursor-pointer transition-colors"
+                      className="flex items-center gap-2.5 text-sm font-medium text-foreground/90 dark:text-muted-foreground hover:bg-muted/60 p-1 rounded cursor-pointer transition-colors"
                     >
                       <input
                         type="checkbox"
@@ -317,7 +317,7 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
                           }
                         }}
                         disabled={isLoading}
-                        className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 h-4 w-4 cursor-pointer"
+                        className="rounded border-border text-primary focus:ring-primary h-4 w-4 cursor-pointer"
                       />
                       <span>{sup.fullName}</span>
                     </label>
@@ -329,7 +329,7 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
 
           <div className="flex gap-2 pt-4">
             <Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>Batal</Button>
-            <Button type="submit" disabled={isLoading} className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-medium">
+            <Button type="submit" disabled={isLoading} className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground text-white font-medium">
               {isLoading ? <><Spinner className="mr-2 h-4 w-4" /> Menyimpan...</> : (student ? 'Simpan Perubahan' : 'Tambah Murid')}
             </Button>
           </div>

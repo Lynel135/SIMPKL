@@ -227,7 +227,7 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
           {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
 
           <div className="space-y-2">
-            <label htmlFor="name" className="text-sm font-medium text-gray-700">
+            <label htmlFor="name" className="text-sm font-medium text-foreground/90">
               Nama Lokasi
             </label>
             <Input
@@ -241,7 +241,7 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">Tipe Lokasi</label>
+            <label className="text-sm font-medium text-foreground/90">Tipe Lokasi</label>
             <Select
               value={type}
               onValueChange={(value) => {
@@ -267,11 +267,11 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
 
           {type === 'onsite' && (
             <>
-              <div className="p-3 bg-blue-50 rounded-lg border border-blue-200 flex items-start gap-2">
-                <MapPin className="h-4 w-4 mt-0.5 text-blue-600 flex-shrink-0" />
+              <div className="p-3 bg-primary/5 rounded-lg border border-primary/25 flex items-start gap-2">
+                <MapPin className="h-4 w-4 mt-0.5 text-primary flex-shrink-0" />
                 <div>
                   <p className="text-sm font-medium text-blue-900">Koordinat Lokasi</p>
-                  <p className="text-xs text-blue-700 mt-1">{latitude ? `${latitude}, ${longitude}` : 'Belum diisi'}</p>
+                  <p className="text-xs text-primary mt-1">{latitude ? `${latitude}, ${longitude}` : 'Belum diisi'}</p>
                 </div>
               </div>
 
@@ -297,7 +297,7 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
-                  <label htmlFor="latitude" className="text-sm font-medium text-gray-700">
+                  <label htmlFor="latitude" className="text-sm font-medium text-foreground/90">
                     Latitude
                   </label>
                   <Input
@@ -313,7 +313,7 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
                   />
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="longitude" className="text-sm font-medium text-gray-700">
+                  <label htmlFor="longitude" className="text-sm font-medium text-foreground/90">
                     Longitude
                   </label>
                   <Input
@@ -331,7 +331,7 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="radius" className="text-sm font-medium text-gray-700">
+                <label htmlFor="radius" className="text-sm font-medium text-foreground/90">
                   Radius (meter)
                 </label>
                 <Input
@@ -359,7 +359,7 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
           )}
 
           <div className="space-y-2">
-            <label htmlFor="mapUrl" className="text-sm font-medium text-gray-700">
+            <label htmlFor="mapUrl" className="text-sm font-medium text-foreground/90">
               URL Google Maps (opsional)
             </label>
             <Input
@@ -372,28 +372,28 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3 border border-gray-150 dark:border-gray-800 rounded-lg p-3 bg-gray-50/50 dark:bg-gray-900/25">
+          <div className="grid grid-cols-2 gap-3 border border-border dark:border-border rounded-lg p-3 bg-muted/40/50 dark:bg-card/25">
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-gray-600 dark:text-gray-400">Jam Masuk Kustom Lokasi</label>
+              <label className="text-xs font-semibold text-muted-foreground">Jam Masuk Kustom Lokasi</label>
               <Input
                 type="time"
                 value={customCheckInTime}
                 onChange={(e) => setCustomCheckInTime(e.target.value)}
                 disabled={isLoading}
-                className="h-8 text-xs bg-white dark:bg-gray-950"
+                className="h-8 text-xs bg-white dark:bg-background"
               />
-              <p className="text-[10px] text-gray-400">Default: 08:00</p>
+              <p className="text-[10px] text-muted-foreground">Default: 08:00</p>
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-gray-600 dark:text-gray-400">Jam Pulang Kustom Lokasi</label>
+              <label className="text-xs font-semibold text-muted-foreground">Jam Pulang Kustom Lokasi</label>
               <Input
                 type="time"
                 value={customCheckOutTime}
                 onChange={(e) => setCustomCheckOutTime(e.target.value)}
                 disabled={isLoading}
-                className="h-8 text-xs bg-white dark:bg-gray-950"
+                className="h-8 text-xs bg-white dark:bg-background"
               />
-              <p className="text-[10px] text-gray-400">Default: 14:15</p>
+              <p className="text-[10px] text-muted-foreground">Default: 14:15</p>
             </div>
           </div>
 
@@ -401,7 +401,7 @@ export function LocationForm({ isOpen, onClose, onSuccess, location }: LocationF
             <Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>
               Batal
             </Button>
-            <Button type="submit" disabled={isLoading} className="flex-1 bg-blue-600 hover:bg-blue-700">
+            <Button type="submit" disabled={isLoading} className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground">
               {isLoading ? (
                 <>
                   <Spinner className="mr-2 h-4 w-4" />

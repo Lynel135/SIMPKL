@@ -518,7 +518,7 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
 
           {/* Status model AI */}
           {attendanceType === 'hadir' && (
-            <div className="flex items-center gap-2 text-xs text-gray-500">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
               {isModelLoading
                 ? <><Spinner className="h-3 w-3" /><span>Memuat model AI...</span></>
                 : isModelReady
@@ -529,8 +529,8 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
           )}
 
           {/* Waktu */}
-          <div className="p-3 bg-gray-50 rounded-lg">
-            <p className="text-sm text-gray-600">Waktu: {currentTime}</p>
+          <div className="p-3 bg-muted/40 rounded-lg">
+            <p className="text-sm text-muted-foreground">Waktu: {currentTime}</p>
             {user?.isFlexible ? (
               <p className="text-sm font-semibold text-green-600">✓ Fleksibel (Bebas Jam Kerja)</p>
             ) : !isWithinWindow ? (
@@ -562,16 +562,16 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
           {attendanceType === 'hadir' && (
             <>
               {/* Lokasi */}
-              <div className="p-3 bg-gray-50 rounded-lg flex items-start gap-2">
+              <div className="p-3 bg-muted/40 rounded-lg flex items-start gap-2">
                 <MapPin className={`h-5 w-5 mt-0.5 flex-shrink-0 ${
                   locationStatus === 'within' ? 'text-green-600' :
-                  locationStatus === 'outside' ? 'text-red-600' : 'text-gray-400'
+                  locationStatus === 'outside' ? 'text-red-600' : 'text-muted-foreground'
                 }`} />
                 <div>
-                  <p className="text-sm text-gray-600">Lokasi</p>
+                  <p className="text-sm text-muted-foreground">Lokasi</p>
                   <p className={`text-sm font-medium ${
                     locationStatus === 'within'  ? 'text-green-600' :
-                    locationStatus === 'outside' ? 'text-red-600'   : 'text-gray-600'
+                    locationStatus === 'outside' ? 'text-red-600'   : 'text-muted-foreground'
                   }`}>
                     {locationStatus === 'checking' && 'Memeriksa lokasi...'}
                     {locationStatus === 'within'   && '✓ Lokasi Valid'}
@@ -584,7 +584,7 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
               <div className={`space-y-3 ${photo ? "hidden" : "block"}`}>
                 {devices.length > 1 && (
                   <div className="space-y-1">
-                    <Label htmlFor="camera-select" className="text-xs text-gray-500">Pilih Kamera</Label>
+                    <Label htmlFor="camera-select" className="text-xs text-muted-foreground">Pilih Kamera</Label>
                     <Select value={selectedDeviceId} onValueChange={setSelectedDeviceId}>
                       <SelectTrigger id="camera-select" className="w-full text-xs h-8 bg-white">
                         <SelectValue placeholder="Pilih kamera..." />
@@ -626,7 +626,7 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
                       setError('');
                     }} 
                     variant="outline" 
-                    className="w-full cursor-pointer hover:bg-gray-100"
+                    className="w-full cursor-pointer hover:bg-muted/60"
                   >
                     Foto Ulang
                   </Button>
@@ -638,8 +638,8 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
 
           {attendanceType !== 'hadir' && (
             <div className="space-y-4">
-              <Alert className="bg-blue-50 text-blue-900 border-blue-200">
-                <Info className="h-4 w-4 text-blue-600" />
+              <Alert className="bg-primary/5 text-blue-900 border-primary/25">
+                <Info className="h-4 w-4 text-primary" />
                 <AlertDescription>
                   Segera hubungi guru pembimbing untuk memberikan kabar mengenai ketidakhadiran Anda.
                 </AlertDescription>
@@ -660,9 +660,9 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
                 <Label>Unggah Surat Keterangan / Bukti Foto</Label>
                 
                 {isUploading && (
-                  <div className="flex items-center justify-center p-6 bg-gray-50 dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800">
-                    <Spinner className="h-5 w-5 animate-spin text-blue-600" />
-                    <span className="ml-2 text-sm text-gray-550 dark:text-gray-400">Mengunggah berkas...</span>
+                  <div className="flex items-center justify-center p-6 bg-muted/40 rounded-xl border border-border">
+                    <Spinner className="h-5 w-5 animate-spin text-primary" />
+                    <span className="ml-2 text-sm text-muted-foreground dark:text-muted-foreground">Mengunggah berkas...</span>
                   </div>
                 )}
 
@@ -672,15 +672,15 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
                     onDragLeave={handleDragLeave}
                     onDrop={handleDrop}
                     className={cn(
-                      "border-2 border-dashed rounded-xl p-6 text-center space-y-3 bg-gray-50/50 dark:bg-gray-950/10 transition-colors",
-                      isDragging ? "border-blue-500 bg-blue-50/10" : "border-gray-300 dark:border-gray-800"
+                      "border-2 border-dashed rounded-xl p-6 text-center space-y-3 bg-muted/40/50 dark:bg-background/10 transition-colors",
+                      isDragging ? "border-primary bg-primary/5/10" : "border-border"
                     )}
                   >
-                    <div className="mx-auto bg-gray-100 dark:bg-gray-800 w-12 h-12 flex items-center justify-center rounded-full text-gray-500">
+                    <div className="mx-auto bg-muted/60 dark:bg-muted w-12 h-12 flex items-center justify-center rounded-full text-muted-foreground">
                       <Camera className="h-6 w-6" />
                     </div>
-                    <div className="text-xs text-gray-500 space-y-1">
-                      <p className="font-semibold text-gray-700 dark:text-gray-300">Tarik & Lepas berkas di sini (Drag & Drop)</p>
+                    <div className="text-xs text-muted-foreground space-y-1">
+                      <p className="font-semibold text-foreground/90">Tarik & Lepas berkas di sini (Drag & Drop)</p>
                       <p>Format berkas: JPG, PNG, PDF (Maks. 5MB)</p>
                     </div>
                     <div className="flex justify-center gap-2 pt-2">
@@ -724,7 +724,7 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
                   <div className="space-y-3">
                     {devices.length > 1 && (
                       <div className="space-y-1">
-                        <Label htmlFor="camera-select-letter" className="text-xs text-gray-500">Pilih Kamera</Label>
+                        <Label htmlFor="camera-select-letter" className="text-xs text-muted-foreground">Pilih Kamera</Label>
                         <Select value={selectedDeviceId} onValueChange={setSelectedDeviceId}>
                           <SelectTrigger id="camera-select-letter" className="w-full text-xs h-8 bg-white">
                             <SelectValue placeholder="Pilih kamera..." />
@@ -777,7 +777,7 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
 
                 {/* Upload Preview */}
                 {!isUploading && attachmentUrl && (
-                  <div className="border border-gray-200 dark:border-gray-800 rounded-xl p-3 bg-gray-50/20 flex flex-col space-y-3">
+                  <div className="border border-border rounded-xl p-3 bg-muted/40/20 flex flex-col space-y-3">
                     <div className="flex items-center justify-between text-xs">
                       <div className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
                         <CheckCircle2 className="h-4 w-4" /> Berkas Berhasil Diunggah!
@@ -798,8 +798,8 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
                     {photo ? (
                       <img src={photo} alt="Surat Keterangan" className="w-full h-40 object-contain rounded-lg bg-black/5" />
                     ) : (
-                      <div className="p-3 bg-blue-50/50 dark:bg-blue-900/10 rounded-lg flex items-center gap-2 border border-blue-100 dark:border-blue-950">
-                        <FileText className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                      <div className="p-3 bg-primary/5/50 dark:bg-blue-900/10 rounded-lg flex items-center gap-2 border border-blue-100 dark:border-blue-950">
+                        <FileText className="h-5 w-5 text-primary" />
                         <span className="text-xs text-blue-800 dark:text-blue-300 font-medium truncate max-w-xs">{fileName || 'Surat Keterangan'}</span>
                       </div>
                     )}
@@ -817,7 +817,7 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
               (attendanceType === 'hadir' && (!photo || locationStatus === 'outside')) ||
               (attendanceType !== 'hadir' && (!reason.trim() || isCameraOpen))
             }
-            className="w-full bg-blue-600 hover:bg-blue-700 font-bold cursor-pointer"
+            className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold cursor-pointer"
           >
             {isLoading ? <><Spinner className="mr-2 h-4 w-4 animate-spin" />Memproses...</> : 'Konfirmasi Check In'}
           </Button>

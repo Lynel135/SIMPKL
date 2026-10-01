@@ -103,8 +103,8 @@ export default function DepartmentsCRUDPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <Spinner className="h-8 w-8 text-blue-600 animate-spin" />
-        <span className="ml-3 text-gray-500 text-sm">Memuat kelola jurusan...</span>
+        <Spinner className="h-8 w-8 text-primary animate-spin" />
+        <span className="ml-3 text-muted-foreground text-sm">Memuat kelola jurusan...</span>
       </div>
     );
   }
@@ -113,22 +113,22 @@ export default function DepartmentsCRUDPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold tracking-tight text-gray-900 dark:text-gray-100 flex items-center gap-2">
-            <GraduationCap className="h-5 w-5 text-blue-600" />
+          <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
+            <GraduationCap className="h-5 w-5 text-primary" />
             Kelola Jurusan / Departemen
           </h2>
-          <p className="text-xs text-gray-500 mt-0.5">Daftarkan dan sunting bidang kejuruan yang ada di sekolah</p>
+          <p className="text-xs text-muted-foreground mt-0.5">Daftarkan dan sunting bidang kejuruan yang ada di sekolah</p>
         </div>
-        <Button onClick={handleOpenAdd} className="bg-blue-600 hover:bg-blue-700 cursor-pointer text-xs h-9">
+        <Button onClick={handleOpenAdd} className="bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer text-xs h-9">
           <Plus className="h-4 w-4 mr-1.5" /> Tambah Jurusan
         </Button>
       </div>
 
-      <Card className="border border-gray-200 dark:border-gray-800 shadow-md">
+      <Card className="border border-border shadow-md">
         <CardContent className="p-0">
           {departments.length > 0 ? (
             <Table>
-              <TableHeader className="bg-gray-50 dark:bg-gray-900/50">
+              <TableHeader className="bg-muted/40/50">
                 <TableRow>
                   <TableHead className="font-semibold text-xs py-3.5 pl-6">Nama Jurusan</TableHead>
                   <TableHead className="font-semibold text-xs py-3.5">Tanggal Dibuat</TableHead>
@@ -139,10 +139,10 @@ export default function DepartmentsCRUDPage() {
                 {departments.map((dept) => (
                   <TableRow key={dept.id}>
                     <TableCell className="font-bold text-sm py-4 pl-6 flex items-center gap-2">
-                      <GraduationCap className="h-4.5 w-4.5 text-gray-400" />
+                      <GraduationCap className="h-4.5 w-4.5 text-muted-foreground" />
                       <span>{dept.name}</span>
                     </TableCell>
-                    <TableCell className="text-sm py-4 text-gray-500">
+                    <TableCell className="text-sm py-4 text-muted-foreground">
                       {new Date(dept.createdAt).toLocaleDateString('id-ID', {
                         day: 'numeric',
                         month: 'long',
@@ -155,7 +155,7 @@ export default function DepartmentsCRUDPage() {
                           variant="ghost" 
                           size="icon" 
                           onClick={() => handleOpenEdit(dept)}
-                          className="h-8 w-8 hover:text-blue-600 text-gray-400 cursor-pointer"
+                          className="h-8 w-8 hover:text-primary text-muted-foreground cursor-pointer"
                         >
                           <Edit2 className="h-4 w-4" />
                         </Button>
@@ -163,7 +163,7 @@ export default function DepartmentsCRUDPage() {
                           variant="ghost" 
                           size="icon" 
                           onClick={() => handleDelete(dept.id)}
-                          className="h-8 w-8 hover:text-rose-600 text-gray-400 cursor-pointer"
+                          className="h-8 w-8 hover:text-rose-600 text-muted-foreground cursor-pointer"
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -174,10 +174,10 @@ export default function DepartmentsCRUDPage() {
               </TableBody>
             </Table>
           ) : (
-            <div className="text-center py-16 text-gray-450 text-sm flex flex-col items-center justify-center gap-2">
-              <GraduationCap className="h-10 w-10 text-gray-300" />
+            <div className="text-center py-16 text-muted-foreground text-sm flex flex-col items-center justify-center gap-2">
+              <GraduationCap className="h-10 w-10 text-muted-foreground/70" />
               <p className="font-bold">Belum ada jurusan yang terdaftar.</p>
-              <p className="text-xs text-gray-400">Klik "Tambah Jurusan" untuk mulai mendaftarkan.</p>
+              <p className="text-xs text-muted-foreground">Klik "Tambah Jurusan" untuk mulai mendaftarkan.</p>
             </div>
           )}
         </CardContent>
@@ -203,11 +203,11 @@ export default function DepartmentsCRUDPage() {
                 required
               />
             </div>
-            <div className="pt-4 border-t border-gray-100 dark:border-gray-800 flex justify-end gap-2">
+            <div className="pt-4 border-t border-border flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setIsOpen(false)} className="cursor-pointer">
                 Batal
               </Button>
-              <Button type="submit" className="bg-blue-600 hover:bg-blue-700 cursor-pointer" disabled={isSaving}>
+              <Button type="submit" className="bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer" disabled={isSaving}>
                 {isSaving ? (
                   <>
                     <Spinner className="mr-1.5 h-4 w-4 animate-spin" />

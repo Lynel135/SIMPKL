@@ -352,7 +352,7 @@ export function FaceRegistrationDialog({
       <DialogContent className="sm:max-w-[480px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-xl font-bold">
-            <Sparkles className="h-5 w-5 text-blue-600 animate-pulse" />
+            <Sparkles className="h-5 w-5 text-primary animate-pulse" />
             Registrasi Face ID Adaptif
           </DialogTitle>
           <DialogDescription>
@@ -365,14 +365,14 @@ export function FaceRegistrationDialog({
           <div className="flex items-center justify-between text-xs px-1">
             <div className="flex items-center gap-2">
               {isModelLoading ? (
-                <><Spinner className="h-3 w-3" /><span className="text-gray-500 font-medium">Memuat model AI...</span></>
+                <><Spinner className="h-3 w-3" /><span className="text-muted-foreground font-medium">Memuat model AI...</span></>
               ) : isModelReady ? (
                 <><CheckCircle2 className="h-3 w-3 text-green-500" /><span className="text-green-600 font-medium">Model TF BlazeFace Siap</span></>
               ) : (
                 <><AlertCircle className="h-3 w-3 text-red-500" /><span className="text-red-500 font-medium">Model Belum Dimuat</span></>
               )}
             </div>
-            <span className="text-[10px] text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full font-mono">1024-dim x3</span>
+            <span className="text-[10px] text-muted-foreground bg-muted/60 px-2 py-0.5 rounded-full font-mono">1024-dim x3</span>
           </div>
 
           {/* visualisasi 3 Langkah Registrasi */}
@@ -389,10 +389,10 @@ export function FaceRegistrationDialog({
                   onClick={() => !isProcessing && setActiveStep(idx)}
                   className={`p-3 rounded-xl border-2 text-left relative transition-all duration-300 flex flex-col justify-between h-28 ${
                     isActive
-                      ? 'border-blue-600 bg-blue-50/50 shadow-md ring-2 ring-blue-500/10'
+                      ? 'border-blue-600 bg-primary/5/50 shadow-md ring-2 ring-blue-500/10'
                       : isCompleted
                       ? 'border-green-500 bg-green-50/20 hover:bg-green-50/40'
-                      : 'border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50'
+                      : 'border-border bg-white hover:border-border hover:bg-muted/40'
                   }`}
                 >
                   <div className="flex justify-between items-start w-full">
@@ -403,7 +403,7 @@ export function FaceRegistrationDialog({
                       </span>
                     ) : (
                       <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
-                        isActive ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-400'
+                        isActive ? 'bg-primary text-primary-foreground text-white' : 'bg-muted/60 text-muted-foreground'
                       }`}>
                         {idx + 1}
                       </span>
@@ -416,8 +416,8 @@ export function FaceRegistrationDialog({
                     </div>
                   ) : (
                     <div className="mt-2">
-                      <p className="text-[11px] font-bold text-gray-800 leading-none">{step.title}</p>
-                      <p className="text-[9px] text-gray-500 mt-1 leading-tight line-clamp-2">{step.desc}</p>
+                      <p className="text-[11px] font-bold text-foreground leading-none">{step.title}</p>
+                      <p className="text-[9px] text-muted-foreground mt-1 leading-tight line-clamp-2">{step.desc}</p>
                     </div>
                   )}
 
@@ -441,14 +441,14 @@ export function FaceRegistrationDialog({
 
           {/* Petunjuk & Area Input Aktif */}
           {!isAllStepsCompleted ? (
-            <div className="bg-gray-50 p-4 rounded-xl border border-gray-100 space-y-3">
+            <div className="bg-muted/40 p-4 rounded-xl border border-border space-y-3">
               <div className="flex gap-2">
-                <Info className="h-4 w-4 text-blue-600 flex-shrink-0 mt-0.5" />
+                <Info className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
                 <div className="space-y-0.5">
-                  <p className="text-xs font-semibold text-gray-700">
+                  <p className="text-xs font-semibold text-foreground/90">
                     Langkah {activeStep + 1}: {STEPS[activeStep].title}
                   </p>
-                  <p className="text-[11px] text-gray-500">{STEPS[activeStep].desc}</p>
+                  <p className="text-[11px] text-muted-foreground">{STEPS[activeStep].desc}</p>
                 </div>
               </div>
 
@@ -473,7 +473,7 @@ export function FaceRegistrationDialog({
                   <TabsContent value="camera" className="pt-2 space-y-3">
                     {devices.length > 1 && (
                       <div className="space-y-1">
-                        <Label className="text-xs text-gray-500">Pilih Kamera</Label>
+                        <Label className="text-xs text-muted-foreground">Pilih Kamera</Label>
                         <Select value={selectedDeviceId} onValueChange={setSelectedDeviceId}>
                           <SelectTrigger className="w-full text-xs h-8 bg-white">
                             <SelectValue placeholder="Pilih kamera..." />
@@ -507,7 +507,7 @@ export function FaceRegistrationDialog({
                       type="button"
                       onClick={capturePhoto}
                       disabled={isProcessing || !isModelReady || !!cameraError}
-                      className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+                      className="w-full bg-primary hover:bg-primary/90 text-primary-foreground text-white"
                     >
                       <Camera className="h-4 w-4 mr-2" /> Ambil Foto
                     </Button>
@@ -517,7 +517,7 @@ export function FaceRegistrationDialog({
               ) : (
                 /* Area Preview Foto yang diupload/diambil */
                 <div className="flex flex-col items-center gap-3 pt-2">
-                  <div className="relative w-40 h-40 rounded-xl overflow-hidden bg-gray-100 border-2 border-dashed border-gray-300">
+                  <div className="relative w-40 h-40 rounded-xl overflow-hidden bg-muted/60 border-2 border-dashed border-border">
                     <img
                       ref={imgRef}
                       src={imageUrl}
@@ -536,11 +536,11 @@ export function FaceRegistrationDialog({
                     <Alert className={`py-2 px-3 ${
                       previewState === 'ok'   ? 'bg-green-50 border-green-200' :
                       previewState === 'fail' ? 'bg-red-50 border-red-200'    :
-                      'bg-gray-50 border-gray-200'
+                      'bg-muted/40 border-border'
                     }`}>
                       <AlertDescription className={`text-xs ${
                         previewState === 'ok'   ? 'text-green-700 font-medium' :
-                        previewState === 'fail' ? 'text-red-700' : 'text-gray-600'
+                        previewState === 'fail' ? 'text-red-700' : 'text-muted-foreground'
                       }`}>
                         {previewMsg}
                       </AlertDescription>
@@ -565,7 +565,7 @@ export function FaceRegistrationDialog({
                       type="button"
                       onClick={handleSaveStep}
                       disabled={isProcessing || !isModelReady || previewState === 'fail'}
-                      className="flex-[2] bg-blue-600 hover:bg-blue-700 shadow-sm text-white"
+                      className="flex-[2] bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm text-white"
                     >
                       {isProcessing ? (
                         <><Spinner className="mr-2 h-4 w-4" />Memproses...</>
@@ -609,7 +609,7 @@ export function FaceRegistrationDialog({
               className={`flex-[2] ${
                 isAllStepsCompleted 
                   ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 shadow-md animate-bounce-subtle' 
-                  : 'bg-gray-100 text-gray-400'
+                  : 'bg-muted/60 text-muted-foreground'
               }`}
             >
               {isProcessing && isAllStepsCompleted ? (

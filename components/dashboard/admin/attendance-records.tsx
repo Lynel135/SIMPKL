@@ -345,14 +345,14 @@ export function AttendanceRecords() {
       <div className="space-y-6">
         <div>
           <div className="flex flex-col md:flex-row md:items-center justify-between mb-4 gap-4">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Catatan Absensi</h2>
+            <h2 className="text-lg font-semibold text-foreground">Catatan Absensi</h2>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex items-center gap-2 bg-gray-50 dark:bg-gray-800/50 p-1.5 rounded-lg border border-gray-200 dark:border-gray-700">
+              <div className="flex items-center gap-2 bg-muted/40 dark:bg-muted/50 p-1.5 rounded-lg border border-border dark:border-border">
                 <Input 
                   type="date" 
                   value={selectedHistoryDate}
                   onChange={(e) => setSelectedHistoryDate(e.target.value)}
-                  className="w-auto h-8 text-xs bg-white dark:bg-gray-900"
+                  className="w-auto h-8 text-xs bg-white dark:bg-card"
                 />
                 <Button 
                   onClick={handleFetchHistory} 
@@ -385,13 +385,13 @@ export function AttendanceRecords() {
           {/* Recap Cards */}
           {!isLoading && (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-6">
-              <Card className="p-4 bg-blue-50/50 dark:bg-blue-950/20 border-blue-100 dark:border-blue-900/50 flex items-center gap-3">
-                <div className="p-2 bg-blue-100 dark:bg-blue-900/50 rounded-lg text-blue-600 dark:text-blue-400">
+              <Card className="p-4 bg-primary/5/50 dark:bg-primary/15/20 border-blue-100 dark:border-blue-900/50 flex items-center gap-3">
+                <div className="p-2 bg-primary/10 dark:bg-blue-900/50 rounded-lg text-primary">
                   <Users className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 font-medium leading-none">Total Absen</p>
-                  <p className="text-xl font-bold text-gray-900 dark:text-gray-100 mt-1">{stats.total}</p>
+                  <p className="text-xs text-muted-foreground font-medium leading-none">Total Absen</p>
+                  <p className="text-xl font-bold text-foreground mt-1">{stats.total}</p>
                 </div>
               </Card>
 
@@ -400,8 +400,8 @@ export function AttendanceRecords() {
                   <CheckCircle2 className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 font-medium leading-none">Tepat Waktu</p>
-                  <p className="text-xl font-bold text-gray-900 dark:text-gray-100 mt-1">{stats.onTime}</p>
+                  <p className="text-xs text-muted-foreground font-medium leading-none">Tepat Waktu</p>
+                  <p className="text-xl font-bold text-foreground mt-1">{stats.onTime}</p>
                 </div>
               </Card>
 
@@ -410,8 +410,8 @@ export function AttendanceRecords() {
                   <Clock className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 font-medium leading-none">Terlambat</p>
-                  <p className="text-xl font-bold text-gray-900 dark:text-gray-100 mt-1">{stats.late}</p>
+                  <p className="text-xs text-muted-foreground font-medium leading-none">Terlambat</p>
+                  <p className="text-xl font-bold text-foreground mt-1">{stats.late}</p>
                 </div>
               </Card>
 
@@ -420,8 +420,8 @@ export function AttendanceRecords() {
                   <FileText className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 font-medium leading-none">Izin / Sakit</p>
-                  <p className="text-xl font-bold text-gray-900 dark:text-gray-100 mt-1">{stats.leave}</p>
+                  <p className="text-xs text-muted-foreground font-medium leading-none">Izin / Sakit</p>
+                  <p className="text-xl font-bold text-foreground mt-1">{stats.leave}</p>
                 </div>
               </Card>
 
@@ -430,8 +430,8 @@ export function AttendanceRecords() {
                   <AlertTriangle className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 font-medium leading-none">Alpa / Belum Out</p>
-                  <p className="text-xl font-bold text-gray-900 dark:text-gray-100 mt-1">{stats.absent + stats.noCheckout}</p>
+                  <p className="text-xs text-muted-foreground font-medium leading-none">Alpa / Belum Out</p>
+                  <p className="text-xl font-bold text-foreground mt-1">{stats.absent + stats.noCheckout}</p>
                 </div>
               </Card>
             </div>
@@ -440,7 +440,7 @@ export function AttendanceRecords() {
           {/* Search and Filter */}
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
             <div className="relative">
-              <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+              <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Cari nama atau NIS..."
                 value={searchQuery}
@@ -502,7 +502,7 @@ export function AttendanceRecords() {
 
         {/* Action Bulk Edit (Khusus Super Admin) */}
         {isSuperAdmin && selectedIds.length > 0 && (
-          <div className="flex items-center justify-between p-3 bg-blue-50/50 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900/50 rounded-lg mb-4 animate-in fade-in">
+          <div className="flex items-center justify-between p-3 bg-primary/5/50 dark:bg-primary/15/20 border border-blue-100 dark:border-blue-900/50 rounded-lg mb-4 animate-in fade-in">
             <span className="text-sm text-blue-800 dark:text-blue-300 font-medium">
               {selectedIds.length} baris absensi terpilih
             </span>
@@ -514,7 +514,7 @@ export function AttendanceRecords() {
                 setNewStatusOut('keep');
                 setIsEditDialogOpen(true);
               }}
-              className="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs h-8 cursor-pointer"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground text-white font-semibold text-xs h-8 cursor-pointer"
             >
               Edit Status Massal
             </Button>
@@ -525,11 +525,11 @@ export function AttendanceRecords() {
         {isLoading ? (
           <div className="flex justify-center p-8"><Spinner /></div>
         ) : filteredRecords.length === 0 ? (
-          <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-8">Tidak ada catatan absensi</p>
+          <p className="text-sm text-muted-foreground text-center py-8">Tidak ada catatan absensi</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
+              <thead className="border-b border-border dark:border-border bg-muted/40 dark:bg-muted/50">
                 <tr>
                   {isSuperAdmin && (
                     <th className="py-3 px-4 text-left w-10">
@@ -549,18 +549,18 @@ export function AttendanceRecords() {
                             setSelectedIds([]);
                           }
                         }}
-                        className="rounded border-gray-300 dark:border-gray-750 text-blue-600 focus:ring-blue-500 h-4 w-4 cursor-pointer"
+                        className="rounded border-border dark:border-border text-primary focus:ring-primary h-4 w-4 cursor-pointer"
                       />
                     </th>
                   )}
-                  <th className="text-left py-3 px-4 font-medium text-gray-700 dark:text-gray-300">Tanggal</th>
-                  <th className="text-left py-3 px-4 font-medium text-gray-700 dark:text-gray-300">Siswa</th>
-                  <th className="text-left py-3 px-4 font-medium text-gray-700 dark:text-gray-300">Check-in</th>
-                  <th className="text-left py-3 px-4 font-medium text-gray-700 dark:text-gray-300">Check-out</th>
-                  <th className="text-left py-3 px-4 font-medium text-gray-700 dark:text-gray-300">Foto</th>
-                  <th className="text-left py-3 px-4 font-medium text-gray-700 dark:text-gray-300">Status Masuk</th>
-                  <th className="text-left py-3 px-4 font-medium text-gray-700 dark:text-gray-300">Status Keluar</th>
-                  <th className="text-left py-3 px-4 font-medium text-gray-700 dark:text-gray-300">Keterangan / Aksi</th>
+                  <th className="text-left py-3 px-4 font-medium text-foreground/90">Tanggal</th>
+                  <th className="text-left py-3 px-4 font-medium text-foreground/90">Siswa</th>
+                  <th className="text-left py-3 px-4 font-medium text-foreground/90">Check-in</th>
+                  <th className="text-left py-3 px-4 font-medium text-foreground/90">Check-out</th>
+                  <th className="text-left py-3 px-4 font-medium text-foreground/90">Foto</th>
+                  <th className="text-left py-3 px-4 font-medium text-foreground/90">Status Masuk</th>
+                  <th className="text-left py-3 px-4 font-medium text-foreground/90">Status Keluar</th>
+                  <th className="text-left py-3 px-4 font-medium text-foreground/90">Keterangan / Aksi</th>
                 </tr>
               </thead>
               <tbody>
@@ -569,7 +569,7 @@ export function AttendanceRecords() {
                   const canEdit = record.status !== 'absent' && record.checkInTime;
 
                   return (
-                    <tr key={record.id} className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-colors">
+                    <tr key={record.id} className="border-b border-border hover:bg-muted/60/30 transition-colors">
                       {isSuperAdmin && (
                         <td className="py-3 px-4">
                           {canEdit ? (
@@ -583,28 +583,28 @@ export function AttendanceRecords() {
                                   setSelectedIds(prev => prev.filter(id => id !== record.id));
                                 }
                               }}
-                              className="rounded border-gray-300 dark:border-gray-750 text-blue-600 focus:ring-blue-500 h-4 w-4 cursor-pointer"
+                              className="rounded border-border dark:border-border text-primary focus:ring-primary h-4 w-4 cursor-pointer"
                             />
                           ) : (
                             <input type="checkbox" disabled className="opacity-30 cursor-not-allowed h-4 w-4" />
                           )}
                         </td>
                       )}
-                      <td className="py-3 px-4 text-gray-700 dark:text-gray-300">{formatDate(record.date)}</td>
+                      <td className="py-3 px-4 text-foreground/90">{formatDate(record.date)}</td>
                       <td className="py-3 px-4">
                         <div>
-                          <p className="font-medium text-gray-900 dark:text-gray-100">{student?.fullName}</p>
-                          <p className="text-xs text-gray-500 dark:text-gray-400">{student?.nis}</p>
+                          <p className="font-medium text-foreground">{student?.fullName}</p>
+                          <p className="text-xs text-muted-foreground">{student?.nis}</p>
                         </div>
                       </td>
-                      <td className="py-3 px-4 text-gray-700 dark:text-gray-300">{formatTime(record.checkInTime)}</td>
-                      <td className="py-3 px-4 text-gray-700 dark:text-gray-300">{formatTime(record.checkOutTime)}</td>
+                      <td className="py-3 px-4 text-foreground/90">{formatTime(record.checkInTime)}</td>
+                      <td className="py-3 px-4 text-foreground/90">{formatTime(record.checkOutTime)}</td>
                       <td className="py-3 px-4">
                         <div className="flex gap-1">
                           <Button 
                             variant="outline" 
                             size="sm" 
-                            className="h-7 text-[10px] px-2 border-blue-200 text-blue-700 hover:bg-blue-50 dark:border-blue-900/50 dark:text-blue-400 dark:hover:bg-blue-900/20 cursor-pointer"
+                            className="h-7 text-[10px] px-2 border-primary/25 text-primary hover:bg-primary/5 dark:border-blue-900/50 dark:text-primary dark:hover:bg-blue-900/20 cursor-pointer"
                             onClick={() => handleViewPhoto(record.id, 'in', `Foto Masuk - ${student?.fullName}`)}
                           >
                             <Camera className="h-3 w-3 mr-1" />
@@ -627,7 +627,7 @@ export function AttendanceRecords() {
                            const isLeave = ['izin', 'sakit', 'pending_izin', 'pending_sakit'].includes(record.status) || isLibur;
                            const statusToUse = isLeave ? record.status : (record.customStatusIn || getDetailedCheckInStatus(record.checkInTime));
                            return (
-                             <Badge className={STATUS_COLORS[statusToUse as keyof typeof STATUS_COLORS] || 'bg-gray-100 text-gray-800'}>
+                             <Badge className={STATUS_COLORS[statusToUse as keyof typeof STATUS_COLORS] || 'bg-muted/60 text-foreground'}>
                                {(CHECK_IN_STATUS_LABEL as any)[statusToUse] || statusToUse}
                              </Badge>
                            );
@@ -639,7 +639,7 @@ export function AttendanceRecords() {
                            const isLeaveOut = ['izin', 'sakit', 'pending_izin', 'pending_sakit'].includes(record.status) || isLiburOut;
                            const statusOutToUse = isLeaveOut ? record.status : (record.customStatusOut || getDetailedCheckOutStatus(record.checkOutTime));
                            return (
-                             <Badge className={STATUS_COLORS[statusOutToUse as keyof typeof STATUS_COLORS] || 'bg-gray-100 text-gray-800'}>
+                             <Badge className={STATUS_COLORS[statusOutToUse as keyof typeof STATUS_COLORS] || 'bg-muted/60 text-foreground'}>
                                {(CHECK_OUT_STATUS_LABEL as any)[statusOutToUse] || 'Belum Out'}
                              </Badge>
                            );
@@ -647,7 +647,7 @@ export function AttendanceRecords() {
                       </td>
                       <td className="py-3 px-4">
                         {record.reason && (
-                          <p className="text-xs text-gray-600 dark:text-gray-400 mb-2 truncate max-w-[150px]" title={record.reason}>
+                          <p className="text-xs text-muted-foreground mb-2 truncate max-w-[150px]" title={record.reason}>
                             "{record.reason}"
                           </p>
                         )}
@@ -658,14 +658,14 @@ export function AttendanceRecords() {
                               <Button size="sm" variant="destructive" className="h-7 text-xs cursor-pointer" onClick={() => handleReject(record.id)}>Tolak</Button>
                             </div>
                           ) : record.reason ? (
-                            <span className="text-xs text-gray-400 dark:text-gray-500">Telah Disetujui / Otomatis</span>
+                            <span className="text-xs text-muted-foreground dark:text-muted-foreground">Telah Disetujui / Otomatis</span>
                           ) : null}
 
                           {isSuperAdmin && canEdit && (
                             <Button
                               size="sm"
                               variant="outline"
-                              className="h-7 text-xs border-blue-200 text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-400 cursor-pointer"
+                              className="h-7 text-xs border-primary/25 text-primary hover:bg-primary/5 dark:border-blue-800 dark:text-primary cursor-pointer"
                               onClick={() => {
                                 setEditingAttendanceIds([record.id]);
                                 setNewStatusIn(record.customStatusIn || 'keep');
@@ -736,7 +736,7 @@ export function AttendanceRecords() {
               <Button variant="outline" onClick={() => setIsEditDialogOpen(false)} disabled={isSavingStatus} className="cursor-pointer">
                 Batal
               </Button>
-              <Button onClick={handleSaveStatus} disabled={isSavingStatus} className="bg-blue-600 hover:bg-blue-700 text-white cursor-pointer">
+              <Button onClick={handleSaveStatus} disabled={isSavingStatus} className="bg-primary hover:bg-primary/90 text-primary-foreground text-white cursor-pointer">
                 {isSavingStatus ? 'Menyimpan...' : 'Simpan Perubahan'}
               </Button>
             </DialogFooter>
@@ -747,15 +747,15 @@ export function AttendanceRecords() {
         <Dialog open={!!photoModal} onOpenChange={(open) => !open && setPhotoModal(null)}>
           <DialogContent className="max-w-md sm:max-w-lg overflow-hidden p-0 border-none bg-transparent shadow-none">
             <DialogTitle className="sr-only">{photoModal?.title}</DialogTitle>
-            <div className="bg-white dark:bg-gray-900 rounded-lg overflow-hidden shadow-2xl border dark:border-gray-800">
-              <div className="p-4 border-b dark:border-gray-800 flex justify-between items-center bg-gray-50 dark:bg-gray-800/50">
-                <h3 className="font-semibold text-gray-900 dark:text-gray-100">{photoModal?.title}</h3>
+            <div className="bg-white dark:bg-card rounded-lg overflow-hidden shadow-2xl border dark:border-border">
+              <div className="p-4 border-b dark:border-border flex justify-between items-center bg-muted/40 dark:bg-muted/50">
+                <h3 className="font-semibold text-foreground">{photoModal?.title}</h3>
               </div>
               <div className="p-2 min-h-[200px] flex items-center justify-center">
                 {photoModal?.loading ? (
                   <div className="flex flex-col items-center gap-3 py-12">
                     <Spinner className="h-8 w-8" />
-                    <p className="text-sm text-gray-500">Memuat foto...</p>
+                    <p className="text-sm text-muted-foreground">Memuat foto...</p>
                   </div>
                 ) : photoModal?.url ? (
                   <Image 
@@ -767,7 +767,7 @@ export function AttendanceRecords() {
                     unoptimized
                   />
                 ) : (
-                  <p className="text-center text-gray-400 dark:text-gray-600 py-12">Foto tidak tersedia</p>
+                  <p className="text-center text-muted-foreground dark:text-muted-foreground py-12">Foto tidak tersedia</p>
                 )}
               </div>
             </div>

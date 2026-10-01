@@ -72,13 +72,13 @@ export function StudentsTable() {
       <div className="space-y-6">
         <div>
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-gray-900">Daftar Siswa</h2>
+            <h2 className="text-lg font-semibold text-foreground">Daftar Siswa</h2>
             <Button 
               onClick={() => {
                 setEditStudent(null);
                 setIsFormOpen(true);
               }} 
-              className="bg-blue-600 hover:bg-blue-700 text-white font-medium"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground text-white font-medium"
             >
               <Plus className="h-4 w-4 mr-2" /> Tambah Siswa
             </Button>
@@ -87,7 +87,7 @@ export function StudentsTable() {
           {/* Search and Filter */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
             <div className="relative">
-              <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+              <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Cari nama atau NIS..."
                 value={searchQuery}
@@ -115,18 +115,18 @@ export function StudentsTable() {
         {isLoading ? (
           <div className="flex justify-center p-8"><Spinner /></div>
         ) : filteredStudents.length === 0 ? (
-          <p className="text-sm text-gray-500 text-center py-8">Tidak ada siswa ditemukan</p>
+          <p className="text-sm text-muted-foreground text-center py-8">Tidak ada siswa ditemukan</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="border-b border-gray-200 bg-gray-50">
+              <thead className="border-b border-border bg-muted/40">
                 <tr>
-                  <th className="text-left py-3 px-4 font-medium text-gray-700">Nama</th>
-                  <th className="text-left py-3 px-4 font-medium text-gray-700">NIS</th>
-                  <th className="text-left py-3 px-4 font-medium text-gray-700">Kelas</th>
-                  <th className="text-left py-3 px-4 font-medium text-gray-700">Lokasi PKL</th>
-                  <th className="text-left py-3 px-4 font-medium text-gray-700">Guru Pembimbing</th>
-                  <th className="text-right py-3 px-4 font-medium text-gray-700">Aksi</th>
+                  <th className="text-left py-3 px-4 font-medium text-foreground/90">Nama</th>
+                  <th className="text-left py-3 px-4 font-medium text-foreground/90">NIS</th>
+                  <th className="text-left py-3 px-4 font-medium text-foreground/90">Kelas</th>
+                  <th className="text-left py-3 px-4 font-medium text-foreground/90">Lokasi PKL</th>
+                  <th className="text-left py-3 px-4 font-medium text-foreground/90">Guru Pembimbing</th>
+                  <th className="text-right py-3 px-4 font-medium text-foreground/90">Aksi</th>
                 </tr>
               </thead>
               <tbody>
@@ -143,12 +143,12 @@ export function StudentsTable() {
                   const isMyStudent = currentUser?.id ? studentSupervisorIds.includes(currentUser.id) : false;
                   
                   return (
-                    <tr key={student.id} className="border-b border-gray-100 hover:bg-gray-50">
-                      <td className="py-3 px-4 font-medium text-gray-900">{student.fullName}</td>
-                      <td className="py-3 px-4 text-gray-600">{student.nis}</td>
-                      <td className="py-3 px-4 text-gray-600">{student.class}</td>
-                      <td className="py-3 px-4 text-gray-600">{location?.name || '-'}</td>
-                      <td className="py-3 px-4 text-gray-600 font-medium text-blue-700">{supervisorNames}</td>
+                    <tr key={student.id} className="border-b border-border hover:bg-muted/40">
+                      <td className="py-3 px-4 font-medium text-foreground">{student.fullName}</td>
+                      <td className="py-3 px-4 text-muted-foreground">{student.nis}</td>
+                      <td className="py-3 px-4 text-muted-foreground">{student.class}</td>
+                      <td className="py-3 px-4 text-muted-foreground">{location?.name || '-'}</td>
+                      <td className="py-3 px-4 text-muted-foreground font-medium text-primary">{supervisorNames}</td>
                       <td className="py-3 px-4 text-right flex justify-end gap-2">
                         {currentUser?.role === 'admin' && isMyStudent && (
                           <Button 
@@ -168,7 +168,7 @@ export function StudentsTable() {
                         <Button 
                           variant="outline"
                           size="sm"
-                          className="text-blue-600 border-blue-600 hover:bg-blue-50"
+                          className="text-primary border-blue-600 hover:bg-primary/5"
                           onClick={() => {
                             setEditStudent(student);
                             setIsFormOpen(true);
@@ -181,7 +181,7 @@ export function StudentsTable() {
                         <Button 
                           variant={student.faceDescriptor ? "outline" : "default"}
                           size="sm"
-                          className={student.faceDescriptor ? "text-green-600 border-green-600 hover:bg-green-50" : "bg-blue-600 hover:bg-blue-700 text-white"}
+                          className={student.faceDescriptor ? "text-green-600 border-green-600 hover:bg-green-50" : "bg-primary hover:bg-primary/90 text-primary-foreground text-white"}
                           onClick={() => {
                             setSelectedStudent(student);
                             setIsFaceDialogOpen(true);

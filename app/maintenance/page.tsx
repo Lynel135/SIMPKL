@@ -46,7 +46,7 @@ export default function MaintenancePage() {
         </p>
 
         {/* Loading dots */}
-        <div className="flex items-center justify-center gap-1 text-blue-400 mb-8">
+        <div className="flex items-center justify-center gap-1 text-primary mb-8">
           <span>Mohon tunggu</span>
           <span className="flex gap-1 ml-1">
             <span className="animate-bounce [animation-delay:0s]">.</span>

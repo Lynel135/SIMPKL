@@ -172,8 +172,8 @@ export function ManualAttendanceDialog({
 
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-8 space-y-2">
-            <Spinner className="h-6 w-6 text-blue-600 animate-spin" />
-            <span className="text-xs text-gray-500">Memuat riwayat tanggal absensi...</span>
+            <Spinner className="h-6 w-6 text-primary animate-spin" />
+            <span className="text-xs text-muted-foreground">Memuat riwayat tanggal absensi...</span>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4 py-2">
@@ -271,7 +271,7 @@ export function ManualAttendanceDialog({
               </Button>
               <Button
                 type="submit"
-                className="bg-blue-600 hover:bg-blue-700 text-white"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground text-white"
                 disabled={isSaving}
               >
                 {isSaving ? 'Menyimpan...' : 'Simpan Absensi'}

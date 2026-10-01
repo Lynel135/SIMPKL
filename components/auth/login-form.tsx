@@ -64,38 +64,40 @@ export function LoginForm() {
 
 
         <div className="space-y-2">
-          <label htmlFor="email" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+          <label htmlFor="email" className="text-sm font-semibold text-foreground">
             Email / Username
           </label>
           <Input
             id="email"
             type="email"
-            placeholder="Masukkan email atau username"
+            placeholder="nama@sekolah.sch.id"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
             disabled={isLoading}
+            className="h-10 rounded-xl"
           />
         </div>
 
         <div className="space-y-2">
-          <label htmlFor="password" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+          <label htmlFor="password" className="text-sm font-semibold text-foreground">
             Password
           </label>
           <Input
             id="password"
             type="password"
-            placeholder="Masukkan password"
+            placeholder="••••••••"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
             disabled={isLoading}
+            className="h-10 rounded-xl"
           />
         </div>
 
         <Button
           type="submit"
-          className="w-full bg-blue-600 hover:bg-blue-700"
+          className="w-full h-10 rounded-xl font-bold cursor-pointer"
           disabled={isLoading}
         >
           {isLoading ? (
@@ -104,10 +106,7 @@ export function LoginForm() {
               Sedang login...
             </>
           ) : (
-            <>
-              <span className="mr-2">→</span>
-              Masuk
-            </>
+            'Masuk'
           )}
         </Button>
       </form>

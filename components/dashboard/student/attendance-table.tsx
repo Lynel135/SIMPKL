@@ -30,33 +30,33 @@ export function AttendanceTable() {
   return (
     <Card>
       <div className="p-6">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">Absensi Hari Ini</h2>
+        <h2 className="text-lg font-semibold text-foreground mb-4">Absensi Hari Ini</h2>
         {isLoading ? (
           <div className="flex justify-center p-4"><Spinner /></div>
         ) : (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <p className="text-sm text-gray-600">Nama</p>
-                <p className="text-base font-medium text-gray-900">{user.fullName}</p>
+                <p className="text-sm text-muted-foreground">Nama</p>
+                <p className="text-base font-medium text-foreground">{user.fullName}</p>
               </div>
               <div>
-                <p className="text-sm text-gray-600">Kelas</p>
-                <p className="text-base font-medium text-gray-900">{user.class || '-'}</p>
+                <p className="text-sm text-muted-foreground">Kelas</p>
+                <p className="text-base font-medium text-foreground">{user.class || '-'}</p>
               </div>
               <div>
-                <p className="text-sm text-gray-600">Check-in</p>
-                <p className="text-base font-medium text-gray-900">{formatTime(attendance?.checkInTime) || '-'}</p>
+                <p className="text-sm text-muted-foreground">Check-in</p>
+                <p className="text-base font-medium text-foreground">{formatTime(attendance?.checkInTime) || '-'}</p>
               </div>
               <div>
-                <p className="text-sm text-gray-600">Check-out</p>
-                <p className="text-base font-medium text-gray-900">{formatTime(attendance?.checkOutTime) || '-'}</p>
+                <p className="text-sm text-muted-foreground">Check-out</p>
+                <p className="text-base font-medium text-foreground">{formatTime(attendance?.checkOutTime) || '-'}</p>
               </div>
               <div className="col-span-2 grid grid-cols-2 gap-4">
                 <div>
-                  <p className="text-sm text-gray-600">Status Check-in</p>
+                  <p className="text-sm text-muted-foreground">Status Check-in</p>
                   {(() => {
-                    if (!attendance) return <p className="text-sm text-gray-500 mt-2">Belum check-in</p>;
+                    if (!attendance) return <p className="text-sm text-muted-foreground mt-2">Belum check-in</p>;
                     const isLeave = ['izin', 'sakit', 'pending_izin', 'pending_sakit', 'libur'].includes(attendance.status);
                     if (isLeave) {
                       return (
@@ -72,13 +72,13 @@ export function AttendanceTable() {
                         </Badge>
                       );
                     }
-                    return <p className="text-sm text-gray-500 mt-2">Belum check-in</p>;
+                    return <p className="text-sm text-muted-foreground mt-2">Belum check-in</p>;
                   })()}
                 </div>
                 <div>
-                  <p className="text-sm text-gray-600">Status Check-out</p>
+                  <p className="text-sm text-muted-foreground">Status Check-out</p>
                   {(() => {
-                    if (!attendance) return <p className="text-sm text-gray-500 mt-2">Belum check-out</p>;
+                    if (!attendance) return <p className="text-sm text-muted-foreground mt-2">Belum check-out</p>;
                     const isLeave = ['izin', 'sakit', 'pending_izin', 'pending_sakit', 'libur'].includes(attendance.status);
                     if (isLeave) {
                       return (
@@ -94,7 +94,7 @@ export function AttendanceTable() {
                         </Badge>
                       );
                     }
-                    return <p className="text-sm text-gray-500 mt-2">Belum check-out</p>;
+                    return <p className="text-sm text-muted-foreground mt-2">Belum check-out</p>;
                   })()}
                 </div>
               </div>

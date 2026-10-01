@@ -121,8 +121,8 @@ export default function StudentsCRUDPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <Spinner className="h-8 w-8 text-blue-600 animate-spin" />
-        <span className="ml-3 text-gray-500 text-sm">Memuat kelola siswa...</span>
+        <Spinner className="h-8 w-8 text-primary animate-spin" />
+        <span className="ml-3 text-muted-foreground text-sm">Memuat kelola siswa...</span>
       </div>
     );
   }
@@ -131,18 +131,18 @@ export default function StudentsCRUDPage() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h2 className="text-xl font-bold tracking-tight text-gray-900 dark:text-gray-100 flex items-center gap-2">
-          <Users className="h-5 w-5 text-blue-600" />
+        <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
+          <Users className="h-5 w-5 text-primary" />
           Kelola Siswa PKL
         </h2>
-        <p className="text-xs text-gray-500 mt-0.5">Atur penempatan jurusan siswa dan hubungkan dengan Guru Pembimbing masing-masing</p>
+        <p className="text-xs text-muted-foreground mt-0.5">Atur penempatan jurusan siswa dan hubungkan dengan Guru Pembimbing masing-masing</p>
       </div>
 
-      <Card className="border border-gray-200 dark:border-gray-800 shadow-md">
+      <Card className="border border-border shadow-md">
         <CardContent className="p-0">
           {students.length > 0 ? (
             <Table>
-              <TableHeader className="bg-gray-50 dark:bg-gray-900/50">
+              <TableHeader className="bg-muted/40/50">
                 <TableRow>
                   <TableHead className="font-semibold text-xs py-3.5 pl-6">Nama Siswa</TableHead>
                   <TableHead className="font-semibold text-xs py-3.5">NIS & Kelas</TableHead>
@@ -155,20 +155,20 @@ export default function StudentsCRUDPage() {
                 {students.map((s) => (
                   <TableRow key={s.id}>
                     <TableCell className="font-bold text-sm py-4 pl-6 flex items-center gap-2">
-                      <User className="h-4.5 w-4.5 text-gray-400" />
+                      <User className="h-4.5 w-4.5 text-muted-foreground" />
                       <span>{s.fullName}</span>
                     </TableCell>
                     <TableCell className="text-sm py-4">
                       <p className="font-semibold">{s.nis || '---'}</p>
-                      <p className="text-xs text-gray-400 mt-0.5">{s.class || '---'}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">{s.class || '---'}</p>
                     </TableCell>
-                    <TableCell className="text-sm py-4 font-semibold text-gray-700 dark:text-gray-300">
+                    <TableCell className="text-sm py-4 font-semibold text-foreground/90">
                       <div className="flex items-center gap-1.5">
-                        <GraduationCap className="h-4 w-4 text-gray-400" />
+                        <GraduationCap className="h-4 w-4 text-muted-foreground" />
                         <span>{s.departmentName || 'Tanpa Jurusan'}</span>
                       </div>
                     </TableCell>
-                    <TableCell className="text-sm py-4 font-semibold text-blue-600 dark:text-blue-400">
+                    <TableCell className="text-sm py-4 font-semibold text-primary">
                       {getStudentTeacherNames(s.id)}
                     </TableCell>
                     <TableCell className="py-4 text-right pr-6">
@@ -176,7 +176,7 @@ export default function StudentsCRUDPage() {
                         variant="ghost" 
                         size="icon" 
                         onClick={() => handleOpenEdit(s)}
-                        className="h-8 w-8 hover:text-blue-600 text-gray-400 cursor-pointer"
+                        className="h-8 w-8 hover:text-primary text-muted-foreground cursor-pointer"
                       >
                         <Edit2 className="h-4 w-4" />
                       </Button>
@@ -186,7 +186,7 @@ export default function StudentsCRUDPage() {
               </TableBody>
             </Table>
           ) : (
-            <div className="text-center py-16 text-gray-455 text-sm">Belum ada siswa terdaftar.</div>
+            <div className="text-center py-16 text-muted-foreground text-sm">Belum ada siswa terdaftar.</div>
           )}
         </CardContent>
       </Card>
@@ -208,7 +208,7 @@ export default function StudentsCRUDPage() {
               <Input 
                 value={students.find(s => s.id === selectedStudentId)?.fullName || ''} 
                 disabled 
-                className="bg-gray-100 dark:bg-gray-900" 
+                className="bg-muted/60 dark:bg-card" 
               />
             </div>
 
@@ -233,16 +233,16 @@ export default function StudentsCRUDPage() {
             {/* Teacher Multi-Select (Checkboxes) */}
             <div className="space-y-2">
               <Label className="text-xs font-semibold">Guru Pembimbing PKL (Bisa pilih lebih dari 1)</Label>
-              <div className="border border-gray-200 dark:border-gray-800 rounded-lg p-3 max-h-48 overflow-y-auto space-y-2 bg-white dark:bg-gray-950">
+              <div className="border border-border rounded-lg p-3 max-h-48 overflow-y-auto space-y-2 bg-white dark:bg-background">
                 {teachers.length === 0 ? (
-                  <p className="text-xs text-gray-500">Tidak ada guru tersedia</p>
+                  <p className="text-xs text-muted-foreground">Tidak ada guru tersedia</p>
                 ) : (
                   teachers.map((t) => {
                     const isChecked = selectedTeacherIds.includes(t.id);
                     return (
                       <label 
                         key={t.id} 
-                        className="flex items-center gap-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900 p-1.5 rounded cursor-pointer transition-colors"
+                        className="flex items-center gap-2.5 text-sm font-medium text-foreground/90 hover:bg-muted/60 p-1.5 rounded cursor-pointer transition-colors"
                       >
                         <input
                           type="checkbox"
@@ -254,10 +254,10 @@ export default function StudentsCRUDPage() {
                               setSelectedTeacherIds(selectedTeacherIds.filter(id => id !== t.id));
                             }
                           }}
-                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 h-4 w-4 cursor-pointer"
+                          className="rounded border-border text-primary focus:ring-primary h-4 w-4 cursor-pointer"
                         />
                         <span>
-                          {t.fullName} <span className="text-xs text-gray-400 font-normal">({t.departmentName || 'Tanpa Jurusan'})</span>
+                          {t.fullName} <span className="text-xs text-muted-foreground font-normal">({t.departmentName || 'Tanpa Jurusan'})</span>
                         </span>
                       </label>
                     );
@@ -266,11 +266,11 @@ export default function StudentsCRUDPage() {
               </div>
             </div>
 
-            <div className="pt-4 border-t border-gray-100 dark:border-gray-800 flex justify-end gap-2">
+            <div className="pt-4 border-t border-border flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setIsOpen(false)} className="cursor-pointer">
                 Batal
               </Button>
-              <Button type="submit" className="bg-blue-600 hover:bg-blue-700 cursor-pointer" disabled={isSaving}>
+              <Button type="submit" className="bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer" disabled={isSaving}>
                 {isSaving ? (
                   <>
                     <Spinner className="mr-1.5 h-4 w-4 animate-spin" />

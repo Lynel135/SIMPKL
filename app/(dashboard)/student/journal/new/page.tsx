@@ -328,8 +328,8 @@ export default function NewJournalPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <Spinner className="h-8 w-8 text-blue-600 animate-spin" />
-        <span className="ml-3 text-gray-500 text-sm">Menyiapkan form jurnal...</span>
+        <Spinner className="h-8 w-8 text-primary animate-spin" />
+        <span className="ml-3 text-muted-foreground text-sm">Menyiapkan form jurnal...</span>
       </div>
     );
   }
@@ -350,12 +350,12 @@ export default function NewJournalPage() {
             </div>
             <CardTitle className="text-xl text-rose-700 dark:text-rose-400">Pengisian Jurnal Ditutup</CardTitle>
           </CardHeader>
-          <CardContent className="text-center text-sm text-gray-650 dark:text-gray-400 pb-6 space-y-4">
+          <CardContent className="text-center text-sm text-muted-foreground dark:text-muted-foreground pb-6 space-y-4">
             <p>{validation.reason}</p>
             {validation.alreadySubmitted && (
               <div className="pt-2">
                 <Link href="/student">
-                  <Button className="bg-blue-600 hover:bg-blue-700 cursor-pointer">Lihat Riwayat Jurnal</Button>
+                  <Button className="bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer">Lihat Riwayat Jurnal</Button>
                 </Link>
               </div>
             )}
@@ -380,7 +380,7 @@ export default function NewJournalPage() {
               <AlertTriangle className="h-8 w-8" />
             </div>
             <CardTitle>Template Jurnal Belum Aktif</CardTitle>
-            <p className="text-sm text-gray-500 max-w-sm">
+            <p className="text-sm text-muted-foreground max-w-sm">
               Guru Pembimbing Anda belum mengaktifkan template jurnal untuk siswa bimbingannya.
             </p>
           </CardContent>
@@ -398,7 +398,7 @@ export default function NewJournalPage() {
             <ArrowLeft className="h-4 w-4 mr-2" /> Dasbor
           </Button>
         </Link>
-        <Badge variant="outline" className="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 border-blue-200">
+        <Badge variant="outline" className="bg-primary/5 dark:bg-blue-900/30 text-primary dark:text-primary border-primary/25">
           Jurnal Hari Ini
         </Badge>
       </div>
@@ -412,10 +412,10 @@ export default function NewJournalPage() {
       )}
 
       {/* Main Card Form */}
-      <Card className="border border-gray-200 dark:border-gray-800 shadow-lg">
-        <CardHeader className="bg-gray-50/50 dark:bg-gray-950/20 border-b border-gray-200 dark:border-gray-800">
+      <Card className="border border-border shadow-lg">
+        <CardHeader className="bg-muted/30 border-b border-border">
           <CardTitle className="text-xl flex items-center gap-2">
-            <FileText className="h-5 w-5 text-blue-600" />
+            <FileText className="h-5 w-5 text-primary" />
             Isi Jurnal Aktivitas Harian
           </CardTitle>
           <CardDescription>
@@ -539,7 +539,7 @@ export default function NewJournalPage() {
 
                     {/* Render File Upload */}
                     {field.fieldType === 'File Upload' && (
-                      <div className="border border-gray-200 dark:border-gray-800 rounded-xl p-4 space-y-3 bg-gray-50/30 dark:bg-gray-950/10">
+                      <div className="border border-border rounded-xl p-4 space-y-3 bg-muted/40/30 dark:bg-background/10">
                         {answers[field.id] ? (
                           <div className="flex items-center justify-between gap-3 text-xs bg-emerald-50 dark:bg-emerald-950/20 p-2.5 rounded-lg border border-emerald-200 dark:border-emerald-900">
                             <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
@@ -589,7 +589,7 @@ export default function NewJournalPage() {
                                 </>
                               )}
                             </Button>
-                            <span className="text-xs text-gray-500">Maks. 5MB</span>
+                            <span className="text-xs text-muted-foreground">Maks. 5MB</span>
                           </div>
                         )}
                       </div>
@@ -600,7 +600,7 @@ export default function NewJournalPage() {
             )}
 
             {/* Action Buttons */}
-            <div className="pt-4 border-t border-gray-200 dark:border-gray-800 flex gap-3">
+            <div className="pt-4 border-t border-border flex gap-3">
               <Link href="/student" className="flex-1">
                 <Button type="button" variant="outline" className="w-full cursor-pointer">
                   Batal
@@ -608,7 +608,7 @@ export default function NewJournalPage() {
               </Link>
               <Button 
                 type="submit" 
-                className="flex-1 bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
+                className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground text-white cursor-pointer"
                 disabled={isSubmitting || uploadingFieldId !== null}
               >
                 {isSubmitting ? (

@@ -24,10 +24,10 @@ import { formatTime } from '@/lib/helpers';
 const LeafletMap = dynamic(() => import('./leaflet-map'), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-96 md:h-[480px] bg-gray-100 rounded-2xl border border-gray-200 flex items-center justify-center">
+    <div className="w-full h-96 md:h-[480px] bg-muted/60 rounded-2xl border border-border flex items-center justify-center">
       <div className="text-center">
-        <Spinner className="h-8 w-8 mx-auto mb-2 text-blue-600 animate-spin" />
-        <p className="text-gray-500 text-sm font-medium">Memuat Peta Interaktif...</p>
+        <Spinner className="h-8 w-8 mx-auto mb-2 text-primary animate-spin" />
+        <p className="text-muted-foreground text-sm font-medium">Memuat Peta Interaktif...</p>
       </div>
     </div>
   ),
@@ -264,10 +264,10 @@ function isValidCoordinate(lat: any, lng: any): boolean {
     <Card className="p-6">
       <div className="space-y-6">
         {/* Header dan Filter Control */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-gray-100 pb-4">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border pb-4">
           <div>
-            <h3 className="text-lg font-semibold text-gray-900">Monitoring Absensi Peta</h3>
-            <p className="text-xs text-gray-500 mt-0.5">Pantau absensi onsite dan remote siswa secara real-time</p>
+            <h3 className="text-lg font-semibold text-foreground">Monitoring Absensi Peta</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">Pantau absensi onsite dan remote siswa secara real-time</p>
           </div>
 
           <div className="flex flex-wrap gap-3">
@@ -275,7 +275,7 @@ function isValidCoordinate(lat: any, lng: any): boolean {
             <div className="w-40">
               <Select value={timeFilter} onValueChange={setTimeFilter}>
                 <SelectTrigger className="bg-white">
-                  <Calendar className="h-4 w-4 mr-2 text-gray-400" />
+                  <Calendar className="h-4 w-4 mr-2 text-muted-foreground" />
                   <SelectValue placeholder="Pilih Waktu" />
                 </SelectTrigger>
                 <SelectContent>
@@ -290,7 +290,7 @@ function isValidCoordinate(lat: any, lng: any): boolean {
             <div className="w-56">
               <Select value={supervisorFilter} onValueChange={setSupervisorFilter}>
                 <SelectTrigger className="bg-white">
-                  <Shield className="h-4 w-4 mr-2 text-gray-400" />
+                  <Shield className="h-4 w-4 mr-2 text-muted-foreground" />
                   <SelectValue placeholder="Pilih Pembimbing" />
                 </SelectTrigger>
                 <SelectContent>
@@ -311,12 +311,12 @@ function isValidCoordinate(lat: any, lng: any): boolean {
           <div className="flex justify-center py-4"><Spinner /></div>
         ) : (
           <div className="grid grid-cols-3 gap-4">
-            <Card className="p-4 bg-blue-50/40 border-blue-100/50 flex items-center gap-3">
-              <div className="p-2.5 bg-blue-600 text-white rounded-xl">
+            <Card className="p-4 bg-primary/5/40 border-blue-100/50 flex items-center gap-3">
+              <div className="p-2.5 bg-primary text-primary-foreground text-white rounded-xl">
                 <MapPin className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-[10px] uppercase font-bold text-blue-700/80 tracking-wider">Lokasi Onsite PKL</p>
+                <p className="text-[10px] uppercase font-bold text-primary/80 tracking-wider">Lokasi Onsite PKL</p>
                 <p className="text-xl font-bold text-blue-900">{stats.onsiteCount}</p>
               </div>
             </Card>
@@ -331,13 +331,13 @@ function isValidCoordinate(lat: any, lng: any): boolean {
               </div>
             </Card>
 
-            <Card className="p-4 bg-gray-50 border-gray-100 flex items-center gap-3">
-              <div className="p-2.5 bg-gray-600 text-white rounded-xl">
+            <Card className="p-4 bg-muted/40 border-border flex items-center gap-3">
+              <div className="p-2.5 bg-muted-foreground text-white rounded-xl">
                 <Users className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-[10px] uppercase font-bold text-gray-700 tracking-wider">Total Siswa Aktif</p>
-                <p className="text-xl font-bold text-gray-900">{stats.activeStudents}</p>
+                <p className="text-[10px] uppercase font-bold text-foreground/90 tracking-wider">Total Siswa Aktif</p>
+                <p className="text-xl font-bold text-foreground">{stats.activeStudents}</p>
               </div>
             </Card>
           </div>
@@ -349,8 +349,8 @@ function isValidCoordinate(lat: any, lng: any): boolean {
         )}
 
         {/* Ringkasan Absensi Remote */}
-        <div className="pt-4 border-t border-gray-100">
-          <h4 className="text-sm font-semibold text-gray-900 mb-3 flex items-center gap-2">
+        <div className="pt-4 border-t border-border">
+          <h4 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
             <span className="w-2.5 h-2.5 bg-emerald-500 rounded-full animate-ping" />
             Detail Absensi Remote Terpantau
           </h4>
@@ -358,13 +358,13 @@ function isValidCoordinate(lat: any, lng: any): boolean {
           {isLoading ? (
             <div className="flex justify-center py-6"><Spinner /></div>
           ) : remoteAttendanceList.length === 0 ? (
-            <p className="text-xs text-gray-400 text-center py-6 bg-gray-50 rounded-xl border border-dashed border-gray-200">
+            <p className="text-xs text-muted-foreground text-center py-6 bg-muted/40 rounded-xl border border-dashed border-border">
               Tidak ada data absensi remote terpantau untuk periode/pembimbing terpilih
             </p>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-gray-100">
+            <div className="overflow-x-auto rounded-xl border border-border">
               <table className="w-full text-xs text-left">
-                <thead className="bg-gray-50 text-gray-600 border-b border-gray-100">
+                <thead className="bg-muted/40 text-muted-foreground border-b border-border">
                   <tr>
                     <th className="py-2.5 px-3 font-semibold">Nama Siswa</th>
                     <th className="py-2.5 px-3 font-semibold">Tanggal</th>
@@ -375,11 +375,11 @@ function isValidCoordinate(lat: any, lng: any): boolean {
                 </thead>
                 <tbody className="divide-y divide-gray-50">
                   {remoteAttendanceList.map(({ record, student }) => (
-                    <tr key={record.id} className="hover:bg-gray-50/50">
-                      <td className="py-2.5 px-3 font-medium text-gray-800">{student?.fullName}</td>
-                      <td className="py-2.5 px-3 text-gray-500 font-mono">{record.date}</td>
-                      <td className="py-2.5 px-3 text-gray-600 font-mono">{formatTime(record.checkInTime)}</td>
-                      <td className="py-2.5 px-3 text-gray-600 font-mono">{formatTime(record.checkOutTime)}</td>
+                    <tr key={record.id} className="hover:bg-muted/40/50">
+                      <td className="py-2.5 px-3 font-medium text-foreground">{student?.fullName}</td>
+                      <td className="py-2.5 px-3 text-muted-foreground font-mono">{record.date}</td>
+                      <td className="py-2.5 px-3 text-muted-foreground font-mono">{formatTime(record.checkInTime)}</td>
+                      <td className="py-2.5 px-3 text-muted-foreground font-mono">{formatTime(record.checkOutTime)}</td>
                       <td className="py-2.5 px-3">
                         <Badge className={
                           record.status === 'on_time'

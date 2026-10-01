@@ -34,8 +34,8 @@ export default async function MassAttendancePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-gray-900">Absen Massal</h2>
-        <p className="text-gray-600 mt-1">Tambahkan absensi untuk banyak siswa sekaligus berdasarkan tempat PKL dengan rentang tanggal.</p>
+        <h2 className="text-2xl font-bold text-foreground">Absen Massal</h2>
+        <p className="text-muted-foreground mt-1">Tambahkan absensi untuk banyak siswa sekaligus berdasarkan tempat PKL dengan rentang tanggal.</p>
       </div>
 
       <MassAttendanceClient 

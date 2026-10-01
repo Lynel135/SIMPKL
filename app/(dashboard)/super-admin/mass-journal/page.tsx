@@ -39,8 +39,8 @@ export default async function MassJournalPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-gray-900">Entry Jurnal Massal</h2>
-        <p className="text-gray-600 mt-1">Tambahkan jurnal untuk banyak siswa sekaligus berdasarkan tempat PKL.</p>
+        <h2 className="text-2xl font-bold text-foreground">Entry Jurnal Massal</h2>
+        <p className="text-muted-foreground mt-1">Tambahkan jurnal untuk banyak siswa sekaligus berdasarkan tempat PKL.</p>
       </div>
 
       <MassJournalClient 

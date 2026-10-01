@@ -253,12 +253,12 @@ export function MonthlyRecapDialog({ isOpen, onClose }: MonthlyRecapDialogProps)
               <Spinner />
             </div>
           ) : recapStats.length === 0 ? (
-            <div className="flex items-center justify-center h-full text-gray-500">
+            <div className="flex items-center justify-center h-full text-muted-foreground">
               Silakan pilih bulan dan tekan "Tampilkan Data"
             </div>
           ) : (
             <table className="w-full text-sm text-left">
-              <thead className="bg-gray-50 dark:bg-gray-800/50 sticky top-0 border-b">
+              <thead className="bg-muted/40 dark:bg-muted/50 sticky top-0 border-b">
                 <tr>
                   <th className="px-4 py-3 font-medium">Nama Siswa</th>
                   <th className="px-4 py-3 font-medium text-center">Hadir</th>
@@ -269,14 +269,14 @@ export function MonthlyRecapDialog({ isOpen, onClose }: MonthlyRecapDialogProps)
               </thead>
               <tbody className="divide-y">
                 {recapStats.map(stat => (
-                  <tr key={stat.student.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/30">
+                  <tr key={stat.student.id} className="hover:bg-muted/60/30">
                     <td className="px-4 py-3">
                       <div className="font-medium">{stat.student.fullName}</div>
-                      <div className="text-xs text-gray-500">{stat.student.nis}</div>
+                      <div className="text-xs text-muted-foreground">{stat.student.nis}</div>
                     </td>
                     <td className="px-4 py-3 text-center font-medium text-green-600">{stat.present}</td>
                     <td className="px-4 py-3 text-center font-medium text-yellow-600">{stat.late}</td>
-                    <td className="px-4 py-3 text-center font-medium text-blue-600">{stat.leave}</td>
+                    <td className="px-4 py-3 text-center font-medium text-primary">{stat.leave}</td>
                     <td className="px-4 py-3 text-center font-medium text-red-600">{stat.absent}</td>
                   </tr>
                 ))}

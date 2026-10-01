@@ -60,13 +60,13 @@ export function LocationsTable() {
     <Card className="p-6">
       <div className="space-y-6">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-gray-900">Kelola Lokasi PKL</h2>
+          <h2 className="text-lg font-semibold text-foreground">Kelola Lokasi PKL</h2>
           <Button
             onClick={() => {
               setEditingLocation(undefined);
               setFormOpen(true);
             }}
-            className="bg-blue-600 hover:bg-blue-700"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground"
           >
             <Plus className="h-4 w-4 mr-2" />
             Tambah Lokasi
@@ -76,21 +76,21 @@ export function LocationsTable() {
         {isLoading ? (
           <div className="flex justify-center p-8"><Spinner /></div>
         ) : locations.length === 0 ? (
-          <p className="text-sm text-gray-500 text-center py-8">Belum ada lokasi</p>
+          <p className="text-sm text-muted-foreground text-center py-8">Belum ada lokasi</p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {locations.map((location) => (
               <div
                 key={location.id}
-                className="p-4 border border-gray-200 rounded-lg hover:shadow-md transition-shadow"
+                className="p-4 border border-border rounded-lg hover:shadow-md transition-shadow"
               >
                 <div className="space-y-3">
                   <div className="flex items-start justify-between">
                     <div>
-                      <h3 className="font-semibold text-gray-900">{location.name}</h3>
+                      <h3 className="font-semibold text-foreground">{location.name}</h3>
                       <p className={`text-xs inline-block mt-1 px-2 py-1 rounded ${
                         location.type === 'onsite'
-                          ? 'bg-blue-100 text-blue-800'
+                          ? 'bg-primary/10 text-blue-800'
                           : 'bg-green-100 text-green-800'
                       }`}>
                         {location.type === 'onsite' ? 'Onsite' : 'Remote'}
@@ -100,8 +100,8 @@ export function LocationsTable() {
 
                   {location.type === 'onsite' && (
                     <>
-                      <div className="flex items-start gap-2 text-sm text-gray-600">
-                        <MapPin className="h-4 w-4 mt-0.5 flex-shrink-0 text-gray-400" />
+                      <div className="flex items-start gap-2 text-sm text-muted-foreground">
+                        <MapPin className="h-4 w-4 mt-0.5 flex-shrink-0 text-muted-foreground" />
                         <div>
                           <p>{location.latitude?.toFixed(4) ?? '-'}, {location.longitude?.toFixed(4) ?? '-'}</p>
                           <p>Radius: {location.radius}m</p>
@@ -115,13 +115,13 @@ export function LocationsTable() {
                       href={location.mapUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-sm text-blue-600 hover:underline"
+                      className="text-sm text-primary hover:underline"
                     >
                       Buka di Google Maps
                     </a>
                   )}
 
-                  <div className="flex gap-2 pt-2 border-t border-gray-100">
+                  <div className="flex gap-2 pt-2 border-t border-border">
                     <Button
                       size="sm"
                       variant="outline"

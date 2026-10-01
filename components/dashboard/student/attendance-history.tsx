@@ -97,38 +97,38 @@ export function AttendanceHistory() {
   return (
     <Card>
       <div className="p-6">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">Riwayat Absensi</h2>
+        <h2 className="text-lg font-semibold text-foreground mb-4">Riwayat Absensi</h2>
         {isLoading ? (
           <div className="flex justify-center py-8"><Spinner /></div>
         ) : history.length === 0 ? (
-          <p className="text-sm text-gray-500 text-center py-8">Belum ada riwayat absensi</p>
+          <p className="text-sm text-muted-foreground text-center py-8">Belum ada riwayat absensi</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="border-b border-gray-200">
+              <thead className="border-b border-border">
                 <tr>
-                  <th className="text-left py-3 px-4 font-medium text-gray-700">Tanggal</th>
-                  <th className="text-left py-3 px-4 font-medium text-gray-700">Check-in</th>
-                  <th className="text-left py-3 px-4 font-medium text-gray-700">Foto In</th>
-                  <th className="text-left py-3 px-4 font-medium text-gray-700">Check-out</th>
-                  <th className="text-left py-3 px-4 font-medium text-gray-700">Foto Out</th>
-                  <th className="text-left py-3 px-4 font-medium text-gray-700">Status Masuk</th>
-                  <th className="text-left py-3 px-4 font-medium text-gray-700">Status Keluar</th>
+                  <th className="text-left py-3 px-4 font-medium text-foreground/90">Tanggal</th>
+                  <th className="text-left py-3 px-4 font-medium text-foreground/90">Check-in</th>
+                  <th className="text-left py-3 px-4 font-medium text-foreground/90">Foto In</th>
+                  <th className="text-left py-3 px-4 font-medium text-foreground/90">Check-out</th>
+                  <th className="text-left py-3 px-4 font-medium text-foreground/90">Foto Out</th>
+                  <th className="text-left py-3 px-4 font-medium text-foreground/90">Status Masuk</th>
+                  <th className="text-left py-3 px-4 font-medium text-foreground/90">Status Keluar</th>
                 </tr>
               </thead>
               <tbody>
                 {history.map((record) => {
                   const isLeave = ['izin', 'sakit', 'pending_izin', 'pending_sakit', 'libur'].includes(record.status);
                   return (
-                    <tr key={record.id} className="border-b border-gray-100 hover:bg-gray-50">
+                    <tr key={record.id} className="border-b border-border hover:bg-muted/40">
                       <td className="py-3 px-4">{formatDate(record.date)}</td>
                       <td className="py-3 px-4">{isLeave ? '---' : formatTime(record.checkInTime)}</td>
                       <td className="py-3 px-4">
-                        {isLeave ? <span className="text-gray-300 text-xs">—</span> : (
+                        {isLeave ? <span className="text-muted-foreground/70 text-xs">—</span> : (
                           <Button
                             variant="outline"
                             size="sm"
-                            className="h-7 text-[10px] px-2 border-blue-200 text-blue-700 hover:bg-blue-50 cursor-pointer"
+                            className="h-7 text-[10px] px-2 border-primary/25 text-primary hover:bg-primary/5 cursor-pointer"
                             onClick={() => handleViewPhoto(record.id, 'in', `Foto Check-in - ${formatDate(record.date)}`)}
                           >
                             <Camera className="h-3 w-3 mr-1" />
@@ -138,7 +138,7 @@ export function AttendanceHistory() {
                       </td>
                       <td className="py-3 px-4">{isLeave ? '---' : formatTime(record.checkOutTime)}</td>
                       <td className="py-3 px-4">
-                        {isLeave ? <span className="text-gray-300 text-xs">—</span> : (
+                        {isLeave ? <span className="text-muted-foreground/70 text-xs">—</span> : (
                           <Button
                             variant="outline"
                             size="sm"
@@ -152,7 +152,7 @@ export function AttendanceHistory() {
                       </td>
                       <td className="py-3 px-4">
                         {isLeave ? (
-                          <Badge className={STATUS_COLORS[record.status as keyof typeof STATUS_COLORS] || 'bg-gray-100 text-gray-800'}>
+                          <Badge className={STATUS_COLORS[record.status as keyof typeof STATUS_COLORS] || 'bg-muted/60 text-foreground'}>
                             {(CHECK_IN_STATUS_LABEL as any)[record.status] || record.status}
                           </Badge>
                         ) : (
@@ -163,7 +163,7 @@ export function AttendanceHistory() {
                       </td>
                       <td className="py-3 px-4">
                         {isLeave ? (
-                          <Badge className={STATUS_COLORS[record.status as keyof typeof STATUS_COLORS] || 'bg-gray-100 text-gray-800'}>
+                          <Badge className={STATUS_COLORS[record.status as keyof typeof STATUS_COLORS] || 'bg-muted/60 text-foreground'}>
                             {(CHECK_OUT_STATUS_LABEL as any)[record.status] || record.status}
                           </Badge>
                         ) : (
@@ -193,11 +193,11 @@ export function AttendanceHistory() {
                 <Camera className="h-4 w-4" /> {photoModal?.title}
               </DialogTitle>
             </DialogHeader>
-            <div className="rounded-lg overflow-hidden border border-gray-200 min-h-[200px] flex items-center justify-center">
+            <div className="rounded-lg overflow-hidden border border-border min-h-[200px] flex items-center justify-center">
               {photoModal?.loading ? (
                 <div className="flex flex-col items-center gap-3 py-12">
                   <Spinner className="h-8 w-8" />
-                  <p className="text-sm text-gray-500">Memuat foto...</p>
+                  <p className="text-sm text-muted-foreground">Memuat foto...</p>
                 </div>
               ) : photoModal?.url ? (
                 <img
@@ -206,7 +206,7 @@ export function AttendanceHistory() {
                   className="w-full object-contain max-h-[70vh]"
                 />
               ) : (
-                <p className="text-center text-gray-400 py-12">Foto tidak tersedia</p>
+                <p className="text-center text-muted-foreground py-12">Foto tidak tersedia</p>
               )}
             </div>
           </DialogContent>

@@ -267,8 +267,8 @@ export default function JournalTemplatesPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <Spinner className="h-8 w-8 text-blue-600 animate-spin" />
-        <span className="ml-3 text-gray-500 text-sm">Menyiapkan form builder...</span>
+        <Spinner className="h-8 w-8 text-primary animate-spin" />
+        <span className="ml-3 text-muted-foreground text-sm">Menyiapkan form builder...</span>
       </div>
     );
   }
@@ -277,16 +277,16 @@ export default function JournalTemplatesPage() {
   if (locations.length === 0) {
     return (
       <div className="max-w-2xl mx-auto mt-10">
-        <Card className="border-dashed border-2 border-gray-300 dark:border-gray-800">
+        <Card className="border-dashed border-2 border-border">
           <CardContent className="flex flex-col items-center justify-center p-10 text-center space-y-4">
-            <div className="bg-blue-100 dark:bg-blue-950 p-4 rounded-full text-blue-600 dark:text-blue-400">
+            <div className="bg-primary/10 p-4 rounded-full text-primary">
               <Info className="h-10 w-10 animate-bounce" />
             </div>
             <CardTitle>Belum Ada Lokasi PKL Dampingan</CardTitle>
-            <p className="text-sm text-gray-500 max-w-md leading-relaxed">
+            <p className="text-sm text-muted-foreground max-w-md leading-relaxed">
               Anda belum mendampingi lokasi PKL mana pun. Hubungan ini terbentuk ketika Super Admin mendaftarkan murid bimbingan Anda dan mengaitkan murid tersebut ke suatu lokasi PKL.
             </p>
-            <p className="text-xs text-gray-400 max-w-sm">
+            <p className="text-xs text-muted-foreground max-w-sm">
               Setelah murid bimbingan Anda terdaftar dengan lokasi PKL, menu rancang template jurnal ini akan otomatis terbuka sesuai lokasi dampingan Anda.
             </p>
           </CardContent>
@@ -302,18 +302,18 @@ export default function JournalTemplatesPage() {
       <div className="lg:col-span-2 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h2 className="text-xl font-bold tracking-tight text-gray-900 dark:text-gray-100 flex items-center gap-2">
-              <BookOpen className="h-5 w-5 text-blue-600" />
+            <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
+              <BookOpen className="h-5 w-5 text-primary" />
               Rancang Template Jurnal
             </h2>
-            <p className="text-xs text-gray-500 mt-0.5">Buat kuesioner pengisian harian siswa bimbingan sesuai lokasi PKL</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Buat kuesioner pengisian harian siswa bimbingan sesuai lokasi PKL</p>
           </div>
 
           {/* Lokasi PKL Dampingan Selection Dropdown */}
-          <div className="flex items-center gap-2 bg-white dark:bg-gray-900 p-2 rounded-lg border border-gray-200 dark:border-gray-800 shadow-sm min-w-[200px]">
-            <MapPin className="h-4 w-4 text-blue-600 shrink-0" />
+          <div className="flex items-center gap-2 bg-white dark:bg-card p-2 rounded-lg border border-border shadow-sm min-w-[200px]">
+            <MapPin className="h-4 w-4 text-primary shrink-0" />
             <div className="flex-1">
-              <Label className="text-[10px] uppercase font-bold text-gray-400">Lokasi PKL</Label>
+              <Label className="text-[10px] uppercase font-bold text-muted-foreground">Lokasi PKL</Label>
               <UISelect value={selectedLocationId} onValueChange={handleLocationChange}>
                 <SelectTrigger className="h-8 border-none p-0 focus:ring-0 text-xs font-semibold shadow-none bg-transparent">
                   <SelectValue placeholder="Pilih Lokasi PKL" />
@@ -330,14 +330,14 @@ export default function JournalTemplatesPage() {
           </div>
         </div>
 
-        <Card className="border border-gray-200 dark:border-gray-800 shadow-md">
+        <Card className="border border-border shadow-md">
           <CardContent className="pt-6 relative">
             
             {isTemplateLoading && (
-              <div className="absolute inset-0 bg-white/60 dark:bg-gray-950/60 z-10 flex items-center justify-center rounded-xl backdrop-blur-[1px]">
+              <div className="absolute inset-0 bg-white/60 dark:bg-background/60 z-10 flex items-center justify-center rounded-xl backdrop-blur-[1px]">
                 <div className="text-center space-y-2">
-                  <Spinner className="h-6 w-6 text-blue-600 animate-spin mx-auto" />
-                  <p className="text-xs text-gray-500 font-medium">Memuat template lokasi...</p>
+                  <Spinner className="h-6 w-6 text-primary animate-spin mx-auto" />
+                  <p className="text-xs text-muted-foreground font-medium">Memuat template lokasi...</p>
                 </div>
               </div>
             )}
@@ -369,9 +369,9 @@ export default function JournalTemplatesPage() {
               </div>
 
               {/* Fields Builder */}
-              <div className="space-y-4 pt-4 border-t border-gray-250 dark:border-gray-800">
+              <div className="space-y-4 pt-4 border-t border-border dark:border-border">
                 <div className="flex justify-between items-center">
-                  <Label className="text-sm font-bold text-gray-800 dark:text-gray-200">Daftar Pertanyaan / Field Input</Label>
+                  <Label className="text-sm font-bold text-foreground">Daftar Pertanyaan / Field Input</Label>
                   <Button 
                     type="button" 
                     variant="outline" 
@@ -390,7 +390,7 @@ export default function JournalTemplatesPage() {
                     return (
                       <div 
                         key={f.id} 
-                        className="p-4 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-850 rounded-xl relative group space-y-4"
+                        className="p-4 bg-muted/40 border border-border dark:border-border rounded-xl relative group space-y-4"
                       >
                         {/* Remove Field Button */}
                         <Button
@@ -398,7 +398,7 @@ export default function JournalTemplatesPage() {
                           variant="ghost"
                           size="icon"
                           onClick={() => handleRemoveField(f.id)}
-                          className="absolute right-2 top-2 text-gray-400 hover:text-rose-600 h-8 w-8 cursor-pointer"
+                          className="absolute right-2 top-2 text-muted-foreground hover:text-rose-600 h-8 w-8 cursor-pointer"
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -441,7 +441,7 @@ export default function JournalTemplatesPage() {
                         {/* Options Input (Dynamic row-by-row lists instead of comma-separated string) */}
                         {isSelectableType && (
                           <div className="space-y-2 animate-in fade-in duration-200">
-                            <Label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+                            <Label className="text-xs font-semibold text-foreground/90">
                               Daftar Pilihan (Opsi Dropdown/Radio/Checkbox)
                             </Label>
                             <div className="space-y-2">
@@ -470,7 +470,7 @@ export default function JournalTemplatesPage() {
                                       const newOpts = currentOpts.filter((_, idx) => idx !== optIdx);
                                       handleUpdateField(f.id, { options: newOpts });
                                     }}
-                                    className="h-8 w-8 text-gray-400 hover:text-rose-600 cursor-pointer shrink-0"
+                                    className="h-8 w-8 text-muted-foreground hover:text-rose-600 cursor-pointer shrink-0"
                                   >
                                     <Trash2 className="h-4 w-4" />
                                   </Button>
@@ -511,7 +511,7 @@ export default function JournalTemplatesPage() {
                               checked={f.timelineTitle}
                               onCheckedChange={(checked) => handleTimelineTitleChange(f.id, !!checked)}
                             />
-                            <Label htmlFor={`tl-${f.id}`} className="text-xs font-normal cursor-pointer select-none text-blue-600 dark:text-blue-400">
+                            <Label htmlFor={`tl-${f.id}`} className="text-xs font-normal cursor-pointer select-none text-primary">
                               Jadikan Judul Timeline
                             </Label>
                           </div>
@@ -523,10 +523,10 @@ export default function JournalTemplatesPage() {
               </div>
 
               {/* Submit Buttons */}
-              <div className="pt-4 border-t border-gray-250 dark:border-gray-800 flex gap-3">
+              <div className="pt-4 border-t border-border dark:border-border flex gap-3">
                 <Button 
                   type="submit" 
-                  className="w-full bg-blue-600 hover:bg-blue-700 cursor-pointer"
+                  className="w-full bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer"
                   disabled={isSaving || isTemplateLoading}
                 >
                   {isSaving ? (
@@ -551,11 +551,11 @@ export default function JournalTemplatesPage() {
       {/* History Side Panel */}
       <div className="lg:col-span-1 space-y-6">
         <div>
-          <h2 className="text-xl font-bold tracking-tight text-gray-900 dark:text-gray-100 flex items-center gap-2">
-            <History className="h-5 w-5 text-gray-500" />
+          <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
+            <History className="h-5 w-5 text-muted-foreground" />
             Riwayat Versi
           </h2>
-          <p className="text-xs text-gray-500 mt-0.5">Semua template yang pernah diterbitkan</p>
+          <p className="text-xs text-muted-foreground mt-0.5">Semua template yang pernah diterbitkan</p>
         </div>
 
         <div className="space-y-4 max-h-[700px] overflow-y-auto pr-1">
@@ -567,43 +567,43 @@ export default function JournalTemplatesPage() {
                   "border shadow-sm transition-all duration-200",
                   t.isActive 
                     ? "border-emerald-400 dark:border-emerald-800 bg-emerald-50/10 dark:bg-emerald-950/5 ring-1 ring-emerald-400 dark:ring-emerald-800" 
-                    : "border-gray-200 dark:border-gray-850 bg-white dark:bg-gray-900"
+                    : "border-border dark:border-border bg-white dark:bg-card"
                 )}
               >
                 <CardHeader className="p-4 flex flex-row items-start justify-between space-y-0 pb-2">
                   <div>
                     <h3 className="font-bold text-sm">Versi {t.version}</h3>
-                    <p className="text-[10px] text-gray-500">{formatDateIndonesian(t.createdAt.split('T')[0])}</p>
+                    <p className="text-[10px] text-muted-foreground">{formatDateIndonesian(t.createdAt.split('T')[0])}</p>
                   </div>
                   {t.isActive ? (
                     <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-400 text-[10px] px-2 py-0.5 rounded-full font-semibold border-emerald-250">
                       Aktif
                     </Badge>
                   ) : (
-                    <Badge variant="outline" className="text-gray-400 border-gray-300 text-[10px] px-2 py-0.5 rounded-full font-medium">
+                    <Badge variant="outline" className="text-muted-foreground border-border text-[10px] px-2 py-0.5 rounded-full font-medium">
                       Arsip
                     </Badge>
                   )}
                 </CardHeader>
-                <CardContent className="p-4 pt-0 text-xs text-gray-600 dark:text-gray-450 space-y-3">
+                <CardContent className="p-4 pt-0 text-xs text-muted-foreground dark:text-muted-foreground space-y-3">
                   
                   {/* Bagian Badge Lokasi */}
-                  <div className="flex items-center gap-1 text-[10px] bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 p-1.5 rounded-md border border-blue-100 dark:border-blue-900/50">
+                  <div className="flex items-center gap-1 text-[10px] bg-primary/5 dark:bg-primary/15/40 text-primary p-1.5 rounded-md border border-blue-100 dark:border-blue-900/50">
                     <MapPin className="h-3 w-3 shrink-0" />
                     <span className="font-semibold truncate">{t.locationName}</span>
                   </div>
 
-                  <div className="border-t border-gray-100 dark:border-gray-800 pt-2 space-y-1">
-                    <p className="font-semibold text-gray-700 dark:text-gray-300">{t.title}</p>
-                    <p className="text-[10px] leading-relaxed text-gray-400">{t.description || 'Tidak ada deskripsi.'}</p>
+                  <div className="border-t border-border pt-2 space-y-1">
+                    <p className="font-semibold text-foreground/90">{t.title}</p>
+                    <p className="text-[10px] leading-relaxed text-muted-foreground">{t.description || 'Tidak ada deskripsi.'}</p>
                   </div>
-                  <div className="space-y-1 bg-gray-50 dark:bg-gray-950 p-2 rounded-lg border border-gray-100 dark:border-gray-850">
-                    <p className="font-bold text-[9px] uppercase tracking-wide text-gray-400">Daftar Field ({t.fields?.length}):</p>
-                    <ul className="list-disc list-inside space-y-0.5 text-[10px] text-gray-500">
+                  <div className="space-y-1 bg-background p-2 rounded-lg border border-border dark:border-border">
+                    <p className="font-bold text-[9px] uppercase tracking-wide text-muted-foreground">Daftar Field ({t.fields?.length}):</p>
+                    <ul className="list-disc list-inside space-y-0.5 text-[10px] text-muted-foreground">
                       {t.fields?.map(f => (
                         <li key={f.id} className="truncate">
-                          <span className="font-medium text-gray-600 dark:text-gray-400">{f.label}</span> ({f.fieldType})
-                          {f.timelineTitle && <span className="text-blue-500 ml-1 font-bold">[TL]</span>}
+                          <span className="font-medium text-muted-foreground">{f.label}</span> ({f.fieldType})
+                          {f.timelineTitle && <span className="text-primary ml-1 font-bold">[TL]</span>}
                         </li>
                       ))}
                     </ul>
@@ -612,7 +612,7 @@ export default function JournalTemplatesPage() {
               </Card>
             ))
           ) : (
-            <div className="text-center py-10 text-gray-500 text-xs">Belum ada riwayat template.</div>
+            <div className="text-center py-10 text-muted-foreground text-xs">Belum ada riwayat template.</div>
           )}
         </div>
       </div>

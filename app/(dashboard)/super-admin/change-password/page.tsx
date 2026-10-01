@@ -79,7 +79,7 @@ export default function SuperAdminChangePasswordPage() {
   if (isLoading || !user || user.role !== 'super_admin') {
     return (
       <div className="flex h-[50vh] items-center justify-center">
-        <Spinner className="h-8 w-8 text-blue-600" />
+        <Spinner className="h-8 w-8 text-primary" />
       </div>
     );
   }
@@ -144,23 +144,23 @@ export default function SuperAdminChangePasswordPage() {
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-gray-100 flex items-center gap-2">
-          <Key className="h-6 w-6 text-blue-600" />
+        <h2 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+          <Key className="h-6 w-6 text-primary" />
           Kelola Password Pengguna
         </h2>
-        <p className="text-sm text-gray-500 mt-1">Ganti password akun Siswa, Guru Pembimbing, or Admin lainnya</p>
+        <p className="text-sm text-muted-foreground mt-1">Ganti password akun Siswa, Guru Pembimbing, or Admin lainnya</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         
         {/* User Selection Card */}
         <div className="md:col-span-1 space-y-4">
-          <Card className="border border-gray-200 dark:border-gray-800 shadow-md h-[450px] flex flex-col">
+          <Card className="border border-border shadow-md h-[450px] flex flex-col">
             <CardHeader className="pb-3 border-b">
               <CardTitle className="text-sm font-bold">Pilih Pengguna</CardTitle>
               <CardDescription>Cari akun yang ingin diubah</CardDescription>
               <div className="relative mt-2">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-400" />
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                   placeholder="Cari nama, email, NIS..."
                   value={searchQuery}
@@ -173,7 +173,7 @@ export default function SuperAdminChangePasswordPage() {
               {isLoadingUsers ? (
                 <div className="flex justify-center p-8"><Spinner className="h-5 w-5" /></div>
               ) : filteredUsers.length === 0 ? (
-                <p className="text-xs text-gray-450 dark:text-gray-500 text-center py-8">Pengguna tidak ditemukan</p>
+                <p className="text-xs text-muted-foreground dark:text-muted-foreground text-center py-8">Pengguna tidak ditemukan</p>
               ) : (
                 <div className="divide-y dark:divide-gray-800">
                   {filteredUsers.map((u) => (
@@ -184,18 +184,18 @@ export default function SuperAdminChangePasswordPage() {
                         setErrorMsg(null);
                         setSuccessMsg(null);
                       }}
-                      className={`w-full text-left p-3 hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors flex flex-col gap-0.5 ${
-                        selectedUser?.id === u.id ? 'bg-blue-50/50 dark:bg-blue-900/10 border-l-4 border-blue-500' : ''
+                      className={`w-full text-left p-3 hover:bg-muted/60 transition-colors flex flex-col gap-0.5 ${
+                        selectedUser?.id === u.id ? 'bg-primary/5/50 dark:bg-blue-900/10 border-l-4 border-primary' : ''
                       }`}
                     >
-                      <span className="font-semibold text-xs text-gray-900 dark:text-gray-155 truncate">{u.fullName}</span>
-                      <span className="text-[10px] text-gray-400 truncate">{u.email}</span>
+                      <span className="font-semibold text-xs text-foreground dark:text-foreground truncate">{u.fullName}</span>
+                      <span className="text-[10px] text-muted-foreground truncate">{u.email}</span>
                       <div className="flex items-center gap-1.5 mt-1">
-                        <span className="text-[9px] bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 px-1.5 py-0.5 rounded capitalize">
+                        <span className="text-[9px] bg-muted/60 dark:bg-muted text-muted-foreground px-1.5 py-0.5 rounded capitalize">
                           {getRoleLabel(u.role)}
                         </span>
                         {u.role === 'student' && u.class && (
-                          <span className="text-[9px] bg-blue-50/10 text-blue-600 dark:text-blue-400 px-1.5 py-0.5 rounded">
+                          <span className="text-[9px] bg-primary/5/10 text-primary px-1.5 py-0.5 rounded">
                             {u.class}
                           </span>
                         )}
@@ -210,10 +210,10 @@ export default function SuperAdminChangePasswordPage() {
 
         {/* Change Password Form */}
         <div className="md:col-span-2">
-          <Card className="border border-gray-200 dark:border-gray-800 shadow-md h-[450px]">
+          <Card className="border border-border shadow-md h-[450px]">
             <CardHeader>
               <CardTitle className="text-sm font-bold flex items-center gap-2">
-                <Shield className="h-4 w-4 text-blue-600" />
+                <Shield className="h-4 w-4 text-primary" />
                 Form Ubah Password
               </CardTitle>
               <CardDescription>
@@ -233,12 +233,12 @@ export default function SuperAdminChangePasswordPage() {
               {selectedUser ? (
                 <form onSubmit={handlePasswordChange} className="space-y-4">
                   {/* Selected User Quick Info */}
-                  <div className="p-3 bg-gray-50 dark:bg-gray-900 rounded-lg flex items-center justify-between">
+                  <div className="p-3 bg-muted/40 rounded-lg flex items-center justify-between">
                     <div>
-                      <p className="text-xs font-semibold text-gray-900 dark:text-gray-150">{selectedUser.fullName}</p>
-                      <p className="text-[10px] text-gray-500">{selectedUser.email}</p>
+                      <p className="text-xs font-semibold text-foreground dark:text-muted-foreground">{selectedUser.fullName}</p>
+                      <p className="text-[10px] text-muted-foreground">{selectedUser.email}</p>
                     </div>
-                    <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400">
+                    <span className="text-[10px] font-bold text-primary">
                       {getRoleLabel(selectedUser.role).toUpperCase()}
                     </span>
                   </div>
@@ -259,7 +259,7 @@ export default function SuperAdminChangePasswordPage() {
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-3 text-gray-400 hover:text-gray-600"
+                        className="absolute right-3 top-3 text-muted-foreground hover:text-muted-foreground"
                       >
                         {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
@@ -279,7 +279,7 @@ export default function SuperAdminChangePasswordPage() {
                     />
                   </div>
 
-                  <Button type="submit" disabled={isUpdating} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer pt-2">
+                  <Button type="submit" disabled={isUpdating} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground text-white font-bold cursor-pointer pt-2">
                     {isUpdating ? (
                       <>
                         <Spinner className="mr-2 h-4 w-4" />
@@ -291,10 +291,10 @@ export default function SuperAdminChangePasswordPage() {
                   </Button>
                 </form>
               ) : (
-                <div className="h-[250px] flex flex-col items-center justify-center border border-dashed rounded-lg p-6 bg-gray-50/50 dark:bg-gray-900/10">
-                  <Key className="h-10 w-10 text-gray-300 mb-2 animate-bounce" />
-                  <p className="text-sm font-medium text-gray-500">Belum ada pengguna terpilih</p>
-                  <p className="text-xs text-gray-450 mt-1">Pilih salah satu user di sebelah kiri untuk memulai penggantian password.</p>
+                <div className="h-[250px] flex flex-col items-center justify-center border border-dashed rounded-lg p-6 bg-muted/40/50 dark:bg-card/10">
+                  <Key className="h-10 w-10 text-muted-foreground/70 mb-2 animate-bounce" />
+                  <p className="text-sm font-medium text-muted-foreground">Belum ada pengguna terpilih</p>
+                  <p className="text-xs text-muted-foreground mt-1">Pilih salah satu user di sebelah kiri untuk memulai penggantian password.</p>
                 </div>
               )}
             </CardContent>

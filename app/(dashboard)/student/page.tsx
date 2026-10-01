@@ -1,9 +1,11 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
+import { motion } from 'framer-motion';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
-import { Progress } from '@/components/ui/progress';
+import { MotionButton, MotionCard } from '@/components/motion/primitives';
+import { fadeUp, staggerContainer, tapScale } from '@/lib/animations';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -23,13 +25,17 @@ import {
 import { getAttendanceByStudentAndDate } from '@/lib/api'; // Dari absensi sebelumnya
 import { getCurrentDateString, formatDateIndonesian } from '@/lib/helpers';
 import { cn } from '@/lib/utils';
-import { 
+import {
   Calendar, Building2, User, FileText, CheckCircle2, 
   XCircle, AlertCircle, Clock, HeartPulse, ArrowRight,
-  LogIn, LogOut, MapPin, Activity
+  LogIn, LogOut, MapPin, Activity, Printer
 } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
+import { exportStudentToPDF } from '@/lib/export';
+import { statusMap, getStatus } from '@/lib/status-map';
+import { FaIcon } from '@/components/icons/brand-icon';
+import { faBuilding, faGraduationCap, faCalendarDay } from '@fortawesome/free-solid-svg-icons';
 
 // Komponen absensi web sebelumnya
 import { AttendanceSummary } from '@/components/dashboard/student/attendance-summary';
@@ -37,7 +43,7 @@ import { AttendanceTable } from '@/components/dashboard/student/attendance-table
 import { AttendanceHistory } from '@/components/dashboard/student/attendance-history';
 import { CheckInModal } from '@/components/dashboard/student/check-in-modal';
 import { CheckOutModal } from '@/components/dashboard/student/check-out-modal';
-import { Student, PKLAssignment, HeatmapDay, JournalEntry, Teacher } from '@/lib/types-monitoring';
+import { Student, PKLAssignment, HeatmapDay, JournalEntry, Teacher, StudentProgressSummary } from '@/lib/types-monitoring';
 import { Attendance } from '@/lib/types';
 
 export default function StudentDashboard() {
@@ -59,6 +65,7 @@ export default function StudentDashboard() {
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [supervisors, setSupervisors] = useState<Teacher[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
 
   const todayStr = getCurrentDateString();
 
@@ -164,7 +171,7 @@ export default function StudentDashboard() {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-        <span className="ml-3 text-gray-500">Memuat dasbor...</span>
+        <span className="ml-3 text-muted-foreground">Memuat dasbor...</span>
       </div>
     );
   }
@@ -201,18 +208,112 @@ export default function StudentDashboard() {
     }
   };
 
+  // Susun ringkasan progres dari data yang sudah dimuat (logika hitung = getTeacherMonitoringSummary)
+  const buildStudentSummary = (): StudentProgressSummary | null => {
+    if (!student || !assignment) return null;
+
+    let completed = 0;
+    let missing = 0;
+    let leave = 0;
+    let sick = 0;
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    heatmapData.forEach(day => {
+      // Hanya hitung status untuk tanggal hingga HARI INI
+      const dayDate = new Date(day.date);
+      if (dayDate > today) return;
+
+      if (day.status === 'GREEN') {
+        completed++;
+      } else if (day.status === 'RED') {
+        missing++;
+      } else if (day.status === 'YELLOW') {
+        leave++;
+      } else if (day.status === 'BLUE') {
+        sick++;
+      } else if (day.status === 'GRAY') {
+        // Weekend opsional terisi dihitung completed
+        if (day.entry && day.entry.status === 'present') completed++;
+      }
+    });
+
+    const countedDays = completed + missing + leave + sick;
+    const rate = countedDays > 0 ? Math.round((completed / countedDays) * 100) : 0;
+
+    return {
+      id: student.id,
+      fullName: student.fullName || user?.fullName || 'Siswa',
+      nis: student.nis || user?.nis || '---',
+      class: student.class || user?.class || '---',
+      companyName: assignment.companyName,
+      startDate: assignment.startDate,
+      endDate: assignment.endDate,
+      totalDays: heatmapData.length,
+      completedDays: completed,
+      missingDays: missing,
+      leaveDays: leave,
+      sickDays: sick,
+      completionRate: rate,
+      teacherName: supervisors.length > 0
+        ? supervisors.map(s => s.fullName).join(', ')
+        : assignment.teacherName,
+      heatmap: heatmapData
+    };
+  };
+
+  const handleExportPdf = async () => {
+    const summary = buildStudentSummary();
+    if (!summary) {
+      toast.error('Data siswa atau periode PKL belum tersedia.');
+      return;
+    }
+    setIsExportingPdf(true);
+    try {
+      await exportStudentToPDF(summary, {
+        simpleTitle: true,
+        includeSignature: false,
+        entriesLimit: 500
+      });
+      toast.success(`Berhasil mencetak PDF jurnal ${summary.fullName}!`);
+    } catch (err) {
+      toast.error('Gagal mengekspor data ke PDF.');
+    } finally {
+      setIsExportingPdf(false);
+    }
+  };
+
   return (
-    <div className="space-y-6">
+    <motion.div
+      className="space-y-6"
+      initial="hidden"
+      animate="visible"
+      variants={staggerContainer(0.12)}
+    >
       {/* Welcome & Info Card */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-650 to-indigo-700 p-6 md:p-8 text-white shadow-lg">
-        <div className="absolute right-0 bottom-0 translate-x-10 translate-y-10 opacity-10">
-          <Building2 className="h-48 w-48" />
+      <motion.div
+        variants={fadeUp}
+        className="relative overflow-hidden rounded-3xl p-6 md:p-8 text-white shadow-lg bg-gradient-to-br from-teal-800 via-teal-700 to-teal-900 dark:from-teal-950 dark:via-[#0B2826] dark:to-[#06201E] border border-teal-600/20 dark:border-teal-400/10"
+      >
+        {/* dot pattern dekoratif + watermark FA */}
+        <div
+          className="pointer-events-none absolute inset-0 opacity-20"
+          style={{
+            backgroundImage: 'radial-gradient(rgba(255,255,255,0.3) 1px, transparent 1px)',
+            backgroundSize: '20px 20px',
+          }}
+          aria-hidden="true"
+        />
+        <div className="absolute -right-6 -bottom-8 opacity-10" aria-hidden="true">
+          <FaIcon icon={faBuilding} className="!h-44 !w-44" />
         </div>
         <div className="space-y-4 relative z-10">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <span className="bg-white/20 text-white text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider">
-                Siswa Magang & Absensi
+              <span className="inline-flex items-center gap-1.5 bg-white/15 text-white text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider ring-1 ring-white/20 backdrop-blur-sm">
+                <FaIcon icon={faGraduationCap} size="xs" className="text-teal-100" />
+                Siswa Magang &bull; Absensi
               </span>
               <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight mt-2">
                 Selamat datang, {user?.fullName}!
@@ -223,31 +324,33 @@ export default function StudentDashboard() {
             </div>
             
             {/* ABSENSI ACTION BUTTONS (DARI ABSENSI SEBELUMNYA) */}
-            <div className="flex gap-2 flex-shrink-0">
-              <Button
+            <div className="flex gap-2 flex-shrink-0 w-full md:w-auto">
+              <MotionButton
                 onClick={() => setCheckInOpen(true)}
                 disabled={!!todayAttendance?.checkInTime}
-                className="bg-green-500 hover:bg-green-600 text-white font-semibold cursor-pointer text-xs h-9"
+                whileTap={tapScale}
+                className="bg-green-500 hover:bg-green-600 text-white font-semibold cursor-pointer text-xs h-9 flex-1 md:flex-none"
               >
                 <LogIn className="h-4 w-4 mr-1.5" />
                 Check In Face ID
-              </Button>
-              <Button
+              </MotionButton>
+              <MotionButton
                 onClick={() => setCheckOutOpen(true)}
                 disabled={!todayAttendance?.checkInTime || !!todayAttendance?.checkOutTime}
-                className="bg-sky-500 hover:bg-sky-600 text-white font-semibold cursor-pointer text-xs h-9"
+                whileTap={tapScale}
+                className="bg-sky-500 hover:bg-sky-600 text-white font-semibold cursor-pointer text-xs h-9 flex-1 md:flex-none"
               >
                 <LogOut className="h-4 w-4 mr-1.5" />
                 Check Out Face ID
-              </Button>
+              </MotionButton>
             </div>
           </div>
           
           {assignment && (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-4 border-t border-white/20 text-sm">
               <div className="flex items-center gap-2.5">
-                <div className="bg-white/10 p-2 rounded-lg">
-                  <Building2 className="h-4 w-4 text-blue-200" />
+                <div className="bg-white/10 ring-1 ring-white/15 p-2 rounded-lg">
+                  <FaIcon icon={faBuilding} size="sm" className="text-teal-100" />
                 </div>
                 <div>
                   <p className="text-white/60 text-xs">Perusahaan PKL</p>
@@ -256,8 +359,8 @@ export default function StudentDashboard() {
               </div>
 
               <div className="flex items-center gap-2.5">
-                <div className="bg-white/10 p-2 rounded-lg">
-                  <User className="h-4 w-4 text-blue-200" />
+                <div className="bg-white/10 ring-1 ring-white/15 p-2 rounded-lg">
+                  <User className="h-4 w-4 text-teal-100" aria-hidden="true" />
                 </div>
                 <div>
                   <p className="text-white/60 text-xs">Guru Pembimbing</p>
@@ -270,8 +373,8 @@ export default function StudentDashboard() {
               </div>
 
               <div className="flex items-center gap-2.5">
-                <div className="bg-white/10 p-2 rounded-lg">
-                  <Calendar className="h-4 w-4 text-blue-200" />
+                <div className="bg-white/10 ring-1 ring-white/15 p-2 rounded-lg">
+                  <FaIcon icon={faCalendarDay} size="sm" className="text-teal-100" />
                 </div>
                 <div>
                   <p className="text-white/60 text-xs">Periode PKL</p>
@@ -283,11 +386,14 @@ export default function StudentDashboard() {
             </div>
           )}
         </div>
-      </div>
+      </motion.div>
 
       {/* JIKA PERIODE PKL BELUM TERDAFTAR */}
       {!assignment && (
-        <Card className="border-dashed border-2 border-gray-300 dark:border-gray-800">
+        <MotionCard
+          variants={fadeUp}
+          className="border-dashed border-2 border-border"
+        >
           <CardContent className="flex flex-col items-center justify-center p-8 text-center space-y-4">
             <div className="bg-yellow-100 dark:bg-yellow-950 p-3 rounded-full text-yellow-600 dark:text-yellow-400">
               <AlertCircle className="h-6 w-6" />
@@ -297,62 +403,63 @@ export default function StudentDashboard() {
               Akun Anda belum memiliki data penugasan periode PKL yang aktif di sekolah. Silakan hubungi Guru Pembimbing Anda untuk mendaftarkan instansi PKL.
             </CardDescription>
           </CardContent>
-        </Card>
+        </MotionCard>
       )}
 
       {assignment && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <motion.div
+          className="grid grid-cols-1 md:grid-cols-3 gap-6"
+          variants={staggerContainer(0.12)}
+        >
           {/* Journal Submission Status */}
-          <Card className="md:col-span-1 border border-gray-200 dark:border-gray-800 shadow-sm">
+          <MotionCard
+            variants={fadeUp}
+            whileHover={{ y: -3 }}
+            className="md:col-span-1 border border-border shadow-sm rounded-2xl bg-card"
+          >
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm">Status Jurnal Hari Ini</CardTitle>
-              <CardDescription className="text-xs">{formatDateIndonesian(todayStr)}</CardDescription>
+              <CardTitle className="text-sm font-bold text-foreground">Status Jurnal Hari Ini</CardTitle>
+              <CardDescription className="text-xs text-muted-foreground">{formatDateIndonesian(todayStr)}</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col items-center justify-center py-4 text-center space-y-4">
               {todayEntry ? (
                 <>
                   <div className={cn(
-                    "p-3 rounded-full",
-                    todayEntry.status === 'present' && "bg-green-100 text-green-600",
-                    todayEntry.status === 'leave' && "bg-amber-100 text-amber-500",
-                    todayEntry.status === 'sick' && "bg-blue-100 text-blue-600"
+                    "p-3 rounded-2xl border",
+                    getStatus(todayEntry.status).cardTint
                   )}>
                     {todayEntry.status === 'present' && <CheckCircle2 className="h-8 w-8" />}
                     {todayEntry.status === 'leave' && <Clock className="h-8 w-8" />}
                     {todayEntry.status === 'sick' && <HeartPulse className="h-8 w-8" />}
                   </div>
                   <div>
-                    <h3 className="font-bold text-sm">Jurnal Sudah Diisi</h3>
-                    <Badge variant="secondary" className={cn(
-                      "mt-1 capitalize text-[10px] font-semibold px-2 py-0.5 rounded-full",
-                      todayEntry.status === 'present' && "bg-green-55 text-green-800",
-                      todayEntry.status === 'leave' && "bg-yellow-55 text-yellow-800",
-                      todayEntry.status === 'sick' && "bg-blue-55 text-blue-800"
+                    <h3 className="font-bold text-sm text-foreground">Jurnal Sudah Diisi</h3>
+                    <Badge variant="outline" className={cn(
+                      "mt-1.5 capitalize text-[10px] font-bold px-2.5 py-0.5 rounded-full border",
+                      getStatus(todayEntry.status).badge
                     )}>
-                      {todayEntry.status === 'present' && 'Hadir'}
-                      {todayEntry.status === 'leave' && 'Izin'}
-                      {todayEntry.status === 'sick' && 'Sakit'}
+                      {getStatus(todayEntry.status).label}
                     </Badge>
                   </div>
                   <Link href={`/student/journal/${todayEntry.id}`} className="w-full">
-                    <Button variant="outline" className="w-full cursor-pointer text-xs h-8">
+                    <Button variant="outline" className="w-full cursor-pointer text-xs h-9 rounded-xl">
                       Lihat Jurnal Saya
                     </Button>
                   </Link>
                 </>
               ) : (
                 <>
-                  <div className="bg-rose-100 p-3 rounded-full text-rose-600">
+                  <div className="bg-rose-500/10 border border-rose-500/20 p-3 rounded-2xl text-rose-600 dark:text-rose-300">
                     <XCircle className="h-8 w-8" />
                   </div>
                   {todayAttendance ? (
                     <>
                       <div>
-                        <h3 className="font-bold text-sm">Jurnal Belum Diisi</h3>
-                        <p className="text-[10px] text-gray-500 mt-1">Segera kirimkan laporan jurnal harian Anda.</p>
+                        <h3 className="font-bold text-sm text-foreground">Jurnal Belum Diisi</h3>
+                        <p className="text-[11px] text-muted-foreground mt-1">Segera kirimkan laporan jurnal harian Anda.</p>
                       </div>
                       <Link href="/student/journal/new" className="w-full">
-                        <Button className="w-full bg-blue-600 hover:bg-blue-700 cursor-pointer text-xs h-8">
+                        <Button className="w-full cursor-pointer text-xs h-9 rounded-xl font-bold">
                           <FileText className="h-3.5 w-3.5 mr-1.5" />
                           Isi Jurnal Sekarang
                         </Button>
@@ -361,10 +468,10 @@ export default function StudentDashboard() {
                   ) : (
                     <>
                       <div>
-                        <h3 className="font-bold text-sm">Jurnal Belum Diisi</h3>
-                        <p className="text-[10px] text-amber-600 dark:text-amber-400 mt-1 font-semibold">Silakan lakukan absen/check-in hari ini terlebih dahulu.</p>
+                        <h3 className="font-bold text-sm text-foreground">Jurnal Belum Diisi</h3>
+                        <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-1 font-semibold">Silakan lakukan absen/check-in hari ini terlebih dahulu.</p>
                       </div>
-                      <Button disabled className="w-full bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500 text-xs h-8 cursor-not-allowed">
+                      <Button disabled className="w-full text-xs h-9 rounded-xl cursor-not-allowed">
                         <FileText className="h-3.5 w-3.5 mr-1.5" />
                         Isi Jurnal (Belum Absen)
                       </Button>
@@ -373,49 +480,61 @@ export default function StudentDashboard() {
                 </>
               )}
             </CardContent>
-          </Card>
+          </MotionCard>
 
           {/* PKL Progress Card */}
-          <Card className="md:col-span-2 border border-gray-200 dark:border-gray-800 shadow-sm flex flex-col justify-between">
+          <MotionCard
+            variants={fadeUp}
+            whileHover={{ y: -3 }}
+            className="md:col-span-2 border border-border shadow-sm rounded-2xl bg-card flex flex-col justify-between"
+          >
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm">Progres Jurnal PKL</CardTitle>
-              <CardDescription className="text-xs">Persentase pengisian jurnal keaktifan PKL Anda</CardDescription>
+              <CardTitle className="text-sm font-bold text-foreground">Progres Jurnal PKL</CardTitle>
+              <CardDescription className="text-xs text-muted-foreground">Persentase pengisian jurnal keaktifan PKL Anda</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 flex-1 flex flex-col justify-center">
               <div className="space-y-1.5">
                 <div className="flex justify-between text-xs font-semibold">
-                  <span className="text-gray-650 dark:text-gray-300">Progres Jurnal</span>
-                  <span className="font-bold text-blue-600">{progressStats.percent}%</span>
+                  <span className="text-muted-foreground">Progres Jurnal</span>
+                  <span className="font-extrabold text-primary">{progressStats.percent}%</span>
                 </div>
-                <Progress value={progressStats.percent} className="h-2 bg-gray-100 dark:bg-gray-800" />
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted border border-border">
+                  <motion.div
+                    className="h-full rounded-full bg-primary"
+                    initial={{ width: 0 }}
+                    animate={{ width: `${progressStats.percent}%` }}
+                    transition={{ duration: 0.8, ease: 'easeOut', delay: 0.35 }}
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                <div className="bg-gray-50 dark:bg-gray-900 p-2.5 rounded-lg border border-gray-150 dark:border-gray-850">
-                  <p className="text-gray-500">Jurnal Disubmit</p>
-                  <p className="text-lg font-bold text-emerald-600 mt-0.5">{progressStats.completed}</p>
+                <div className="bg-muted/40 p-3 rounded-xl border border-border">
+                  <p className="text-muted-foreground font-medium">Jurnal Disubmit</p>
+                  <p className="text-xl font-extrabold text-emerald-600 dark:text-emerald-300 mt-0.5">{progressStats.completed}</p>
                 </div>
 
-                <div className="bg-gray-50 dark:bg-gray-900 p-2.5 rounded-lg border border-gray-150 dark:border-gray-850">
-                  <p className="text-gray-500">Sisa Hari</p>
-                  <p className="text-lg font-bold text-blue-600 mt-0.5">{progressStats.remaining}</p>
+                <div className="bg-muted/40 p-3 rounded-xl border border-border">
+                  <p className="text-muted-foreground font-medium">Sisa Hari</p>
+                  <p className="text-xl font-extrabold text-primary mt-0.5">{progressStats.remaining}</p>
                 </div>
 
-                <div className="bg-gray-50 dark:bg-gray-900 p-2.5 rounded-lg border border-gray-150 dark:border-gray-850">
-                  <p className="text-gray-550">Total Hari</p>
-                  <p className="text-lg font-bold text-gray-700 dark:text-gray-300 mt-0.5">
-                    {progressStats.total} <span className="text-[10px] font-normal">Hari</span>
+                <div className="bg-muted/40 p-3 rounded-xl border border-border">
+                  <p className="text-muted-foreground font-medium">Total Hari</p>
+                  <p className="text-xl font-extrabold text-foreground mt-0.5">
+                    {progressStats.total} <span className="text-[10px] font-normal text-muted-foreground">Hari</span>
                   </p>
                 </div>
               </div>
             </CardContent>
-          </Card>
-        </div>
+          </MotionCard>
+        </motion.div>
       )}
 
       {/* COMBINED TABS (NEW HEATMAP + OLD ATTENDANCE HISTORY) */}
+      <motion.div variants={fadeUp}>
       <Tabs defaultValue="monitoring" className="w-full">
-        <TabsList className="grid w-full grid-cols-4 max-w-lg">
+        <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 max-w-lg gap-1">
           <TabsTrigger value="monitoring" className="text-xs">Jurnal & Heatmap</TabsTrigger>
           <TabsTrigger value="overview" className="text-xs">Absen Hari Ini</TabsTrigger>
           <TabsTrigger value="history" className="text-xs">Riwayat Absen</TabsTrigger>
@@ -425,22 +544,22 @@ export default function StudentDashboard() {
         {/* Tab 1: Heatmap Monitoring */}
         <TabsContent value="monitoring" className="mt-4 animate-in fade-in duration-350">
           {assignment && (
-            <Card className="border border-gray-200 dark:border-gray-800 shadow-sm">
+            <Card className="border border-border shadow-sm rounded-2xl bg-card">
               <CardHeader className="pb-3 flex flex-row items-center justify-between space-y-0">
                 <div>
-                  <CardTitle className="text-sm">Heatmap Log Jurnal Harian</CardTitle>
-                  <CardDescription className="text-xs">Grid kontribusi harian pengisian jurnal PKL Anda</CardDescription>
+                  <CardTitle className="text-sm font-bold text-foreground">Heatmap Log Jurnal Harian</CardTitle>
+                  <CardDescription className="text-xs text-muted-foreground">Grid kontribusi harian pengisian jurnal PKL Anda</CardDescription>
                 </div>
-                <div className="flex items-center gap-1 text-[9px] text-gray-400 flex-wrap">
-                  <div className="flex items-center gap-0.5"><div className="w-2.5 h-2.5 bg-emerald-500 rounded-sm"></div><span>Hadir</span></div>
-                  <div className="flex items-center gap-0.5"><div className="w-2.5 h-2.5 bg-rose-500 rounded-sm"></div><span>Alpa</span></div>
-                  <div className="flex items-center gap-0.5"><div className="w-2.5 h-2.5 bg-amber-400 rounded-sm"></div><span>Izin</span></div>
-                  <div className="flex items-center gap-0.5"><div className="w-2.5 h-2.5 bg-sky-500 rounded-sm"></div><span>Sakit</span></div>
-                  <div className="flex items-center gap-0.5"><div className="w-2.5 h-2.5 bg-gray-200 dark:bg-gray-800 rounded-sm"></div><span>Libur</span></div>
+                <div className="flex items-center gap-2 text-[10px] text-muted-foreground flex-wrap">
+                  <div className="flex items-center gap-1"><div className="w-2.5 h-2.5 bg-emerald-500 rounded-sm"></div><span>Hadir</span></div>
+                  <div className="flex items-center gap-1"><div className="w-2.5 h-2.5 bg-rose-500 rounded-sm"></div><span>Alpa</span></div>
+                  <div className="flex items-center gap-1"><div className="w-2.5 h-2.5 bg-amber-400 rounded-sm"></div><span>Izin</span></div>
+                  <div className="flex items-center gap-1"><div className="w-2.5 h-2.5 bg-sky-500 rounded-sm"></div><span>Sakit</span></div>
+                  <div className="flex items-center gap-1"><div className="w-2.5 h-2.5 bg-muted rounded-sm border border-border"></div><span>Libur</span></div>
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="border border-gray-100 dark:border-gray-800 p-4 rounded-xl bg-gray-50/50 dark:bg-gray-950/20 w-full">
+                <div className="border border-border p-4 rounded-xl bg-muted/30 w-full">
                   {heatmapColumns.length > 0 ? (
                     <div className="flex gap-1 overflow-x-auto pb-4 pt-2">
                       {heatmapColumns.map((week, weekIdx) => (
@@ -455,13 +574,13 @@ export default function StudentDashboard() {
                                   <TooltipTrigger asChild>
                                     <div
                                       className={cn(
-                                        "w-3.5 h-3.5 rounded-sm transition-all duration-200 hover:scale-125 cursor-pointer",
+                                        "w-3.5 h-3.5 rounded ring-1 ring-black/5 dark:ring-white/10 transition-all duration-200 hover:scale-125 cursor-pointer",
                                         day.status === 'GREEN' && 'bg-emerald-500 hover:bg-emerald-600',
                                         day.status === 'RED' && 'bg-rose-500 hover:bg-rose-600',
                                         day.status === 'YELLOW' && 'bg-amber-400 hover:bg-amber-500',
                                         day.status === 'BLUE' && 'bg-sky-500 hover:bg-sky-600',
-                                        day.status === 'GRAY' && 'bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700',
-                                        day.status === 'DARK_GRAY' && 'bg-gray-100 dark:bg-gray-900 border border-dashed border-gray-300 dark:border-gray-800'
+                                        day.status === 'GRAY' && 'bg-muted hover:bg-muted-foreground/20',
+                                        day.status === 'DARK_GRAY' && 'bg-transparent border border-dashed border-border'
                                       )}
                                     />
                                   </TooltipTrigger>
@@ -478,7 +597,7 @@ export default function StudentDashboard() {
                                           {day.status === 'DARK_GRAY' && 'Di Luar Periode PKL'}
                                         </span>
                                       </p>
-                                      {day.entry?.notes && <p className="text-gray-400 italic max-w-xs truncate">Alasan: {day.entry.notes}</p>}
+                                      {day.entry?.notes && <p className="text-muted-foreground italic max-w-xs truncate">Alasan: {day.entry.notes}</p>}
                                     </div>
                                   </TooltipContent>
                                 </Tooltip>
@@ -489,7 +608,7 @@ export default function StudentDashboard() {
                       ))}
                     </div>
                   ) : (
-                    <div className="text-center py-6 text-gray-400 text-xs">Tidak ada data untuk rentang PKL ini.</div>
+                    <div className="text-center py-6 text-muted-foreground text-xs">Tidak ada data untuk rentang PKL ini.</div>
                   )}
                 </div>
               </CardContent>
@@ -509,15 +628,26 @@ export default function StudentDashboard() {
 
         {/* Tab 4: Timeline & Jurnal Riwayat */}
         <TabsContent value="timeline" className="mt-4 animate-in fade-in duration-350">
-          <Card className="border border-gray-200 dark:border-gray-800 shadow-sm">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm">Timeline Jurnal Terkini</CardTitle>
-              <CardDescription className="text-xs">Menampilkan riwayat entri jurnal aktivitas PKL Anda</CardDescription>
+          <Card className="border border-border shadow-sm rounded-2xl bg-card">
+            <CardHeader className="pb-3 flex flex-row items-center justify-between space-y-0">
+              <div>
+                <CardTitle className="text-sm font-bold text-foreground">Aktivitas Jurnal Terkini</CardTitle>
+                <CardDescription className="text-xs text-muted-foreground">Menampilkan riwayat entri jurnal aktivitas PKL Anda</CardDescription>
+              </div>
+              <MotionButton
+                onClick={handleExportPdf}
+                disabled={!assignment || isExportingPdf}
+                whileTap={tapScale}
+                className="cursor-pointer text-xs h-9 rounded-xl font-semibold flex-shrink-0"
+              >
+                <Printer className="h-4 w-4 mr-1.5" />
+                {isExportingPdf ? 'Menyiapkan...' : 'Cetak PDF'}
+              </MotionButton>
             </CardHeader>
             <CardContent>
               {entries.length > 0 ? (
-                <div className="relative pl-6 border-l-2 border-gray-200 dark:border-gray-800 space-y-6">
-                  {entries.map((entry) => {
+                <div className="relative pl-6 border-l-2 border-border space-y-6">
+                  {entries.map((entry, idx) => {
                     let titleText = 'Jurnal Dikirim';
                     let descText = 'Mengisi jurnal harian aktivitas PKL.';
 
@@ -533,32 +663,37 @@ export default function StudentDashboard() {
                     }
 
                     return (
-                      <div key={entry.id} className="relative group">
+                      <motion.div
+                        key={entry.id}
+                        className="relative group"
+                        initial={{ opacity: 0, y: 14 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.35, ease: 'easeOut', delay: Math.min(idx * 0.05, 0.5) }}
+                      >
                         <div className={cn(
-                          "absolute -left-[31px] top-1.5 w-4.5 h-4.5 rounded-full border-4 border-white dark:border-gray-950 transition-transform duration-300",
-                          entry.status === 'present' && "bg-emerald-500 group-hover:scale-125",
-                          entry.status === 'leave' && "bg-amber-400 group-hover:scale-125",
-                          entry.status === 'sick' && "bg-sky-500 group-hover:scale-125"
+                          "absolute -left-[31px] top-1.5 w-4 h-4 rounded-full border-4 border-card transition-transform duration-300",
+                          getStatus(entry.status).dot,
+                          "group-hover:scale-125"
                         )}></div>
                         
                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
                           <div>
-                            <h4 className="font-bold text-gray-900 dark:text-gray-100 text-xs">
+                            <h4 className="font-bold text-foreground text-xs">
                               {titleText}
                             </h4>
-                            <p className="text-[10px] text-gray-500 mt-0.5">{formatDateIndonesian(entry.entryDate)}</p>
-                            <p className="text-xs text-gray-600 dark:text-gray-400 mt-1 max-w-2xl">
+                            <p className="text-[11px] text-muted-foreground mt-0.5">{formatDateIndonesian(entry.entryDate)}</p>
+                            <p className="text-xs text-muted-foreground mt-1 max-w-2xl">
                               {descText}
                             </p>
                           </div>
                           
                           <Link href={`/student/journal/${entry.id}`}>
-                            <Button variant="ghost" size="sm" className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 text-[10px] px-2 cursor-pointer h-7">
+                            <Button variant="ghost" size="sm" className="text-primary hover:text-primary/80 text-[11px] px-2 cursor-pointer h-7 font-semibold">
                               Detail Jurnal <ArrowRight className="h-3 w-3 ml-1" />
                             </Button>
                           </Link>
                         </div>
-                      </div>
+                      </motion.div>
                     );
                   })}
                   
@@ -577,8 +712,8 @@ export default function StudentDashboard() {
                   )}
                 </div>
               ) : (
-                <div className="text-center py-8 text-gray-500 text-xs flex flex-col items-center justify-center space-y-2">
-                  <FileText className="h-8 w-8 text-gray-300" />
+                <div className="text-center py-8 text-muted-foreground text-xs flex flex-col items-center justify-center space-y-2">
+                  <FileText className="h-8 w-8 text-muted-foreground/70" />
                   <p>Belum ada jurnal yang pernah dikirim.</p>
                 </div>
               )}
@@ -586,6 +721,7 @@ export default function StudentDashboard() {
           </Card>
         </TabsContent>
       </Tabs>
+      </motion.div>
 
       {/* ABSENSI MODALS (DARI ABSENSI SEBELUMNYA) */}
       <CheckInModal
@@ -600,6 +736,6 @@ export default function StudentDashboard() {
         onSuccess={handleCheckOutSuccess}
         checkInTime={todayAttendance?.checkInTime}
       />
-    </div>
+    </motion.div>
   );
 }

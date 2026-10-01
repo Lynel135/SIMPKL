@@ -156,7 +156,7 @@ export function MassAttendanceClient({ locations, students }: MassAttendanceClie
             </div>
 
             {status === 'on_time' && (
-              <div className="grid grid-cols-2 gap-4 bg-gray-50 p-3 rounded-md border border-gray-100">
+              <div className="grid grid-cols-2 gap-4 bg-muted/40 p-3 rounded-md border border-border">
                 <div className="space-y-2">
                   <Label className="text-xs">Jam Masuk (Format 24 Jam)</Label>
                   <Input 
@@ -203,11 +203,11 @@ export function MassAttendanceClient({ locations, students }: MassAttendanceClie
           </CardHeader>
           <CardContent>
             {!selectedLocation ? (
-              <div className="flex flex-col items-center justify-center h-48 text-center text-gray-500 bg-gray-50 rounded-lg border border-dashed border-gray-200">
+              <div className="flex flex-col items-center justify-center h-48 text-center text-muted-foreground bg-muted/40 rounded-lg border border-dashed border-border">
                 <p>Silakan pilih tempat PKL terlebih dahulu untuk melihat daftar siswa.</p>
               </div>
             ) : filteredStudents.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-48 text-center text-gray-500 bg-gray-50 rounded-lg border border-dashed border-gray-200">
+              <div className="flex flex-col items-center justify-center h-48 text-center text-muted-foreground bg-muted/40 rounded-lg border border-dashed border-border">
                 <p>Tidak ada siswa di tempat PKL ini.</p>
               </div>
             ) : (
@@ -215,7 +215,7 @@ export function MassAttendanceClient({ locations, students }: MassAttendanceClie
                 {filteredStudents.map(student => (
                   <div 
                     key={student.user_id} 
-                    className={`flex items-start space-x-3 p-3 border rounded-lg transition-colors cursor-pointer ${selectedStudents.includes(student.user_id) ? 'bg-blue-50 border-blue-200 dark:bg-blue-900/20 dark:border-blue-800' : 'hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-900'}`}
+                    className={`flex items-start space-x-3 p-3 border rounded-lg transition-colors cursor-pointer ${selectedStudents.includes(student.user_id) ? 'bg-primary/5 border-primary/25 dark:bg-blue-900/20 dark:border-blue-800' : 'hover:bg-muted/40 dark:border-border dark:hover:bg-card'}`}
                     onClick={() => toggleStudent(student.user_id)}
                   >
                     <Checkbox 
@@ -225,7 +225,7 @@ export function MassAttendanceClient({ locations, students }: MassAttendanceClie
                     />
                     <div className="flex-1 space-y-1">
                       <p className="text-sm font-medium leading-none">{student.full_name}</p>
-                      <p className="text-xs text-gray-500">NIS: {student.nis} • Kelas: {student.class}</p>
+                      <p className="text-xs text-muted-foreground">NIS: {student.nis} • Kelas: {student.class}</p>
                     </div>
                   </div>
                 ))}

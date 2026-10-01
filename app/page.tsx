@@ -19,7 +19,7 @@ export default function Home() {
 
   return (
     <div className="flex items-center justify-center h-screen">
-      <div className="text-gray-600">Memuat...</div>
+      <div className="text-muted-foreground">Memuat...</div>
     </div>
   );
 }

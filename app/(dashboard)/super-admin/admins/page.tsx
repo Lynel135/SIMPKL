@@ -1,13 +1,17 @@
 'use client';
 
 import { getAdmins } from '@/lib/api';
-import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Users, Plus } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Plus, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { User } from '@/lib/types';
 import { Spinner } from '@/components/ui/spinner';
 import { AdminForm } from '@/components/dashboard/super-admin/admin-form';
+import { PageHeader } from '@/components/dashboard/page-header';
+import { TableShell } from '@/components/dashboard/table-shell';
+import { IconTile } from '@/components/icons/brand-icon';
 
 export default function AdminsPage() {
   const [admins, setAdmins] = useState<User[]>([]);
@@ -25,56 +29,67 @@ export default function AdminsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-2xl font-bold text-gray-900">Kelola Admin</h2>
-            <p className="text-gray-600 mt-1">Kelola pengguna admin sistem</p>
-          </div>
-          <Button onClick={() => setIsFormOpen(true)} className="bg-blue-600 hover:bg-blue-700">
+      <PageHeader
+        title="Kelola Admin"
+        description="Kelola akun pengguna admin dan super admin sistem"
+        kicker="Hak Akses"
+        icon={
+          <IconTile tone="brand">
+            <Users className="h-5 w-5" />
+          </IconTile>
+        }
+        actions={
+          <Button onClick={() => setIsFormOpen(true)} className="cursor-pointer font-bold">
             <Plus className="h-4 w-4 mr-2" /> Tambah Admin
           </Button>
-        </div>
-      </div>
+        }
+      />
 
-      <Card className="p-6">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">Daftar Admin</h3>
-
+      <TableShell title="Daftar Admin Sistem">
         {isLoading ? (
-          <div className="flex justify-center p-8"><Spinner /></div>
-        ) : admins.length === 0 ? (
-          <p className="text-sm text-gray-500 text-center py-8">Tidak ada admin</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="border-b border-gray-200 bg-gray-50">
-                <tr>
-                  <th className="text-left py-3 px-4 font-medium text-gray-700">Nama</th>
-                  <th className="text-left py-3 px-4 font-medium text-gray-700">Email</th>
-                  <th className="text-left py-3 px-4 font-medium text-gray-700">Peran</th>
-                </tr>
-              </thead>
-              <tbody>
-                {admins.map((admin) => (
-                  <tr key={admin.id} className="border-b border-gray-100 hover:bg-gray-50">
-                    <td className="py-3 px-4 font-medium text-gray-900">{admin.fullName}</td>
-                    <td className="py-3 px-4 text-gray-600">{admin.email}</td>
-                    <td className="py-3 px-4">
-                      <span className={`inline-block px-3 py-1 rounded text-xs font-medium ${
-                        admin.role === 'super_admin'
-                          ? 'bg-purple-100 text-purple-800'
-                          : 'bg-blue-100 text-blue-800'
-                      }`}>
-                        {admin.role === 'super_admin' ? 'Super Admin' : 'Admin'}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="flex justify-center p-12">
+            <Spinner className="h-8 w-8 text-primary" />
           </div>
+        ) : admins.length === 0 ? (
+          <p className="text-sm text-muted-foreground text-center py-12">
+            Tidak ada admin yang terdaftar.
+          </p>
+        ) : (
+          <Table>
+            <TableHeader className="bg-muted/50">
+              <TableRow>
+                <TableHead className="font-semibold text-xs py-3.5 pl-6">Nama</TableHead>
+                <TableHead className="font-semibold text-xs py-3.5">Email</TableHead>
+                <TableHead className="font-semibold text-xs py-3.5 pr-6 text-right">Peran</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {admins.map((admin) => (
+                <TableRow key={admin.id}>
+                  <TableCell className="py-4 pl-6 font-semibold text-foreground">
+                    {admin.fullName}
+                  </TableCell>
+                  <TableCell className="py-4 text-muted-foreground text-sm">
+                    {admin.email}
+                  </TableCell>
+                  <TableCell className="py-4 pr-6 text-right">
+                    <Badge
+                      variant="outline"
+                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+                        admin.role === 'super_admin'
+                          ? 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-900'
+                          : 'bg-primary/10 text-primary border-primary/20'
+                      }`}
+                    >
+                      {admin.role === 'super_admin' ? 'Super Admin' : 'Admin'}
+                    </Badge>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         )}
-      </Card>
+      </TableShell>
       
       <AdminForm 
         isOpen={isFormOpen} 

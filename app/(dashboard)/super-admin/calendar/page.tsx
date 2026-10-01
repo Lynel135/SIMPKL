@@ -159,8 +159,8 @@ export default function CalendarEventsPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <Spinner className="h-8 w-8 text-blue-600 animate-spin" />
-        <span className="ml-3 text-gray-500 text-sm">Memuat kelola kalender...</span>
+        <Spinner className="h-8 w-8 text-primary animate-spin" />
+        <span className="ml-3 text-muted-foreground text-sm">Memuat kelola kalender...</span>
       </div>
     );
   }
@@ -170,22 +170,22 @@ export default function CalendarEventsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold tracking-tight text-gray-900 dark:text-gray-100 flex items-center gap-2">
-            <CalendarDays className="h-5 w-5 text-blue-600" />
+          <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
+            <CalendarDays className="h-5 w-5 text-primary" />
             Kalender Hari Libur Global
           </h2>
-          <p className="text-xs text-gray-500 mt-0.5">Kelola hari libur nasional, libur sekolah, atau kegiatan sekolah. Hari libur bersifat opsional — siswa tetap boleh presensi dan mengisi jurnal, dan tidak dihitung alpa</p>
+          <p className="text-xs text-muted-foreground mt-0.5">Kelola hari libur nasional, libur sekolah, atau kegiatan sekolah. Hari libur bersifat opsional — siswa tetap boleh presensi dan mengisi jurnal, dan tidak dihitung alpa</p>
         </div>
-        <Button onClick={handleOpenAdd} className="bg-blue-600 hover:bg-blue-700 cursor-pointer text-xs h-9">
+        <Button onClick={handleOpenAdd} className="bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer text-xs h-9">
           <Plus className="h-4 w-4 mr-1.5" /> Tambah Hari Libur
         </Button>
       </div>
 
-      <Card className="border border-gray-200 dark:border-gray-800 shadow-md">
+      <Card className="border border-border shadow-md">
         <CardContent className="p-0">
           {events.length > 0 ? (
             <Table>
-              <TableHeader className="bg-gray-50 dark:bg-gray-900/50">
+              <TableHeader className="bg-muted/40/50">
                 <TableRow>
                   <TableHead className="font-semibold text-xs py-3.5 pl-6">Tanggal</TableHead>
                   <TableHead className="font-semibold text-xs py-3.5">Nama Hari Libur / Kegiatan</TableHead>
@@ -198,7 +198,7 @@ export default function CalendarEventsPage() {
                 {events.map((e) => (
                   <TableRow key={e.id}>
                     <TableCell className="font-bold text-sm py-4 pl-6">{formatDate(e.date)}</TableCell>
-                    <TableCell className="text-sm py-4 font-semibold text-gray-800 dark:text-gray-250">
+                    <TableCell className="text-sm py-4 font-semibold text-foreground dark:text-muted-foreground">
                       {e.title}
                     </TableCell>
                     <TableCell className="py-4">
@@ -206,9 +206,9 @@ export default function CalendarEventsPage() {
                         "text-[9px] font-semibold px-2 py-0.5 rounded-full border",
                         e.type === 'National Holiday' && "bg-rose-100 text-rose-850 dark:bg-rose-950 dark:text-rose-400 border-rose-250",
                         e.type === 'School Holiday' && "bg-amber-100 text-amber-850 dark:bg-amber-950 dark:text-amber-400 border-amber-250",
-                        e.type === 'Exam Day' && "bg-blue-100 text-blue-850 dark:bg-blue-950 dark:text-blue-400 border-blue-250",
-                        e.type === 'School Event' && "bg-indigo-100 text-indigo-850 dark:bg-indigo-950 dark:text-indigo-400 border-indigo-250",
-                        e.type === 'Other' && "bg-gray-100 text-gray-850 dark:bg-gray-950 dark:text-gray-400 border-gray-250"
+                        e.type === 'Exam Day' && "bg-primary/10 text-blue-850 dark:bg-primary/15 dark:text-primary border-blue-250",
+                        e.type === 'School Event' && "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary border-primary/25",
+                        e.type === 'Other' && "bg-muted/60 text-muted-foreground dark:bg-background dark:text-muted-foreground border-border"
                       )}>
                         {e.type === 'National Holiday' && 'Libur Nasional'}
                         {e.type === 'School Holiday' && 'Libur Sekolah'}
@@ -217,7 +217,7 @@ export default function CalendarEventsPage() {
                         {e.type === 'Other' && 'Lainnya'}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-xs py-4 text-gray-500 max-w-[200px] truncate">
+                    <TableCell className="text-xs py-4 text-muted-foreground max-w-[200px] truncate">
                       {e.description || '---'}
                     </TableCell>
                     <TableCell className="py-4 text-right pr-6">
@@ -226,7 +226,7 @@ export default function CalendarEventsPage() {
                           variant="ghost" 
                           size="icon" 
                           onClick={() => handleOpenEdit(e)}
-                          className="h-8 w-8 hover:text-blue-600 text-gray-400 cursor-pointer"
+                          className="h-8 w-8 hover:text-primary text-muted-foreground cursor-pointer"
                         >
                           <Edit2 className="h-4 w-4" />
                         </Button>
@@ -234,7 +234,7 @@ export default function CalendarEventsPage() {
                           variant="ghost" 
                           size="icon" 
                           onClick={() => handleDelete(e.id)}
-                          className="h-8 w-8 hover:text-rose-600 text-gray-400 cursor-pointer"
+                          className="h-8 w-8 hover:text-rose-600 text-muted-foreground cursor-pointer"
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -245,10 +245,10 @@ export default function CalendarEventsPage() {
               </TableBody>
             </Table>
           ) : (
-            <div className="text-center py-16 text-gray-450 text-sm flex flex-col items-center justify-center gap-2">
-              <CalendarDays className="h-10 w-10 text-gray-300" />
+            <div className="text-center py-16 text-muted-foreground text-sm flex flex-col items-center justify-center gap-2">
+              <CalendarDays className="h-10 w-10 text-muted-foreground/70" />
               <p className="font-bold">Belum ada hari libur global terdaftar.</p>
-              <p className="text-xs text-gray-400">Klik "Tambah Hari Libur" untuk membuat pengecualian global.</p>
+              <p className="text-xs text-muted-foreground">Klik "Tambah Hari Libur" untuk membuat pengecualian global.</p>
             </div>
           )}
         </CardContent>
@@ -305,7 +305,7 @@ export default function CalendarEventsPage() {
                   onChange={(e) => setEndDate(e.target.value)}
                 />
                 {endDate && endDate !== date && (
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-muted-foreground">
                     Libur akan dibuat untuk {(() => {
                       const start = new Date(date);
                       const end = new Date(endDate);
@@ -347,11 +347,11 @@ export default function CalendarEventsPage() {
               />
             </div>
 
-            <div className="pt-4 border-t border-gray-100 dark:border-gray-800 flex justify-end gap-2">
+            <div className="pt-4 border-t border-border flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setIsOpen(false)} className="cursor-pointer">
                 Batal
               </Button>
-              <Button type="submit" className="bg-blue-600 hover:bg-blue-700 cursor-pointer" disabled={isSaving}>
+              <Button type="submit" className="bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer" disabled={isSaving}>
                 {isSaving ? (
                   <>
                     <Spinner className="mr-1.5 h-4 w-4 animate-spin" />

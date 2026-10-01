@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/card';
 import { getStudentCount, getAttendanceCountsByDate } from '@/lib/api';
 import { getCurrentDateString } from '@/lib/helpers';
 import { useEffect, useState } from 'react';
-import { Spinner } from '@/components/ui/spinner';
+import { IconTile } from '@/components/icons/brand-icon';
 
 export function OverviewCards() {
   const [stats, setStats] = useState({
@@ -39,57 +39,59 @@ export function OverviewCards() {
       label: 'Total Siswa',
       value: stats.totalStudents,
       icon: Users,
-      bgColor: 'bg-blue-100',
-      iconColor: 'text-blue-600',
+      tone: 'brand' as const,
     },
     {
       label: 'Tepat Waktu',
       value: stats.onTime,
       icon: CheckCircle,
-      bgColor: 'bg-green-100',
-      iconColor: 'text-green-600',
+      tone: 'success' as const,
     },
     {
       label: 'Terlambat',
       value: stats.late,
       icon: AlertCircle,
-      bgColor: 'bg-yellow-100',
-      iconColor: 'text-yellow-600',
+      tone: 'warning' as const,
     },
     {
       label: 'Izin / Sakit',
       value: stats.izinSakit,
       icon: FileText,
-      bgColor: 'bg-indigo-100',
-      iconColor: 'text-indigo-600',
+      tone: 'info' as const,
     },
     {
       label: 'Alpa',
       value: stats.absent,
       icon: XCircle,
-      bgColor: 'bg-red-100',
-      iconColor: 'text-red-600',
+      tone: 'danger' as const,
     },
   ];
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4">
       {cardData.map((card) => {
         const Icon = card.icon;
         return (
-          <Card key={card.label} className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-gray-600">{card.label}</p>
+          <Card
+            key={card.label}
+            className="p-4 md:p-5 rounded-2xl border border-border bg-card shadow-sm hover:shadow-md transition-shadow"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground truncate">
+                  {card.label}
+                </p>
                 {isLoading ? (
-                  <div className="mt-2 text-gray-400">...</div>
+                  <div className="mt-2 text-muted-foreground text-sm">...</div>
                 ) : (
-                  <p className="text-3xl font-bold text-gray-900 mt-2">{card.value}</p>
+                  <p className="text-2xl md:text-3xl font-extrabold tracking-tight text-foreground mt-1">
+                    {card.value}
+                  </p>
                 )}
               </div>
-              <div className={`${card.bgColor} p-3 rounded-lg`}>
-                <Icon className={`h-6 w-6 ${card.iconColor}`} />
-              </div>
+              <IconTile tone={card.tone} size="md">
+                <Icon className="h-5 w-5" aria-hidden="true" />
+              </IconTile>
             </div>
           </Card>
         );

@@ -53,8 +53,8 @@ export default function JournalDetailPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <Spinner className="h-8 w-8 text-blue-600 animate-spin" />
-        <span className="ml-3 text-gray-500 text-sm">Memuat detail jurnal...</span>
+        <Spinner className="h-8 w-8 text-primary animate-spin" />
+        <span className="ml-3 text-muted-foreground text-sm">Memuat detail jurnal...</span>
       </div>
     );
   }
@@ -77,7 +77,7 @@ export default function JournalDetailPage() {
           "capitalize font-semibold text-xs px-3 py-1 rounded-full",
           entry.status === 'present' && "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400 border border-green-200 dark:border-green-800",
           entry.status === 'leave' && "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400 border border-yellow-250 dark:border-yellow-800",
-          entry.status === 'sick' && "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400 border border-blue-200 dark:border-blue-800"
+          entry.status === 'sick' && "bg-primary/10 text-blue-800 dark:bg-blue-900/30 dark:text-primary border border-primary/25 dark:border-blue-800"
         )}>
           {entry.status === 'present' && 'Hadir'}
           {entry.status === 'leave' && 'Izin'}
@@ -86,8 +86,8 @@ export default function JournalDetailPage() {
       </div>
 
       {/* Main Detail Card */}
-      <Card className="border border-gray-200 dark:border-gray-800 shadow-md">
-        <CardHeader className="bg-gray-50/50 dark:bg-gray-950/20 border-b border-gray-200 dark:border-gray-800">
+      <Card className="border border-border shadow-md">
+        <CardHeader className="bg-muted/30 border-b border-border">
           <div className="flex items-center gap-3">
             <div className={cn(
               "p-2.5 rounded-xl text-white",
@@ -102,36 +102,36 @@ export default function JournalDetailPage() {
             <div>
               <CardTitle className="text-lg">Detail Jurnal Aktivitas</CardTitle>
               <CardDescription className="text-xs">
-                Diajukan oleh <span className="font-semibold text-gray-800 dark:text-gray-200">{entry.studentName}</span>
+                Diajukan oleh <span className="font-semibold text-foreground">{entry.studentName}</span>
               </CardDescription>
             </div>
           </div>
         </CardHeader>
         <CardContent className="pt-6 space-y-6">
           {/* Metadata */}
-          <div className="flex items-center gap-2 text-sm text-gray-500 bg-gray-50 dark:bg-gray-905 p-3 rounded-lg border border-gray-100 dark:border-gray-850">
-            <Calendar className="h-4 w-4 text-gray-400" />
+          <div className="flex items-center gap-2 text-sm text-muted-foreground bg-muted/40 dark:bg-muted p-3 rounded-lg border border-border dark:border-border">
+            <Calendar className="h-4 w-4 text-muted-foreground" />
             <span className="font-medium">Tanggal Kegiatan:</span>
-            <span className="font-bold text-gray-800 dark:text-gray-200">{formatDateIndonesian(entry.entryDate)}</span>
+            <span className="font-bold text-foreground">{formatDateIndonesian(entry.entryDate)}</span>
           </div>
 
           {/* JIKA IZIN / SAKIT */}
           {entry.status !== 'present' && (
             <div className="space-y-4">
               <div className="space-y-1.5">
-                <span className="text-xs font-semibold uppercase text-gray-400">Alasan Keterangan</span>
-                <div className="p-4 rounded-xl bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-850 text-gray-700 dark:text-gray-300 text-sm whitespace-pre-wrap">
+                <span className="text-xs font-semibold uppercase text-muted-foreground">Alasan Keterangan</span>
+                <div className="p-4 rounded-xl bg-muted/40 border border-border dark:border-border text-foreground/90 text-sm whitespace-pre-wrap">
                   {entry.notes || 'Tidak ada catatan.'}
                 </div>
               </div>
 
               {entry.attachmentUrl && (
                 <div className="space-y-1.5">
-                  <span className="text-xs font-semibold uppercase text-gray-400">Lampiran Bukti</span>
+                  <span className="text-xs font-semibold uppercase text-muted-foreground">Lampiran Bukti</span>
                   {/* Cek apakah file berupa gambar atau PDF */}
-                  <div className="border border-gray-200 dark:border-gray-800 rounded-xl p-4 bg-gray-50/20">
+                  <div className="border border-border rounded-xl p-4 bg-muted/40/20">
                     <div className="flex items-center justify-between gap-4">
-                      <div className="flex items-center gap-2 text-xs text-gray-500">
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
                         <FileText className="h-4 w-4" />
                         <span>Dokumen Lampiran</span>
                       </div>
@@ -139,7 +139,7 @@ export default function JournalDetailPage() {
                         href={entry.attachmentUrl} 
                         target="_blank" 
                         rel="noopener noreferrer"
-                        className="text-xs text-blue-600 hover:text-blue-700 font-semibold flex items-center gap-1 cursor-pointer"
+                        className="text-xs text-primary hover:text-primary/80 font-semibold flex items-center gap-1 cursor-pointer"
                       >
                         Buka Lampiran <ExternalLink className="h-3.5 w-3.5" />
                       </a>
@@ -149,7 +149,7 @@ export default function JournalDetailPage() {
                       <div className="mt-3">
                         <Button
                           variant="outline"
-                          className="w-full h-20 border-dashed text-gray-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 cursor-pointer flex flex-col gap-1"
+                          className="w-full h-20 border-dashed text-muted-foreground hover:text-primary hover:bg-primary/5 dark:hover:bg-blue-900/20 cursor-pointer flex flex-col gap-1"
                           onClick={() => setIsPhotoModalOpen(true)}
                         >
                           <Camera className="h-5 w-5" />
@@ -182,14 +182,14 @@ export default function JournalDetailPage() {
                   }
 
                   return (
-                    <div key={ans.id} className="space-y-1 pb-4 border-b border-gray-100 dark:border-gray-900 last:border-b-0 last:pb-0">
-                      <label className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 block">
+                    <div key={ans.id} className="space-y-1 pb-4 border-b border-border last:border-b-0 last:pb-0">
+                      <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground dark:text-muted-foreground block">
                         {ans.label}
                       </label>
                       
                       {isFile && ans.value ? (
-                        <div className="mt-2 border border-gray-200 dark:border-gray-850 rounded-xl p-3 bg-gray-50/30 flex items-center justify-between">
-                          <div className="flex items-center gap-2 text-sm text-gray-650 dark:text-gray-400">
+                        <div className="mt-2 border border-border dark:border-border rounded-xl p-3 bg-muted/40/30 flex items-center justify-between">
+                          <div className="flex items-center gap-2 text-sm text-muted-foreground dark:text-muted-foreground">
                             {ans.value.match(/\.(jpeg|jpg|gif|png|webp)/i) ? <ImageIcon className="h-4 w-4" /> : <FileText className="h-4 w-4" />}
                             <span className="truncate max-w-sm">Berkas Terunggah</span>
                           </div>
@@ -197,13 +197,13 @@ export default function JournalDetailPage() {
                             href={ans.value} 
                             target="_blank" 
                             rel="noopener noreferrer"
-                            className="text-xs text-blue-600 hover:text-blue-700 font-bold flex items-center gap-1 cursor-pointer"
+                            className="text-xs text-primary hover:text-primary/80 font-bold flex items-center gap-1 cursor-pointer"
                           >
                             Unduh / Lihat <ExternalLink className="h-3.5 w-3.5" />
                           </a>
                         </div>
                       ) : (
-                        <p className="text-sm font-medium text-gray-800 dark:text-gray-200 whitespace-pre-wrap mt-0.5">
+                        <p className="text-sm font-medium text-foreground whitespace-pre-wrap mt-0.5">
                           {mappedValue}
                         </p>
                       )}
@@ -211,13 +211,13 @@ export default function JournalDetailPage() {
                   );
                 })
               ) : (
-                <div className="text-center py-4 text-gray-500 text-sm">Tidak ada jawaban yang direkam.</div>
+                <div className="text-center py-4 text-muted-foreground text-sm">Tidak ada jawaban yang direkam.</div>
               )}
             </div>
           )}
 
           {/* Footer Info */}
-          <div className="pt-4 border-t border-gray-100 dark:border-gray-900 text-[10px] text-gray-400 flex justify-between">
+          <div className="pt-4 border-t border-border text-[10px] text-muted-foreground flex justify-between">
             <span>Dibuat pada: {new Date(entry.createdAt).toLocaleString('id-ID')}</span>
             <span>SIMPKL Monitoring</span>
           </div>
@@ -232,7 +232,7 @@ export default function JournalDetailPage() {
               <ImageIcon className="h-4 w-4" /> Lampiran Bukti
             </DialogTitle>
           </DialogHeader>
-          <div className="rounded-lg overflow-hidden border border-gray-200 min-h-[200px] flex items-center justify-center bg-black/5">
+          <div className="rounded-lg overflow-hidden border border-border min-h-[200px] flex items-center justify-center bg-black/5">
             {isPhotoModalOpen && entry.attachmentUrl && (
               <img
                 src={entry.attachmentUrl}
