@@ -16,6 +16,7 @@ import {
 import { MapPin, Users, Calendar, Shield } from 'lucide-react';
 import { Attendance, User, Location } from '@/lib/types';
 import { Spinner } from '@/components/ui/spinner';
+import { CatLoader } from '@/components/feedback/cat-loader';
 import type { MapMarkerData } from './leaflet-map';
 import { formatTime } from '@/lib/helpers';
 
@@ -24,12 +25,7 @@ import { formatTime } from '@/lib/helpers';
 const LeafletMap = dynamic(() => import('./leaflet-map'), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-96 md:h-[480px] bg-muted/60 rounded-2xl border border-border flex items-center justify-center">
-      <div className="text-center">
-        <Spinner className="h-8 w-8 mx-auto mb-2 text-primary animate-spin" />
-        <p className="text-muted-foreground text-sm font-medium">Memuat Peta Interaktif...</p>
-      </div>
-    </div>
+    <div className="w-full h-96 md:h-[480px] bg-muted/30 rounded-2xl border border-border flex items-center justify-center"><CatLoader size="md" label="Memuat Peta Interaktif..." /></div>
   ),
 });
 
@@ -308,10 +304,10 @@ function isValidCoordinate(lat: any, lng: any): boolean {
 
         {/* Ringkasan Statistik */}
         {isLoading ? (
-          <div className="flex justify-center py-4"><Spinner /></div>
+          <div className="flex justify-center py-4"><CatLoader size="sm" label="Memuat..." /></div>
         ) : (
           <div className="grid grid-cols-3 gap-4">
-            <Card className="p-4 bg-primary/5/40 border-blue-100/50 flex items-center gap-3">
+            <Card className="p-4 bg-primary/40 border-blue-100/50 flex items-center gap-3">
               <div className="p-2.5 bg-primary text-primary-foreground text-white rounded-xl">
                 <MapPin className="h-5 w-5" />
               </div>
@@ -356,7 +352,7 @@ function isValidCoordinate(lat: any, lng: any): boolean {
           </h4>
 
           {isLoading ? (
-            <div className="flex justify-center py-6"><Spinner /></div>
+            <div className="flex justify-center py-6"><CatLoader size="sm" label="Memuat data..." /></div>
           ) : remoteAttendanceList.length === 0 ? (
             <p className="text-xs text-muted-foreground text-center py-6 bg-muted/40 rounded-xl border border-dashed border-border">
               Tidak ada data absensi remote terpantau untuk periode/pembimbing terpilih
@@ -375,7 +371,7 @@ function isValidCoordinate(lat: any, lng: any): boolean {
                 </thead>
                 <tbody className="divide-y divide-gray-50">
                   {remoteAttendanceList.map(({ record, student }) => (
-                    <tr key={record.id} className="hover:bg-muted/40/50">
+                    <tr key={record.id} className="hover:bg-muted/50">
                       <td className="py-2.5 px-3 font-medium text-foreground">{student?.fullName}</td>
                       <td className="py-2.5 px-3 text-muted-foreground font-mono">{record.date}</td>
                       <td className="py-2.5 px-3 text-muted-foreground font-mono">{formatTime(record.checkInTime)}</td>

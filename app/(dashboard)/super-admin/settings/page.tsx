@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { Card } from '@/components/ui/card';
+import { PageHeader } from '@/components/dashboard/page-header';
+import { IconTile } from '@/components/icons/brand-icon';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { getSetting, updateSetting, cleanupPreviousMonthPhotos } from '@/lib/api';
@@ -73,10 +75,7 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Pengaturan Sistem</h1>
-        <p className="text-muted-foreground">Kelola pengaturan global untuk aplikasi absen PKL.</p>
-      </div>
+      <PageHeader title="Pengaturan Sistem" description="Kelola pengaturan global untuk aplikasi absen PKL" kicker="Konfigurasi" />
 
       <Card className="p-6 space-y-8">
         {/* Setting 1: Persetujuan Izin/Sakit */}

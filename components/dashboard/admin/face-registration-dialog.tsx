@@ -389,7 +389,7 @@ export function FaceRegistrationDialog({
                   onClick={() => !isProcessing && setActiveStep(idx)}
                   className={`p-3 rounded-xl border-2 text-left relative transition-all duration-300 flex flex-col justify-between h-28 ${
                     isActive
-                      ? 'border-blue-600 bg-primary/5/50 shadow-md ring-2 ring-blue-500/10'
+                      ? 'border-blue-600 bg-primary/5 shadow-md ring-2 ring-blue-500/10'
                       : isCompleted
                       ? 'border-green-500 bg-green-50/20 hover:bg-green-50/40'
                       : 'border-border bg-white hover:border-border hover:bg-muted/40'

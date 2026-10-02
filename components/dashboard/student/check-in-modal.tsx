@@ -672,8 +672,8 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
                     onDragLeave={handleDragLeave}
                     onDrop={handleDrop}
                     className={cn(
-                      "border-2 border-dashed rounded-xl p-6 text-center space-y-3 bg-muted/40/50 dark:bg-background/10 transition-colors",
-                      isDragging ? "border-primary bg-primary/5/10" : "border-border"
+                      "border-2 border-dashed rounded-xl p-6 text-center space-y-3 bg-muted/50 dark:bg-background/20 transition-colors",
+                      isDragging ? "border-primary bg-primary/10" : "border-border"
                     )}
                   >
                     <div className="mx-auto bg-muted/60 dark:bg-muted w-12 h-12 flex items-center justify-center rounded-full text-muted-foreground">
@@ -777,7 +777,7 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
 
                 {/* Upload Preview */}
                 {!isUploading && attachmentUrl && (
-                  <div className="border border-border rounded-xl p-3 bg-muted/40/20 flex flex-col space-y-3">
+                  <div className="border border-border rounded-xl p-3 bg-muted/20 flex flex-col space-y-3">
                     <div className="flex items-center justify-between text-xs">
                       <div className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
                         <CheckCircle2 className="h-4 w-4" /> Berkas Berhasil Diunggah!
@@ -798,7 +798,7 @@ export function CheckInModal({ isOpen, onClose, onSuccess }: CheckInModalProps) 
                     {photo ? (
                       <img src={photo} alt="Surat Keterangan" className="w-full h-40 object-contain rounded-lg bg-black/5" />
                     ) : (
-                      <div className="p-3 bg-primary/5/50 dark:bg-blue-900/10 rounded-lg flex items-center gap-2 border border-blue-100 dark:border-blue-950">
+                      <div className="p-3 bg-primary/5 dark:bg-blue-900/10 rounded-lg flex items-center gap-2 border border-blue-100 dark:border-blue-950">
                         <FileText className="h-5 w-5 text-primary" />
                         <span className="text-xs text-blue-800 dark:text-blue-300 font-medium truncate max-w-xs">{fileName || 'Surat Keterangan'}</span>
                       </div>

@@ -1,14 +1,23 @@
 'use client';
 
 import { LocationMap } from '@/components/dashboard/admin/location-map';
+import { PageHeader } from '@/components/dashboard/page-header';
+import { IconTile } from '@/components/icons/brand-icon';
+import { Map } from 'lucide-react';
 
 export default function MapPage() {
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-foreground">Peta Lokasi</h2>
-        <p className="text-muted-foreground mt-1">Pantau lokasi siswa di lapangan</p>
-      </div>
+      <PageHeader
+        title="Peta Lokasi"
+        description="Pantau lokasi siswa di lapangan"
+        kicker="Geolokasi"
+        icon={
+          <IconTile tone="info">
+            <Map className="h-5 w-5" />
+          </IconTile>
+        }
+      />
 
       <LocationMap />
     </div>

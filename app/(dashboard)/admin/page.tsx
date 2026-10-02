@@ -3,10 +3,13 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { PageHeader } from '@/components/dashboard/page-header';
+import { IconTile } from '@/components/icons/brand-icon';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Spinner } from '@/components/ui/spinner';
+import { CatLoader } from '@/components/feedback/cat-loader';
 import {
   Tooltip,
   TooltipContent,
@@ -106,12 +109,7 @@ export default function TeacherDashboard() {
   }, [summaries]);
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Spinner className="h-8 w-8 text-primary animate-spin" />
-        <span className="ml-3 text-muted-foreground text-sm">Memuat dasbor guru...</span>
-      </div>
-    );
+    return <CatLoader label="Memuat dasbor guru..." fullScreen />;
   }
 
   if (!teacher) {
@@ -133,14 +131,7 @@ export default function TeacherDashboard() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <h2 className="text-2xl font-bold tracking-tight text-foreground">
-          Dasbor Monitoring Guru
-        </h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          Selamat datang, {teacher.fullName} | Jurusan: {teacher.departmentName}
-        </p>
-      </div>
+      <PageHeader title="Dasbor Monitoring Guru" description={`Selamat datang, ${teacher.fullName} | Jurusan: ${teacher.departmentName}`} kicker="Monitoring" />
 
       {/* STATS LAMA ABSENSI (DI ATAS) */}
       <Card className="border border-border shadow-sm">
@@ -294,7 +285,7 @@ export default function TeacherDashboard() {
                                   "ml-2 text-[9px] font-semibold capitalize px-1.5 py-0.5",
                                   entry.status === 'present' && "bg-green-50 text-green-700 dark:bg-green-950/20 dark:text-green-400",
                                   entry.status === 'leave' && "bg-amber-50 text-amber-600 dark:bg-amber-950/20 dark:text-amber-400",
-                                  entry.status === 'sick' && "bg-primary/5 text-primary dark:bg-primary/15/20 dark:text-primary"
+                                  entry.status === 'sick' && "bg-primary/5 text-primary dark:bg-primary/15 dark:text-primary"
                                 )}>
                                   {entry.status === 'present' && 'Hadir'}
                                   {entry.status === 'leave' && 'Izin'}

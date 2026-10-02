@@ -15,6 +15,9 @@ import {
   SelectValue 
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
+import { CatLoader } from '@/components/feedback/cat-loader';
+import { PageHeader } from '@/components/dashboard/page-header';
+import { IconTile } from '@/components/icons/brand-icon';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
   Dialog,
@@ -204,12 +207,7 @@ export default function PKLPeriodsPage() {
   };
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Spinner className="h-8 w-8 text-primary animate-spin" />
-        <span className="ml-3 text-muted-foreground text-sm">Memuat kelola periode...</span>
-      </div>
-    );
+    return <CatLoader label="Memuat kelola periode..." fullScreen />;
   }
 
   if (!teacher) return null;
@@ -217,25 +215,28 @@ export default function PKLPeriodsPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <Calendar className="h-5 w-5 text-primary" />
-            Kelola Periode PKL Siswa
-          </h2>
-          <p className="text-xs text-muted-foreground mt-0.5">Tugaskan siswa bimbingan Anda ke instansi magang beserta rentang tanggalnya</p>
-        </div>
-        <Button onClick={handleOpenAddModal} className="bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer text-xs h-9">
-          <Plus className="h-4 w-4 mr-1.5" /> Tambah Penugasan
-        </Button>
-      </div>
+      <PageHeader
+        title="Kelola Periode PKL Siswa"
+        description="Tugaskan siswa bimbingan Anda ke instansi magang beserta rentang tanggalnya"
+        kicker="Penempatan"
+        icon={
+          <IconTile tone="brand">
+            <Calendar className="h-5 w-5" />
+          </IconTile>
+        }
+        actions={
+          <Button onClick={handleOpenAddModal} className="cursor-pointer text-xs h-9 rounded-xl font-bold">
+            <Plus className="h-4 w-4 mr-1.5" /> Tambah Penugasan
+          </Button>
+        }
+      />
 
       {/* Table Card */}
       <Card className="border border-border shadow-md">
         <CardContent className="p-0">
           {assignments.length > 0 ? (
             <Table>
-              <TableHeader className="bg-muted/40/50">
+              <TableHeader className="bg-muted/50">
                 <TableRow>
                   <TableHead className="font-semibold text-xs py-3.5 pl-6">Nama Siswa</TableHead>
                   <TableHead className="font-semibold text-xs py-3.5">NIS & Kelas</TableHead>

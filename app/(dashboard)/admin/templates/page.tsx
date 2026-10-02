@@ -17,6 +17,9 @@ import {
   SelectValue 
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
+import { CatLoader } from '@/components/feedback/cat-loader';
+import { PageHeader } from '@/components/dashboard/page-header';
+import { IconTile } from '@/components/icons/brand-icon';
 import { toast } from 'sonner';
 import { 
   getTeacherByUserId, 
@@ -265,12 +268,7 @@ export default function JournalTemplatesPage() {
   };
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Spinner className="h-8 w-8 text-primary animate-spin" />
-        <span className="ml-3 text-muted-foreground text-sm">Menyiapkan form builder...</span>
-      </div>
-    );
+    return <CatLoader label="Menyiapkan form builder..." fullScreen />;
   }
 
   // Jika guru belum mendampingi lokasi mana pun
@@ -300,35 +298,36 @@ export default function JournalTemplatesPage() {
       
       {/* Form Builder Section */}
       <div className="lg:col-span-2 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-              <BookOpen className="h-5 w-5 text-primary" />
-              Rancang Template Jurnal
-            </h2>
-            <p className="text-xs text-muted-foreground mt-0.5">Buat kuesioner pengisian harian siswa bimbingan sesuai lokasi PKL</p>
-          </div>
-
-          {/* Lokasi PKL Dampingan Selection Dropdown */}
-          <div className="flex items-center gap-2 bg-white dark:bg-card p-2 rounded-lg border border-border shadow-sm min-w-[200px]">
-            <MapPin className="h-4 w-4 text-primary shrink-0" />
-            <div className="flex-1">
-              <Label className="text-[10px] uppercase font-bold text-muted-foreground">Lokasi PKL</Label>
-              <UISelect value={selectedLocationId} onValueChange={handleLocationChange}>
-                <SelectTrigger className="h-8 border-none p-0 focus:ring-0 text-xs font-semibold shadow-none bg-transparent">
-                  <SelectValue placeholder="Pilih Lokasi PKL" />
-                </SelectTrigger>
-                <SelectContent>
-                  {locations.map(loc => (
-                    <SelectItem key={loc.id} value={loc.id} className="text-xs">
-                      {loc.name} ({loc.type === 'onsite' ? 'Onsite' : 'Remote'})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </UISelect>
+        <PageHeader
+          title="Rancang Template Jurnal"
+          description="Buat kuesioner pengisian harian siswa bimbingan sesuai lokasi PKL"
+          kicker="Formulir"
+          icon={
+            <IconTile tone="brand">
+              <BookOpen className="h-5 w-5" />
+            </IconTile>
+          }
+          actions={
+            <div className="flex items-center gap-2 bg-card p-2 rounded-xl border border-border shadow-sm min-w-[200px]">
+              <MapPin className="h-4 w-4 text-primary shrink-0" />
+              <div className="flex-1">
+                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Lokasi PKL</Label>
+                <UISelect value={selectedLocationId} onValueChange={handleLocationChange}>
+                  <SelectTrigger className="h-8 border-none p-0 focus:ring-0 text-xs font-semibold shadow-none bg-transparent">
+                    <SelectValue placeholder="Pilih Lokasi PKL" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {locations.map(loc => (
+                      <SelectItem key={loc.id} value={loc.id} className="text-xs">
+                        {loc.name} ({loc.type === 'onsite' ? 'Onsite' : 'Remote'})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </UISelect>
+              </div>
             </div>
-          </div>
-        </div>
+          }
+        />
 
         <Card className="border border-border shadow-md">
           <CardContent className="pt-6 relative">
@@ -588,7 +587,7 @@ export default function JournalTemplatesPage() {
                 <CardContent className="p-4 pt-0 text-xs text-muted-foreground dark:text-muted-foreground space-y-3">
                   
                   {/* Bagian Badge Lokasi */}
-                  <div className="flex items-center gap-1 text-[10px] bg-primary/5 dark:bg-primary/15/40 text-primary p-1.5 rounded-md border border-blue-100 dark:border-blue-900/50">
+                  <div className="flex items-center gap-1 text-[10px] bg-primary/5 dark:bg-primary/40 text-primary p-1.5 rounded-md border border-blue-100 dark:border-blue-900/50">
                     <MapPin className="h-3 w-3 shrink-0" />
                     <span className="font-semibold truncate">{t.locationName}</span>
                   </div>

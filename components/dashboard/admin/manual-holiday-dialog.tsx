@@ -241,7 +241,7 @@ export function MassAttendanceDialog({
               />
             </div>
 
-            <div className="border rounded-md max-h-[250px] overflow-y-auto mt-2 bg-muted/40/50 dark:bg-card/50">
+            <div className="border rounded-md max-h-[250px] overflow-y-auto mt-2 bg-muted/50 dark:bg-card/50">
               {filteredStudents.length === 0 ? (
                 <p className="text-sm text-center text-muted-foreground py-6">
                   {searchQuery ? 'Siswa tidak ditemukan' : 'Tidak ada siswa yang tersedia'}

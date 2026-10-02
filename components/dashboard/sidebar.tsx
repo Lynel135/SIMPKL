@@ -12,6 +12,7 @@ import {
   Calendar,
   CalendarDays,
   GraduationCap,
+  Trophy,
   Map,
   User,
   Key,
@@ -35,6 +36,7 @@ interface NavItem {
 const navItems: NavItem[] = [
   { label: 'Dashboard', href: '/student', icon: <LayoutGrid className="h-4 w-4" />, roles: ['student'], group: 'student' },
   { label: 'Isi Jurnal', href: '/student/journal/new', icon: <FileText className="h-4 w-4" />, roles: ['student'], group: 'student' },
+  { label: 'Reward & Lencana', href: '/student/rewards', icon: <Trophy className="h-4 w-4" />, roles: ['student'], group: 'student' },
 
   { label: 'Dashboard Guru', href: '/admin', icon: <LayoutGrid className="h-4 w-4" />, roles: ['admin'], group: 'guru' },
   { label: 'Template Jurnal', href: '/admin/templates', icon: <BookOpen className="h-4 w-4" />, roles: ['admin'], group: 'guru' },

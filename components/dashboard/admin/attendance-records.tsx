@@ -24,6 +24,7 @@ import { STATUS_COLORS, CHECK_IN_STATUS_LABEL, CHECK_OUT_STATUS_LABEL } from '@/
 import { Search, Camera, Users, CheckCircle2, Clock, AlertTriangle, FileText } from 'lucide-react';
 import { Attendance, User } from '@/lib/types';
 import { Spinner } from '@/components/ui/spinner';
+import { CatLoader } from '@/components/feedback/cat-loader';
 import {
   Dialog,
   DialogContent,
@@ -385,7 +386,7 @@ export function AttendanceRecords() {
           {/* Recap Cards */}
           {!isLoading && (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-6">
-              <Card className="p-4 bg-primary/5/50 dark:bg-primary/15/20 border-blue-100 dark:border-blue-900/50 flex items-center gap-3">
+              <Card className="p-4 bg-primary/5 dark:bg-primary/15 border-blue-100 dark:border-blue-900/50 flex items-center gap-3">
                 <div className="p-2 bg-primary/10 dark:bg-blue-900/50 rounded-lg text-primary">
                   <Users className="h-5 w-5" />
                 </div>
@@ -502,7 +503,7 @@ export function AttendanceRecords() {
 
         {/* Action Bulk Edit (Khusus Super Admin) */}
         {isSuperAdmin && selectedIds.length > 0 && (
-          <div className="flex items-center justify-between p-3 bg-primary/5/50 dark:bg-primary/15/20 border border-blue-100 dark:border-blue-900/50 rounded-lg mb-4 animate-in fade-in">
+          <div className="flex items-center justify-between p-3 bg-primary/5 dark:bg-primary/15 border border-blue-100 dark:border-blue-900/50 rounded-lg mb-4 animate-in fade-in">
             <span className="text-sm text-blue-800 dark:text-blue-300 font-medium">
               {selectedIds.length} baris absensi terpilih
             </span>
@@ -523,7 +524,7 @@ export function AttendanceRecords() {
 
         {/* Table */}
         {isLoading ? (
-          <div className="flex justify-center p-8"><Spinner /></div>
+          <div className="flex justify-center p-8"><CatLoader size="sm" label="Memuat data..." /></div>
         ) : filteredRecords.length === 0 ? (
           <p className="text-sm text-muted-foreground text-center py-8">Tidak ada catatan absensi</p>
         ) : (
@@ -569,7 +570,7 @@ export function AttendanceRecords() {
                   const canEdit = record.status !== 'absent' && record.checkInTime;
 
                   return (
-                    <tr key={record.id} className="border-b border-border hover:bg-muted/60/30 transition-colors">
+                    <tr key={record.id} className="border-b border-border hover:bg-muted/60 transition-colors">
                       {isSuperAdmin && (
                         <td className="py-3 px-4">
                           {canEdit ? (

@@ -8,6 +8,7 @@ import { LocationForm } from './location-form';
 import { Location } from '@/lib/types';
 import { Edit, Trash2, Plus, MapPin } from 'lucide-react';
 import { Spinner } from '@/components/ui/spinner';
+import { CatLoader } from '@/components/feedback/cat-loader';
 
 export function LocationsTable() {
   const [locations, setLocations] = useState<Location[]>([]);
@@ -74,7 +75,7 @@ export function LocationsTable() {
         </div>
 
         {isLoading ? (
-          <div className="flex justify-center p-8"><Spinner /></div>
+          <div className="flex justify-center p-8"><CatLoader size="sm" label="Memuat lokasi..." /></div>
         ) : locations.length === 0 ? (
           <p className="text-sm text-muted-foreground text-center py-8">Belum ada lokasi</p>
         ) : (

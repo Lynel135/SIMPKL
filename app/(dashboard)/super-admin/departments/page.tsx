@@ -2,10 +2,13 @@
 
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { PageHeader } from '@/components/dashboard/page-header';
+import { IconTile } from '@/components/icons/brand-icon';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { CatLoader } from '@/components/feedback/cat-loader';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
   Dialog,
@@ -101,34 +104,18 @@ export default function DepartmentsCRUDPage() {
   };
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Spinner className="h-8 w-8 text-primary animate-spin" />
-        <span className="ml-3 text-muted-foreground text-sm">Memuat kelola jurusan...</span>
-      </div>
-    );
+    return <CatLoader label="Memuat kelola jurusan..." fullScreen />;
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <GraduationCap className="h-5 w-5 text-primary" />
-            Kelola Jurusan / Departemen
-          </h2>
-          <p className="text-xs text-muted-foreground mt-0.5">Daftarkan dan sunting bidang kejuruan yang ada di sekolah</p>
-        </div>
-        <Button onClick={handleOpenAdd} className="bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer text-xs h-9">
-          <Plus className="h-4 w-4 mr-1.5" /> Tambah Jurusan
-        </Button>
-      </div>
+      <PageHeader title="Kelola Jurusan / Departemen" description="Daftarkan dan sunting bidang kejuruan yang ada di sekolah" kicker="Akademik" icon={<IconTile tone="info"><GraduationCap className="h-5 w-5" /></IconTile>} actions={<Button onClick={handleOpenAdd} className="cursor-pointer text-xs h-9 rounded-xl font-bold"><Plus className="h-4 w-4 mr-1.5" /> Tambah Jurusan</Button>} />
 
       <Card className="border border-border shadow-md">
         <CardContent className="p-0">
           {departments.length > 0 ? (
             <Table>
-              <TableHeader className="bg-muted/40/50">
+              <TableHeader className="bg-muted/50">
                 <TableRow>
                   <TableHead className="font-semibold text-xs py-3.5 pl-6">Nama Jurusan</TableHead>
                   <TableHead className="font-semibold text-xs py-3.5">Tanggal Dibuat</TableHead>

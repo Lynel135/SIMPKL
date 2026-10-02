@@ -19,6 +19,7 @@ import {
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Spinner } from '@/components/ui/spinner';
+import { CatLoader } from '@/components/feedback/cat-loader';
 import { toast } from 'sonner';
 import { 
   getStudentByUserId, 
@@ -326,12 +327,7 @@ export default function NewJournalPage() {
 
   // Loading Screen
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Spinner className="h-8 w-8 text-primary animate-spin" />
-        <span className="ml-3 text-muted-foreground text-sm">Menyiapkan form jurnal...</span>
-      </div>
-    );
+    return <CatLoader label="Menyiapkan form jurnal..." fullScreen />;
   }
 
   // Jika tidak valid mengisi
@@ -539,7 +535,7 @@ export default function NewJournalPage() {
 
                     {/* Render File Upload */}
                     {field.fieldType === 'File Upload' && (
-                      <div className="border border-border rounded-xl p-4 space-y-3 bg-muted/40/30 dark:bg-background/10">
+                      <div className="border border-border rounded-xl p-4 space-y-3 bg-muted/30 dark:bg-background/20">
                         {answers[field.id] ? (
                           <div className="flex items-center justify-between gap-3 text-xs bg-emerald-50 dark:bg-emerald-950/20 p-2.5 rounded-lg border border-emerald-200 dark:border-emerald-900">
                             <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">

@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Spinner } from '@/components/ui/spinner';
+import { CatLoader } from '@/components/feedback/cat-loader';
 import { toast } from 'sonner';
 import { getJournalEntryById } from '@/lib/api-monitoring';
 import { formatDateIndonesian } from '@/lib/helpers';
@@ -51,12 +52,7 @@ export default function JournalDetailPage() {
   }, [entryId, user, router]);
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Spinner className="h-8 w-8 text-primary animate-spin" />
-        <span className="ml-3 text-muted-foreground text-sm">Memuat detail jurnal...</span>
-      </div>
-    );
+    return <CatLoader label="Memuat detail jurnal..." fullScreen />;
   }
 
   if (!entry) return null;
@@ -129,7 +125,7 @@ export default function JournalDetailPage() {
                 <div className="space-y-1.5">
                   <span className="text-xs font-semibold uppercase text-muted-foreground">Lampiran Bukti</span>
                   {/* Cek apakah file berupa gambar atau PDF */}
-                  <div className="border border-border rounded-xl p-4 bg-muted/40/20">
+                  <div className="border border-border rounded-xl p-4 bg-muted/20">
                     <div className="flex items-center justify-between gap-4">
                       <div className="flex items-center gap-2 text-xs text-muted-foreground">
                         <FileText className="h-4 w-4" />
@@ -188,7 +184,7 @@ export default function JournalDetailPage() {
                       </label>
                       
                       {isFile && ans.value ? (
-                        <div className="mt-2 border border-border dark:border-border rounded-xl p-3 bg-muted/40/30 flex items-center justify-between">
+                        <div className="mt-2 border border-border dark:border-border rounded-xl p-3 bg-muted/30 flex items-center justify-between">
                           <div className="flex items-center gap-2 text-sm text-muted-foreground dark:text-muted-foreground">
                             {ans.value.match(/\.(jpeg|jpg|gif|png|webp)/i) ? <ImageIcon className="h-4 w-4" /> : <FileText className="h-4 w-4" />}
                             <span className="truncate max-w-sm">Berkas Terunggah</span>

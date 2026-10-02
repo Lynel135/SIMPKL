@@ -3,10 +3,13 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { PageHeader } from '@/components/dashboard/page-header';
+import { IconTile } from '@/components/icons/brand-icon';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Spinner } from '@/components/ui/spinner';
+import { CatLoader } from '@/components/feedback/cat-loader';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
   Tooltip,
@@ -150,12 +153,7 @@ export default function StudentMonitoringPage() {
   };
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Spinner className="h-8 w-8 text-primary animate-spin" />
-        <span className="ml-3 text-muted-foreground text-sm">Memuat pemantauan siswa...</span>
-      </div>
-    );
+    return <CatLoader label="Memuat pemantauan siswa..." fullScreen />;
   }
 
   return (
@@ -174,19 +172,13 @@ export default function StudentMonitoringPage() {
       {/* JIKA SISWA BELUM DIPILIH: TAMPILKAN DAFTAR SISWA */}
       {!selectedStudentId ? (
         <div className="space-y-6 animate-in fade-in duration-300">
-          <div>
-            <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-              <Users className="h-5 w-5 text-primary" />
-              Monitoring Siswa PKL
-            </h2>
-            <p className="text-xs text-muted-foreground mt-0.5">Pantau keaktifan jurnal dan kehadiran harian siswa bimbingan Anda</p>
-          </div>
+          <PageHeader title="Monitoring Siswa PKL" description="Pantau keaktifan jurnal dan kehadiran harian siswa bimbingan Anda" kicker="Evaluasi" icon={<IconTile tone="brand"><Users className="h-5 w-5" /></IconTile>} />
 
           <Card className="border border-border shadow-md">
             <CardContent className="p-0">
               {summaries.length > 0 ? (
                 <Table>
-                  <TableHeader className="bg-muted/40/50">
+                  <TableHeader className="bg-muted/50">
                     <TableRow>
                       <TableHead className="font-semibold text-xs py-3.5 pl-6">Nama Siswa</TableHead>
                       <TableHead className="font-semibold text-xs py-3.5">NIS & Kelas</TableHead>
@@ -250,12 +242,21 @@ export default function StudentMonitoringPage() {
         /* DETAIL MONITORING SISWA */
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
           {selectedStudent && (
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 bg-gradient-to-br from-teal-900 to-teal-950 dark:from-teal-950 dark:to-teal-950 border border-border rounded-2xl text-white shadow-md">
-              <div className="space-y-2">
-                <span className="bg-primary text-primary-foreground/30 text-primary border border-blue-600/50 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide">
+            <div className="relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-2xl border border-primary/25 bg-gradient-to-br from-teal-50 via-teal-100/60 to-teal-50 shadow-md ring-1 ring-black/5 dark:from-[#0B2826] dark:via-[#0E3330] dark:to-[#0B2826] dark:ring-white/10">
+              {/* subtle dot pattern for character */}
+              <div
+                className="pointer-events-none absolute inset-0 opacity-30 dark:opacity-20"
+                style={{
+                  backgroundImage: 'radial-gradient(rgba(13,148,136,0.25) 1px, transparent 1px)',
+                  backgroundSize: '18px 18px',
+                }}
+                aria-hidden="true"
+              />
+              <div className="relative space-y-2">
+                <span className="inline-flex bg-primary/10 text-primary border border-primary/25 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide">
                   Detail Monitoring Siswa
                 </span>
-                <h2 className="text-xl md:text-2xl font-extrabold">{selectedStudent.fullName}</h2>
+                <h2 className="text-xl md:text-2xl font-extrabold tracking-tight text-foreground">{selectedStudent.fullName}</h2>
                 <p className="text-xs text-muted-foreground">
                   NIS: {selectedStudent.nis} | Kelas: {selectedStudent.class} | Instansi: {selectedStudent.companyName}
                 </p>
@@ -265,19 +266,19 @@ export default function StudentMonitoringPage() {
                 </p>
               </div>
 
-              <div className="flex items-center gap-2 pt-2 md:pt-0">
+              <div className="relative flex items-center gap-2 pt-2 md:pt-0">
                 <Button 
                   onClick={() => handleExportExcel(selectedStudent)}
                   disabled={isExporting}
                   variant="outline" 
-                  className="bg-white/5 hover:bg-white/10 text-white border-white/10 cursor-pointer text-xs h-9"
+                  className="bg-card hover:bg-muted text-foreground border-border cursor-pointer text-xs h-9 rounded-xl"
                 >
                   <FileDown className="h-4 w-4 mr-1.5" /> Excel
                 </Button>
                 <Button 
                   onClick={() => handleExportPDF(selectedStudent)}
                   disabled={isExporting}
-                  className="bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer text-xs h-9"
+                  className="cursor-pointer text-xs h-9 rounded-xl font-bold"
                 >
                   <Printer className="h-4 w-4 mr-1.5" /> Cetak PDF
                 </Button>
@@ -335,7 +336,7 @@ export default function StudentMonitoringPage() {
                   </div>
                 </CardHeader>
                 <CardContent className="flex items-center justify-center h-[120px]">
-                  <div className="border border-border p-3 rounded-xl bg-muted/40/50 dark:bg-background/10 w-full">
+                  <div className="border border-border p-3 rounded-xl bg-muted/50 dark:bg-background/20 w-full">
                     {heatmapColumns.length > 0 ? (
                       <div className="flex gap-0.5 overflow-x-auto pb-2">
                         {heatmapColumns.map((week, weekIdx) => (
@@ -483,7 +484,7 @@ export default function StudentMonitoringPage() {
                   </div>
                 ) : studentEntries.length > 0 ? (
                   <Table>
-                    <TableHeader className="bg-muted/40/50 dark:bg-muted">
+                    <TableHeader className="bg-muted/50 dark:bg-muted">
                       <TableRow>
                         <TableHead className="font-semibold text-xs py-3 pl-6">Tanggal</TableHead>
                         <TableHead className="font-semibold text-xs py-3">Status</TableHead>

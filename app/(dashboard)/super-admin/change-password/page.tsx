@@ -3,11 +3,14 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { PageHeader } from '@/components/dashboard/page-header';
+import { IconTile } from '@/components/icons/brand-icon';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Spinner } from '@/components/ui/spinner';
+import { CatLoader } from '@/components/feedback/cat-loader';
 import { getAllUsers } from '@/lib/api';
 import { changeUserPasswordByAdmin } from '@/app/actions/auth';
 import { toast } from 'sonner';
@@ -78,9 +81,7 @@ export default function SuperAdminChangePasswordPage() {
 
   if (isLoading || !user || user.role !== 'super_admin') {
     return (
-      <div className="flex h-[50vh] items-center justify-center">
-        <Spinner className="h-8 w-8 text-primary" />
-      </div>
+      <CatLoader label="Memuat..." fullScreen />
     );
   }
 
@@ -143,19 +144,13 @@ export default function SuperAdminChangePasswordPage() {
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
-      <div>
-        <h2 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-          <Key className="h-6 w-6 text-primary" />
-          Kelola Password Pengguna
-        </h2>
-        <p className="text-sm text-muted-foreground mt-1">Ganti password akun Siswa, Guru Pembimbing, or Admin lainnya</p>
-      </div>
+      <PageHeader title="Kelola Password Pengguna" description="Ganti password akun Siswa, Guru Pembimbing, atau Admin lainnya" kicker="Keamanan" icon={<IconTile tone="brand"><Key className="h-5 w-5" /></IconTile>} />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         
         {/* User Selection Card */}
         <div className="md:col-span-1 space-y-4">
-          <Card className="border border-border shadow-md h-[450px] flex flex-col">
+          <Card className="border border-border shadow-md rounded-2xl min-h-[340px] lg:h-[520px] flex flex-col">
             <CardHeader className="pb-3 border-b">
               <CardTitle className="text-sm font-bold">Pilih Pengguna</CardTitle>
               <CardDescription>Cari akun yang ingin diubah</CardDescription>
@@ -171,7 +166,7 @@ export default function SuperAdminChangePasswordPage() {
             </CardHeader>
             <CardContent className="flex-1 overflow-y-auto p-0 scrollbar-thin">
               {isLoadingUsers ? (
-                <div className="flex justify-center p-8"><Spinner className="h-5 w-5" /></div>
+                <div className="flex justify-center p-8"><CatLoader size="sm" label="Memuat..." /></div>
               ) : filteredUsers.length === 0 ? (
                 <p className="text-xs text-muted-foreground dark:text-muted-foreground text-center py-8">Pengguna tidak ditemukan</p>
               ) : (
@@ -185,7 +180,7 @@ export default function SuperAdminChangePasswordPage() {
                         setSuccessMsg(null);
                       }}
                       className={`w-full text-left p-3 hover:bg-muted/60 transition-colors flex flex-col gap-0.5 ${
-                        selectedUser?.id === u.id ? 'bg-primary/5/50 dark:bg-blue-900/10 border-l-4 border-primary' : ''
+                        selectedUser?.id === u.id ? 'bg-primary/5 dark:bg-blue-900/10 border-l-4 border-primary' : ''
                       }`}
                     >
                       <span className="font-semibold text-xs text-foreground dark:text-foreground truncate">{u.fullName}</span>
@@ -195,7 +190,7 @@ export default function SuperAdminChangePasswordPage() {
                           {getRoleLabel(u.role)}
                         </span>
                         {u.role === 'student' && u.class && (
-                          <span className="text-[9px] bg-primary/5/10 text-primary px-1.5 py-0.5 rounded">
+                          <span className="text-[9px] bg-primary/10 text-primary px-1.5 py-0.5 rounded">
                             {u.class}
                           </span>
                         )}
@@ -210,7 +205,7 @@ export default function SuperAdminChangePasswordPage() {
 
         {/* Change Password Form */}
         <div className="md:col-span-2">
-          <Card className="border border-border shadow-md h-[450px]">
+          <Card className="border border-border shadow-md rounded-2xl min-h-[340px] lg:h-[520px]">
             <CardHeader>
               <CardTitle className="text-sm font-bold flex items-center gap-2">
                 <Shield className="h-4 w-4 text-primary" />
@@ -291,7 +286,7 @@ export default function SuperAdminChangePasswordPage() {
                   </Button>
                 </form>
               ) : (
-                <div className="h-[250px] flex flex-col items-center justify-center border border-dashed rounded-lg p-6 bg-muted/40/50 dark:bg-card/10">
+                <div className="h-[250px] flex flex-col items-center justify-center border border-dashed rounded-lg p-6 bg-muted/50 dark:bg-card/10">
                   <Key className="h-10 w-10 text-muted-foreground/70 mb-2 animate-bounce" />
                   <p className="text-sm font-medium text-muted-foreground">Belum ada pengguna terpilih</p>
                   <p className="text-xs text-muted-foreground mt-1">Pilih salah satu user di sebelah kiri untuk memulai penggantian password.</p>

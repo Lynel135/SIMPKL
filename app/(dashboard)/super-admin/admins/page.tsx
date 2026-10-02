@@ -8,6 +8,7 @@ import { Plus, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { User } from '@/lib/types';
 import { Spinner } from '@/components/ui/spinner';
+import { CatLoader } from '@/components/feedback/cat-loader';
 import { AdminForm } from '@/components/dashboard/super-admin/admin-form';
 import { PageHeader } from '@/components/dashboard/page-header';
 import { TableShell } from '@/components/dashboard/table-shell';
@@ -47,9 +48,7 @@ export default function AdminsPage() {
 
       <TableShell title="Daftar Admin Sistem">
         {isLoading ? (
-          <div className="flex justify-center p-12">
-            <Spinner className="h-8 w-8 text-primary" />
-          </div>
+          <div className="flex justify-center p-12"><CatLoader size="sm" label="Memuat admin..." /></div>
         ) : admins.length === 0 ? (
           <p className="text-sm text-muted-foreground text-center py-12">
             Tidak ada admin yang terdaftar.

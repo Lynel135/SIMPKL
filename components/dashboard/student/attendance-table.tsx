@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Attendance } from '@/lib/types';
 import { useEffect, useState } from 'react';
 import { Spinner } from '@/components/ui/spinner';
+import { CatLoader } from '@/components/feedback/cat-loader';
 
 export function AttendanceTable() {
   const { user } = useAuth();
@@ -32,7 +33,7 @@ export function AttendanceTable() {
       <div className="p-6">
         <h2 className="text-lg font-semibold text-foreground mb-4">Absensi Hari Ini</h2>
         {isLoading ? (
-          <div className="flex justify-center p-4"><Spinner /></div>
+          <div className="flex justify-center p-6"><CatLoader size="sm" label="Memuat absensi..." /></div>
         ) : (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">

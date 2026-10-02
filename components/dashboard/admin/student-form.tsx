@@ -267,7 +267,7 @@ export function StudentForm({ isOpen, onClose, onSuccess, student }: StudentForm
 
           {/* Custom Working Hours */}
           {!isFlexible && (
-            <div className="grid grid-cols-2 gap-3 border border-border dark:border-border rounded-lg p-3 bg-muted/40/50 dark:bg-card/25">
+            <div className="grid grid-cols-2 gap-3 border border-border dark:border-border rounded-lg p-3 bg-muted/50 dark:bg-card/25">
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-muted-foreground">Jam Masuk Kustom</label>
                 <Input

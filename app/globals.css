@@ -161,3 +161,29 @@
   scrollbar-width: thin;
   scrollbar-color: oklch(0.56 0.13 172 / 0.25) transparent;
 }
+
+/* Cat sleeping loader animations (from styled-components example) */
+@keyframes cat-tail {
+  0% { transform: rotateZ(60deg); }
+  50% { transform: rotateZ(0deg); }
+  100% { transform: rotateZ(-20deg); }
+}
+
+@keyframes cat-zzz {
+  0% { opacity: 0; transform: translateY(0) scale(0.85); }
+  50% { opacity: 1; transform: translateY(-6px) scale(1); }
+  100% { opacity: 0; transform: translateY(-14px) scale(1.1); }
+}
+
+.animate-cat-tail {
+  transform-origin: top;
+  animation: cat-tail 0.5s ease-in infinite alternate-reverse;
+}
+
+.animate-cat-zzz {
+  animation: cat-zzz 2s linear infinite;
+}
+
+.animate-cat-bigzzz {
+  animation: cat-zzz 2.3s linear infinite;
+}

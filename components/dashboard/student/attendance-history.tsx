@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Attendance } from '@/lib/types';
 import { useEffect, useState, useCallback } from 'react';
 import { Spinner } from '@/components/ui/spinner';
+import { CatLoader } from '@/components/feedback/cat-loader';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
@@ -99,7 +100,7 @@ export function AttendanceHistory() {
       <div className="p-6">
         <h2 className="text-lg font-semibold text-foreground mb-4">Riwayat Absensi</h2>
         {isLoading ? (
-          <div className="flex justify-center py-8"><Spinner /></div>
+          <div className="flex justify-center py-8"><CatLoader size="sm" label="Memuat riwayat..." /></div>
         ) : history.length === 0 ? (
           <p className="text-sm text-muted-foreground text-center py-8">Belum ada riwayat absensi</p>
         ) : (

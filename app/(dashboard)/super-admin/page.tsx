@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Spinner } from '@/components/ui/spinner';
+import { CatLoader } from '@/components/feedback/cat-loader';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { getSuperAdminDashboardStats, SuperAdminStats } from '@/lib/api-monitoring';
 import { cn } from '@/lib/utils';
@@ -16,6 +17,8 @@ import { PageHeader } from '@/components/dashboard/page-header';
 import { StatCard } from '@/components/dashboard/stat-card';
 import { TableShell } from '@/components/dashboard/table-shell';
 import { IconTile } from '@/components/icons/brand-icon';
+import { motion } from 'framer-motion';
+import { staggerContainer } from '@/lib/animations';
 
 export default function SuperAdminDashboard() {
   const [stats, setStats] = useState<SuperAdminStats | null>(null);
@@ -44,12 +47,7 @@ export default function SuperAdminDashboard() {
   }, []);
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Spinner className="h-8 w-8 text-primary animate-spin" />
-        <span className="ml-3 text-muted-foreground text-sm">Memuat dasbor super admin...</span>
-      </div>
-    );
+    return <CatLoader label="Memuat dasbor super admin..." fullScreen />;
   }
 
   if (!stats) return null;
@@ -62,49 +60,41 @@ export default function SuperAdminDashboard() {
         kicker="Manajemen Sekolah"
       />
 
-      {/* Grid responsif: 2 kolom di mobile, 3 di tablet, 4 di desktop */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
+      {/* Grid responsif dengan hierarki: kartu pengguna lebih dominan */}
+      <motion.div
+        initial="hidden"
+        animate="visible"
+        variants={staggerContainer(0.08)}
+        className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4"
+      >
         <StatCard
           label="Total Pengguna"
           value={totalUsers}
+          accent="brand"
+          hero
+          className="col-span-2 sm:col-span-1 lg:col-span-2"
           icon={
-            <IconTile tone="brand">
-              <Users className="h-5 w-5" />
-            </IconTile>
-          }
-        />
-        <StatCard
-          label="Lokasi PKL"
-          value={totalLocations}
-          icon={
-            <IconTile tone="success">
-              <MapPin className="h-5 w-5" />
-            </IconTile>
-          }
-        />
-        <StatCard
-          label="Total Jurusan"
-          value={stats.departmentCount}
-          icon={
-            <IconTile tone="info">
-              <GraduationCap className="h-5 w-5" />
-            </IconTile>
-          }
-        />
-        <StatCard
-          label="Guru Pembimbing"
-          value={stats.teacherCount}
-          icon={
-            <IconTile tone="brand">
-              <Users className="h-5 w-5" />
+            <IconTile tone="brand" size="lg">
+              <Users className="h-6 w-6" />
             </IconTile>
           }
         />
         <StatCard
           label="Siswa Magang"
           value={stats.studentCount}
+          accent="success"
           icon={
             <IconTile tone="success">
+              <Users className="h-5 w-5" />
+            </IconTile>
+          }
+        />
+        <StatCard
+          label="Guru Pembimbing"
+          value={stats.teacherCount}
+          accent="brand"
+          icon={
+            <IconTile tone="brand">
               <Users className="h-5 w-5" />
             </IconTile>
           }
@@ -112,6 +102,7 @@ export default function SuperAdminDashboard() {
         <StatCard
           label="Jurnal Masuk"
           value={stats.entryCount}
+          accent="brand"
           icon={
             <IconTile tone="brand">
               <FileSpreadsheet className="h-5 w-5" />
@@ -119,15 +110,36 @@ export default function SuperAdminDashboard() {
           }
         />
         <StatCard
+          label="Lokasi PKL"
+          value={totalLocations}
+          accent="info"
+          icon={
+            <IconTile tone="info">
+              <MapPin className="h-5 w-5" />
+            </IconTile>
+          }
+        />
+        <StatCard
+          label="Total Jurusan"
+          value={stats.departmentCount}
+          accent="info"
+          icon={
+            <IconTile tone="info">
+              <GraduationCap className="h-5 w-5" />
+            </IconTile>
+          }
+        />
+        <StatCard
           label="Kalender Libur"
           value={stats.eventCount}
+          accent="warning"
           icon={
             <IconTile tone="warning">
               <CalendarDays className="h-5 w-5" />
             </IconTile>
           }
         />
-      </div>
+      </motion.div>
 
       {/* Lintas Jurusan Table */}
       <TableShell

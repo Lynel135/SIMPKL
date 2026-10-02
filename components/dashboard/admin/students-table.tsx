@@ -15,6 +15,7 @@ import {
 import { Search, Plus, ScanFace, Pencil, Calendar } from 'lucide-react';
 import { User, Location } from '@/lib/types';
 import { Spinner } from '@/components/ui/spinner';
+import { CatLoader } from '@/components/feedback/cat-loader';
 import { Button } from '@/components/ui/button';
 import { StudentForm } from './student-form';
 import { FaceRegistrationDialog } from './face-registration-dialog';
@@ -113,7 +114,7 @@ export function StudentsTable() {
 
         {/* Table */}
         {isLoading ? (
-          <div className="flex justify-center p-8"><Spinner /></div>
+          <div className="flex justify-center p-8"><CatLoader size="sm" label="Memuat siswa..." /></div>
         ) : filteredStudents.length === 0 ? (
           <p className="text-sm text-muted-foreground text-center py-8">Tidak ada siswa ditemukan</p>
         ) : (

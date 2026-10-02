@@ -15,6 +15,8 @@ import { Location, User as AppUser } from '@/lib/types';
 import { Teacher } from '@/lib/types-monitoring';
 import { toast } from 'sonner';
 import { User, Mail, Shield, Key, AlertCircle, CheckCircle, GraduationCap, MapPin } from 'lucide-react';
+import { PageHeader } from '@/components/dashboard/page-header';
+import { IconTile } from '@/components/icons/brand-icon';
 
 export default function ProfilePage() {
   const { user, refreshUser } = useAuth();
@@ -111,20 +113,23 @@ export default function ProfilePage() {
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
-      <div>
-        <h2 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-          <User className="h-6 w-6 text-primary" />
-          Profil Saya
-        </h2>
-        <p className="text-sm text-muted-foreground mt-1">Kelola detail akun Anda dan perbarui password keamanan Anda</p>
-      </div>
+      <PageHeader
+        title="Profil Saya"
+        description="Kelola detail akun Anda dan perbarui password keamanan Anda"
+        kicker="Akun"
+        icon={
+          <IconTile tone="brand">
+            <User className="h-5 w-5" />
+          </IconTile>
+        }
+      />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         
         {/* Profile Card & Info */}
         <div className="md:col-span-2 space-y-6">
           <Card className="border border-border shadow-md">
-            <CardHeader className="bg-muted/40/50 dark:bg-card/50 border-b border-border pb-4">
+            <CardHeader className="bg-muted/50 dark:bg-card/50 border-b border-border pb-4">
               <div className="flex items-center gap-4">
                 <div className="h-16 w-16 rounded-full bg-primary/10 dark:bg-blue-900/50 flex items-center justify-center text-primary font-extrabold text-2xl border-2 border-primary">
                   {user.fullName.charAt(0).toUpperCase()}

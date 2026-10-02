@@ -4,6 +4,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { Sidebar } from '@/components/dashboard/sidebar';
 import { Header } from '@/components/dashboard/header';
 import { PageTransition } from '@/components/motion/page-transition';
+import { CatLoader } from '@/components/feedback/cat-loader';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
@@ -26,7 +27,7 @@ export default function DashboardLayout({
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-screen">
-        <div className="text-muted-foreground">Memuat...</div>
+        <CatLoader label="Memuat..." size="sm" />
       </div>
     );
   }
