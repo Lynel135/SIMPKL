@@ -4,7 +4,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { fadeUp, staggerContainer } from '@/lib/animations';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { FaIcon } from '@/components/icons/brand-icon';
-import { faFire, faLock, faCrown } from '@fortawesome/free-solid-svg-icons';
+import { faFire, faLock, faCrown, faGem } from '@fortawesome/free-solid-svg-icons';
 import { cn } from '@/lib/utils';
 import type { RewardState } from '@/lib/rewards';
 
@@ -16,9 +16,18 @@ export interface LeaderboardRow {
   rate: number;
 }
 
+export interface HallOfFameEntry {
+  studentId: string;
+  fullName: string;
+  className: string;
+  rate: number;
+  tier: 'epic' | 'legend';
+}
+
 export interface LeaderboardData {
   top: LeaderboardRow[];
   me: LeaderboardRow | null;
+  hallOfFame?: HallOfFameEntry[];
 }
 
 function XpRing({ pct, className }: { pct: number; className?: string }) {
@@ -86,7 +95,9 @@ export function RewardsPanel({ rewards, studentName, leaderboard, isLeaderboardL
                   <div className="flex items-center justify-between text-[11px] font-semibold text-muted-foreground">
                     <span>Progres tier</span>
                     <span>
-                      {nextTier ? `${tierProgress}% menuju ${nextTier.name}` : 'Tier tertinggi tercapai'}
+                      {nextTier
+                        ? `${tierProgress}% menuju ${nextTier.name}${rewards.xpToNextTier !== null ? ` · tinggal ${rewards.xpToNextTier} XP` : ''}`
+                        : 'Tier tertinggi tercapai'}
                     </span>
                   </div>
                   <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-background/60 border border-black/5 dark:border-white/10">
@@ -247,6 +258,68 @@ export function RewardsPanel({ rewards, studentName, leaderboard, isLeaderboardL
                   </div>
                 )}
               </>
+            )}
+          </CardContent>
+        </Card>
+      </motion.div>
+
+      {/* Hall of Fame — apresiasi murni dari sistem */}
+      <motion.div variants={fadeUp}>
+        <Card className="rounded-2xl border border-amber-400/30 bg-gradient-to-br from-amber-50 via-card to-card shadow-sm ring-1 ring-black/5 dark:from-amber-950/20 dark:via-card dark:to-card dark:ring-white/5">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-bold flex items-center gap-2">
+              <FaIcon icon={faCrown} size="sm" className="text-amber-500" />
+              Hall of Fame
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Siswa paling konsisten mengisi jurnal (tanpa hari libur) — Epic &ge;65% dan Legend &ge;85%
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {isLeaderboardLoading ? (
+              <div className="py-8 text-center text-xs text-muted-foreground">Memuat hall of fame...</div>
+            ) : !leaderboard?.hallOfFame || leaderboard.hallOfFame.length === 0 ? (
+              <div className="py-8 text-center text-xs text-muted-foreground">
+                Belum ada yang mencapai Epic. Jadilah yang pertama!
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {leaderboard.hallOfFame.map((entry) => {
+                  const isMe = leaderboard.me?.studentId === entry.studentId;
+                  const isLegend = entry.tier === 'legend';
+                  return (
+                    <div
+                      key={entry.studentId}
+                      className={cn(
+                        'flex items-center gap-3 rounded-xl border px-3 py-2.5',
+                        isLegend
+                          ? 'bg-amber-400/10 border-amber-400/40'
+                          : 'bg-violet-500/10 border-violet-500/30',
+                        isMe && 'ring-2 ring-primary/40',
+                      )}
+                    >
+                      <div
+                        className={cn(
+                          'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border',
+                          isLegend ? 'bg-amber-400/15 text-amber-500 border-amber-400/40' : 'bg-violet-500/15 text-violet-500 border-violet-500/30',
+                        )}
+                      >
+                        <FaIcon icon={isLegend ? faCrown : faGem} size="sm" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-bold text-foreground">
+                          {entry.fullName}
+                          {isMe && <span className="ml-1.5 text-[10px] font-bold text-primary">(Anda)</span>}
+                        </p>
+                        <p className="text-[10px] text-muted-foreground">
+                          {entry.className} &bull; <span className="font-semibold">{isLegend ? 'Legend' : 'Epic'}</span>
+                        </p>
+                      </div>
+                      <span className="text-sm font-extrabold text-foreground">{entry.rate}%</span>
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </CardContent>
         </Card>

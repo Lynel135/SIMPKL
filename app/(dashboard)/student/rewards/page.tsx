@@ -11,6 +11,7 @@ import { supabase } from '@/lib/supabase/client';
 import type { Student, PKLAssignment, HeatmapDay } from '@/lib/types-monitoring';
 import { useStudentRewards } from '@/hooks/use-student-rewards';
 import { RewardsPanel, type LeaderboardData } from '@/components/dashboard/student/rewards-panel';
+import { TierCelebration } from '@/components/dashboard/student/tier-celebration';
 import { EmptyState } from '@/components/dashboard/empty-state';
 
 export default function StudentRewardsPage() {
@@ -62,7 +63,11 @@ export default function StudentRewardsPage() {
         });
         const json = await res.json();
         if (!cancelled && json.status === 'success') {
-          setLeaderboard({ top: json.top ?? [], me: json.me ?? null });
+          setLeaderboard({
+            top: json.top ?? [],
+            me: json.me ?? null,
+            hallOfFame: json.hallOfFame ?? [],
+          });
         }
       } catch (err) {
         console.error('Error loading leaderboard:', err);
@@ -105,6 +110,8 @@ export default function StudentRewardsPage() {
           isLeaderboardLoading={isLeaderboardLoading}
         />
       )}
+
+      <TierCelebration rewards={rewards} userId={user?.id ?? ''} />
     </div>
   );
 }

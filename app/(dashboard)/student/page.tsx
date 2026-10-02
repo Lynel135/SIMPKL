@@ -38,6 +38,7 @@ import { FaIcon } from '@/components/icons/brand-icon';
 import { faBuilding, faGraduationCap, faCalendarDay, faFire, faTrophy } from '@fortawesome/free-solid-svg-icons';
 import { CatLoader } from '@/components/feedback/cat-loader';
 import { useStudentRewards } from '@/hooks/use-student-rewards';
+import { TierCelebration } from '@/components/dashboard/student/tier-celebration';
 
 // Komponen absensi web sebelumnya
 import { AttendanceSummary } from '@/components/dashboard/student/attendance-summary';
@@ -389,25 +390,32 @@ export default function StudentDashboard() {
           {/* Strip reward — klik menuju halaman Reward & Lencana */}
           {rewards && (
             <Link href="/student/rewards" className="block">
-              <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur-sm transition-colors hover:bg-white/15">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold ring-1 ring-white/20">
-                  <FaIcon icon={rewards.tier.icon} size="xs" className="text-amber-300" />
-                  {rewards.tier.name}
-                </span>
-                <div className="flex min-w-[140px] flex-1 items-center gap-2">
-                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/20">
-                    <div className="h-full rounded-full bg-amber-300" style={{ width: `${rewards.xpPct}%` }} />
+              <div className="rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur-sm transition-colors hover:bg-white/15">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold ring-1 ring-white/20">
+                    <FaIcon icon={rewards.tier.icon} size="xs" className="text-amber-300" />
+                    {rewards.tier.name}
+                  </span>
+                  <div className="flex min-w-[140px] flex-1 items-center gap-2">
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/20">
+                      <div className="h-full rounded-full bg-amber-300" style={{ width: `${rewards.xpPct}%` }} />
+                    </div>
+                    <span className="text-[11px] font-bold text-white/90">{rewards.xp}/{rewards.maxXp} XP</span>
                   </div>
-                  <span className="text-[11px] font-bold text-white/90">{rewards.xp}/{rewards.maxXp} XP</span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold ring-1 ring-white/20">
+                    <FaIcon icon={faFire} size="xs" className="text-amber-300" />
+                    {rewards.currentStreak} hari
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold ring-1 ring-white/20">
+                    <FaIcon icon={faTrophy} size="xs" className="text-amber-300" />
+                    {rewards.tierIndex + 1}/4 lencana
+                  </span>
                 </div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold ring-1 ring-white/20">
-                  <FaIcon icon={faFire} size="xs" className="text-amber-300" />
-                  {rewards.currentStreak} hari
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold ring-1 ring-white/20">
-                  <FaIcon icon={faTrophy} size="xs" className="text-amber-300" />
-                  {rewards.tierIndex + 1}/4 lencana
-                </span>
+                <p className="mt-2 text-[11px] font-semibold text-white/70">
+                  {rewards.nextTier && rewards.xpToNextTier !== null
+                    ? `Tinggal ${rewards.xpToNextTier} XP lagi ke ${rewards.nextTier.name} — lanjut isi jurnal!`
+                    : 'Tier tertinggi tercapai — pertahankan konsistensimu!'}
+                </p>
               </div>
             </Link>
           )}
@@ -762,6 +770,9 @@ export default function StudentDashboard() {
         onSuccess={handleCheckOutSuccess}
         checkInTime={todayAttendance?.checkInTime}
       />
+
+      {/* Apresiasi sistem: deteksi naik tier & rekor streak */}
+      <TierCelebration rewards={rewards} userId={user?.id ?? ''} />
     </motion.div>
   );
 }

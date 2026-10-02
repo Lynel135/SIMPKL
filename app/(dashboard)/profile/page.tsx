@@ -16,10 +16,20 @@ import { Teacher } from '@/lib/types-monitoring';
 import { toast } from 'sonner';
 import { User, Mail, Shield, Key, AlertCircle, CheckCircle, GraduationCap, MapPin } from 'lucide-react';
 import { PageHeader } from '@/components/dashboard/page-header';
-import { IconTile } from '@/components/icons/brand-icon';
+import { IconTile, FaIcon } from '@/components/icons/brand-icon';
+import { useStudentRewards } from '@/hooks/use-student-rewards';
+import { cn } from '@/lib/utils';
 
 export default function ProfilePage() {
   const { user, refreshUser } = useAuth();
+  const isStudent = user?.role === 'student';
+  const { rewards } = useStudentRewards({
+    userId: user?.id ?? '',
+    enabled: isStudent,
+    autoFetchData: isStudent,
+  });
+  // Identitas tier hanya untuk siswa dengan periode PKL aktif
+  const showTier = isStudent && !!rewards && rewards.maxXp > 1;
   
   // States for student info
   const [locationName, setLocationName] = useState<string>('Memuat...');
@@ -131,14 +141,33 @@ export default function ProfilePage() {
           <Card className="border border-border shadow-md">
             <CardHeader className="bg-muted/50 dark:bg-card/50 border-b border-border pb-4">
               <div className="flex items-center gap-4">
-                <div className="h-16 w-16 rounded-full bg-primary/10 dark:bg-blue-900/50 flex items-center justify-center text-primary font-extrabold text-2xl border-2 border-primary">
+                <div
+                  className={cn(
+                    'h-16 w-16 rounded-full flex items-center justify-center font-extrabold text-2xl border-2',
+                    showTier
+                      ? cn(rewards!.tier.tile, rewards!.tier.text)
+                      : 'bg-primary/10 text-primary border-primary',
+                  )}
+                >
                   {user.fullName.charAt(0).toUpperCase()}
                 </div>
                 <div>
                   <CardTitle className="text-lg font-bold">{user.fullName}</CardTitle>
-                  <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 dark:bg-blue-900/30 text-primary dark:text-primary border border-blue-250 dark:border-blue-800 capitalize">
+                  <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/25 capitalize">
                     {getRoleLabel(user.role)}
                   </span>
+                  {showTier && (
+                    <span
+                      className={cn(
+                        'ml-1.5 inline-flex items-center gap-1 mt-1 px-2.5 py-0.5 rounded-full text-xs font-bold border',
+                        rewards!.tier.tile,
+                        rewards!.tier.text,
+                      )}
+                    >
+                      <FaIcon icon={rewards!.tier.icon} size="xs" />
+                      Tier {rewards!.tier.name}
+                    </span>
+                  )}
                 </div>
               </div>
             </CardHeader>

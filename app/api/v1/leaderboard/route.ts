@@ -105,6 +105,19 @@ export async function GET(req: Request) {
 
     rows.sort((a, b) => b.rate - a.rate || a.fullName.localeCompare(b.fullName));
     const top = rows.slice(0, 10).map((r, i) => ({ rank: i + 1, ...r }));
+
+    // Hall of Fame: peraih tier Epic/Legend berdasarkan konsistensi jurnal harian
+    const hallOfFame = rows
+      .filter(r => r.rate >= 65)
+      .slice(0, 10)
+      .map(r => ({
+        studentId: r.studentId,
+        fullName: r.fullName,
+        className: r.className,
+        rate: r.rate,
+        tier: (r.rate >= 85 ? 'legend' : 'epic') as 'legend' | 'epic',
+      }));
+
     const myStudentId = await findStudentId(user.id);
     const myIndex = myStudentId ? rows.findIndex(r => r.studentId === myStudentId) : -1;
     const me =
@@ -112,7 +125,7 @@ export async function GET(req: Request) {
         ? { rank: myIndex + 1, ...rows[myIndex] }
         : null;
 
-    return NextResponse.json({ status: 'success', top, me }, { headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json({ status: 'success', top, me, hallOfFame }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error: any) {
     console.error('Leaderboard API error:', error);
     return NextResponse.json({ status: 'error', message: error.message || 'Internal error' }, { status: 500 });

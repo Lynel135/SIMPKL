@@ -86,6 +86,8 @@ export interface RewardState {
   nextTier: RewardTierDef | null;
   /** Progres ke tier berikutnya (0–100) */
   tierProgress: number;
+  /** XP yang masih dibutuhkan ke tier berikutnya (null = tier tertinggi) */
+  xpToNextTier: number | null;
   currentStreak: number;
   bestStreak: number;
   badges: BadgeState[];
@@ -202,6 +204,7 @@ export function computeRewardState(
   const tierProgress = nextTier
     ? Math.max(0, Math.min(100, Math.round(((xp - tierFloor) / Math.max(nextFloor - tierFloor, 1)) * 100)))
     : 100;
+  const xpToNextTier = nextTier ? Math.max(0, Math.ceil(nextFloor) - xp) : null;
 
   const badges: BadgeState[] = REWARD_TIERS.map((t, i) => ({
     tier: t,
@@ -221,6 +224,7 @@ export function computeRewardState(
     tierIndex,
     nextTier,
     tierProgress,
+    xpToNextTier,
     currentStreak,
     bestStreak,
     badges,
